@@ -143,7 +143,7 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 - 修改 Markdown 后在 backend 执行 `uv run python ../docs/render_docs.py`，不手改 index.html。
 
 
-## 中小企业运行约束
+## 企业级运行约束
 
 现有模块化单体继续使用 PostgreSQL、LangChain create_agent 与已定前端栈，不额外引入 Redis 队列或微服务。任务表负责持久队列，执行器独立管理 Docker。
 
