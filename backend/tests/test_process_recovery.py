@@ -2,11 +2,14 @@ import asyncio
 import hashlib
 import os
 import selectors
+import socket
 import subprocess
 import sys
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 from uuid import uuid4
 
 import pytest
@@ -25,9 +28,48 @@ from app.modules.reports.models import Report
 from app.modules.tasks.models import AnalysisTask, TaskStep
 
 
+@pytest.fixture
+def recovery_executor(tmp_path, monkeypatch):
+    """子进程验收自带执行器，不能依赖开发机已启动的服务或密钥。"""
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    token = uuid4().hex
+    monkeypatch.setenv("EXECUTION_URL", f"http://127.0.0.1:{port}")
+    monkeypatch.setenv("EXECUTION_TOKEN", token)
+    monkeypatch.setenv("EXECUTION_RESULTS_DIR", str(tmp_path / "executions"))
+    with (tmp_path / "executor.log").open("w", encoding="utf-8") as output:
+        child = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "executor:app", "--host", "127.0.0.1", "--port", str(port)],
+            cwd=Path(__file__).resolve().parents[1], stdout=output, stderr=subprocess.STDOUT,
+        )
+        try:
+            deadline = time.monotonic() + 25
+            ready = False
+            while child.poll() is None and time.monotonic() < deadline:
+                try:
+                    request = Request(f"http://127.0.0.1:{port}/health", headers={"Authorization": "Bearer " + token})
+                    with urlopen(request, timeout=1) as response:
+                        ready = response.status == 200
+                    if ready:
+                        break
+                except (URLError, TimeoutError):
+                    time.sleep(0.1)
+            assert ready, (tmp_path / "executor.log").read_text(encoding="utf-8")
+            yield
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait(timeout=5)
+
+
 @pytest.mark.skipif(os.getenv("DATAPILOT_TEST_DATABASE") != "1" or os.getenv("DATAPILOT_TEST_SANDBOX") != "1",
                     reason="强杀恢复验收需真实PostgreSQL与Docker")
-def test_worker_process_kill_resumes_without_recalculating_or_duplicate_report(tmp_path):
+def test_worker_process_kill_resumes_without_recalculating_or_duplicate_report(tmp_path, recovery_executor):
     async def scenario():
         settings = Settings(storage_dir=tmp_path, worker_enabled=False)
         create_app(settings)
