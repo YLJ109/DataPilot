@@ -40,7 +40,7 @@ const {
       <SearchField v-model="query.q" label="搜索数据集名称" :maxlength="120" @search="apply()" />
       <select
         v-model="query.status"
-        class="filter-select"
+        class="native-control filter-select"
         aria-label="筛选解析状态"
         @change="apply()"
       >
@@ -51,7 +51,12 @@ const {
         <option value="ready">可预览</option>
         <option value="failed">解析失败</option>
       </select>
-      <select v-model="query.sort" class="filter-select" aria-label="排序方式" @change="apply()">
+      <select
+        v-model="query.sort"
+        class="native-control filter-select"
+        aria-label="排序方式"
+        @change="apply()"
+      >
         <option value="recent">创建时间倒序</option>
         <option value="name">名称升序</option>
       </select>
@@ -100,7 +105,11 @@ const {
         </div>
         <ul class="dataset-items">
           <li v-for="item in items" :key="item.id">
-            <button :aria-pressed="selected?.id === item.id" @click="selected = item">
+            <button
+              class="native-button"
+              :aria-pressed="selected?.id === item.id"
+              @click="selected = item"
+            >
               <span class="dataset-item-name"
                 ><AppIcon name="database" /><strong :title="item.name">{{
                   item.name

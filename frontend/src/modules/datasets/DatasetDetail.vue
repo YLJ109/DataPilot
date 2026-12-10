@@ -211,6 +211,7 @@ onBeforeUnmount(() => {
     <div class="detail-toolbar">
       <div class="detail-tabs" role="group" aria-label="数据视图">
         <button
+          class="native-button"
           :aria-pressed="tab === 'preview'"
           :disabled="detailLoading || detail?.status !== 'ready' || !detail?.profile"
           @click="tab = 'preview'"
@@ -218,6 +219,7 @@ onBeforeUnmount(() => {
           数据预览
         </button>
         <button
+          class="native-button"
           :aria-pressed="tab === 'quality'"
           :disabled="detailLoading || detail?.status !== 'ready' || !detail?.profile"
           @click="tab = 'quality'"
@@ -226,6 +228,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <select
+        class="native-control"
         v-if="versions.length > 1"
         id="version-select"
         v-model="selected"
@@ -307,6 +310,7 @@ onBeforeUnmount(() => {
           <h2 id="upload-title">上传新版本</h2>
           <label class="file-picker" for="dataset-file"
             ><AppIcon name="file" /> 选择文件<input
+              class="native-control"
               id="dataset-file"
               ref="input"
               type="file"
@@ -335,7 +339,7 @@ onBeforeUnmount(() => {
       <strong>还没有数据版本</strong><br />选择文件并上传。<br /><button
         v-if="message"
         type="button"
-        class="text-button"
+        class="native-button text-button"
         @click="load()"
       >
         重试
@@ -355,7 +359,7 @@ onBeforeUnmount(() => {
       <template v-else-if="detail">
         <div v-if="detail.status === 'failed'" class="parse-failure">
           <p role="alert">{{ detail.error_message || '解析失败' }}</p>
-          <button class="secondary" :disabled="busy" @click="retry">重新解析</button>
+          <button class="native-button secondary" :disabled="busy" @click="retry">重新解析</button>
         </div>
         <p v-else-if="detail.status !== 'ready'" role="status" class="section-empty">
           {{ detail.status === 'uploaded' ? '文件已接收，等待解析' : '正在解析文件，请稍候…' }}

@@ -178,16 +178,36 @@ function addJoin() {
       >指标口径<NInput v-model:value="draft.definition" type="textarea" :readonly="disabled"
     /></label>
     <label
-      >基期开始<input v-model="draft.baseline.start" type="date" required :readonly="disabled"
+      >基期开始<input
+        class="native-control"
+        v-model="draft.baseline.start"
+        type="date"
+        required
+        :readonly="disabled"
     /></label>
     <label
-      >基期结束<input v-model="draft.baseline.end" type="date" required :readonly="disabled"
+      >基期结束<input
+        class="native-control"
+        v-model="draft.baseline.end"
+        type="date"
+        required
+        :readonly="disabled"
     /></label>
     <label
-      >对比期开始<input v-model="draft.comparison.start" type="date" required :readonly="disabled"
+      >对比期开始<input
+        class="native-control"
+        v-model="draft.comparison.start"
+        type="date"
+        required
+        :readonly="disabled"
     /></label>
     <label
-      >对比期结束<input v-model="draft.comparison.end" type="date" required :readonly="disabled"
+      >对比期结束<input
+        class="native-control"
+        v-model="draft.comparison.end"
+        type="date"
+        required
+        :readonly="disabled"
     /></label>
     <div class="span-two page-toolbar">
       <strong>过滤条件</strong><span class="grow" /><NButton

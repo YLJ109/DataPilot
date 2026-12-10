@@ -108,20 +108,73 @@
 }
 
 /* 业务页共用的信息层级：工具栏、数据区、按需打开的详情。 */
-.table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.table-scroll > table { width: 100%; }
-.list-footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 0; }
-.resource-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; color: var(--ink-3); font-size: 13px; }
-.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px 24px; padding: 16px 0; margin: 0; }
-.info-grid dt { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
-.info-grid dd { margin: 0; overflow-wrap: anywhere; }
-.payload-view { margin: 0; padding: 16px; background: var(--subtle); border-radius: var(--radius); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.7; }
-.toolbar-search { width: min(320px, 100%); }
-.toolbar-filter { width: 150px; }
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.table-scroll > table {
+  width: 100%;
+}
+.list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 12px 0;
+}
+.resource-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px 24px;
+  padding: 16px 0;
+  margin: 0;
+}
+.info-grid dt {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-bottom: 4px;
+}
+.info-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.payload-view {
+  margin: 0;
+  padding: 16px;
+  background: var(--subtle);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.toolbar-search {
+  width: min(320px, 100%);
+}
+.toolbar-filter {
+  width: 150px;
+}
 @media (max-width: 767px) {
-  .toolbar-search { width: 100%; }
-  .table-scroll { border-radius: var(--radius-sm); }
-  .modal-actions .n-button { min-height: 40px; }
+  .toolbar-search {
+    width: 100%;
+  }
+  .table-scroll {
+    border-radius: var(--radius-sm);
+  }
+  .modal-actions .n-button {
+    min-height: 40px;
+  }
 }
 
 *,
@@ -169,18 +222,18 @@ body {
   background-clip: content-box;
 }
 
-/* ---------- 基础表单控件（业务页仍在使用原生元素） ---------- */
-input,
-select,
-textarea,
-button {
+/* 原生业务控件显式加入样式，禁止选择器进入组件库内部。 */
+input:where(.native-control),
+select:where(.native-control),
+textarea:where(.native-control),
+button:where(.native-button) {
   font: inherit;
   border-radius: var(--radius);
 }
 
-input,
-select,
-textarea {
+input:where(.native-control),
+select:where(.native-control),
+textarea:where(.native-control) {
   width: 100%;
   min-width: 0;
   padding: 9px 12px;
@@ -193,34 +246,34 @@ textarea {
     background-color var(--dur) var(--ease);
 }
 
-input::placeholder,
-textarea::placeholder {
+input:where(.native-control)::placeholder,
+textarea:where(.native-control)::placeholder {
   color: var(--ink-4);
 }
 
-input:hover:not(:disabled),
-select:hover:not(:disabled),
-textarea:hover:not(:disabled) {
+input:where(.native-control):hover:not(:disabled),
+select:where(.native-control):hover:not(:disabled),
+textarea:where(.native-control):hover:not(:disabled) {
   border-color: #b3c0d1;
 }
 
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
+input:where(.native-control):focus-visible,
+select:where(.native-control):focus-visible,
+textarea:where(.native-control):focus-visible {
   outline: 0;
   border-color: var(--brand-500);
   box-shadow: 0 0 0 3px rgba(47, 95, 232, 0.16);
 }
 
-input:disabled,
-select:disabled,
-textarea:disabled {
+input:where(.native-control):disabled,
+select:where(.native-control):disabled,
+textarea:where(.native-control):disabled {
   background: var(--subtle);
   color: var(--ink-4);
   cursor: not-allowed;
 }
 
-button {
+button:where(.native-button) {
   min-height: 36px;
   padding: 6px 14px;
   border: 1px solid transparent;
@@ -235,20 +288,20 @@ button {
     transform var(--dur-fast) var(--ease);
 }
 
-button:hover:not(:disabled) {
+button:where(.native-button):hover:not(:disabled) {
   background: var(--brand-700);
 }
 
-button:active:not(:disabled) {
+button:where(.native-button):active:not(:disabled) {
   transform: translateY(1px);
 }
 
-button:disabled {
+button:where(.native-button):disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-button:focus-visible {
+button:where(.native-button):focus-visible {
   outline: 2px solid var(--brand-500);
   outline-offset: 2px;
 }
@@ -377,7 +430,7 @@ a:focus-visible {
   margin-top: 14px;
 }
 
-.account-form input {
+.account-form input:where(.native-control) {
   min-height: 44px;
   border-color: var(--border);
 }
@@ -630,9 +683,9 @@ a:focus-visible {
 }
 
 @media (max-width: 767px) {
-  button,
-  select,
-  input {
+  button:where(.native-button),
+  select:where(.native-control),
+  input:where(.native-control) {
     min-height: 44px;
   }
 }

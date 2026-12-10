@@ -66,7 +66,7 @@ async function signOut() {
   >
     <button
       v-if="mobileOpen"
-      class="workspace-scrim"
+      class="native-button workspace-scrim"
       type="button"
       aria-label="关闭导航"
       @click="mobileOpen = false"
@@ -79,7 +79,7 @@ async function signOut() {
           <span class="brand-text">数析</span>
         </RouterLink>
         <button
-          class="sidebar-collapse"
+          class="native-button sidebar-collapse"
           type="button"
           :aria-label="collapsed ? '展开侧栏' : '收起侧栏'"
           :title="collapsed ? '展开侧栏' : '收起侧栏'"
@@ -118,20 +118,29 @@ async function signOut() {
             <span class="account-sub">已登录</span>
           </span>
         </div>
-        <button class="secondary account-logout" :disabled="session.loggingOut" @click="signOut">
+        <button
+          class="native-button secondary account-logout"
+          :disabled="session.loggingOut"
+          @click="signOut"
+        >
           <AppIcon name="logout" />
           <span class="nav-text">{{ session.loggingOut ? '退出中…' : '退出登录' }}</span>
         </button>
         <p v-if="session.phase === 'error'" class="notice error" role="alert">
           {{ session.message }}
-          <button class="text-button" @click="signOut">重试</button>
+          <button class="native-button text-button" @click="signOut">重试</button>
         </p>
       </div>
     </aside>
 
     <div class="workspace-body">
       <header class="workspace-topbar">
-        <button class="topbar-menu" type="button" aria-label="打开导航" @click="mobileOpen = true">
+        <button
+          class="native-button topbar-menu"
+          type="button"
+          aria-label="打开导航"
+          @click="mobileOpen = true"
+        >
           <AppIcon name="menu" />
         </button>
         <div class="workspace-location">

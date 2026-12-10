@@ -66,7 +66,7 @@ async function signOut() {
           {{ session.message }}
         </p>
         <button
-          class="secondary danger-text"
+          class="native-button secondary danger-text"
           type="button"
           :disabled="session.loggingOut"
           @click="signOut"
@@ -87,7 +87,7 @@ async function signOut() {
           <input
             v-model="sidebarCollapsed"
             type="checkbox"
-            class="switch"
+            class="native-control switch"
             @change="saveSidebarPreference"
           />
         </label>

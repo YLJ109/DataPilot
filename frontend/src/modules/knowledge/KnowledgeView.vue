@@ -141,7 +141,11 @@ async function saveName() {
         </div>
         <ul class="knowledge-items">
           <li v-for="document in documents" :key="document.id">
-            <button :aria-pressed="selectedDoc?.id === document.id" @click="selectDoc(document)">
+            <button
+              class="native-button"
+              :aria-pressed="selectedDoc?.id === document.id"
+              @click="selectDoc(document)"
+            >
               <span class="doc-name">
                 <AppIcon name="file" />
                 <strong :title="document.title">{{ document.title }}</strong>
@@ -169,10 +173,15 @@ async function saveName() {
       <section v-if="selectedDoc && !archived" class="panel knowledge-detail" aria-label="资料详情">
         <div class="detail-toolbar">
           <div class="detail-tabs" role="group" aria-label="视图">
-            <button :aria-pressed="tab === 'chunks'" @click="tab = 'chunks'">片段</button>
-            <button :aria-pressed="tab === 'ask'" @click="tab = 'ask'">检索问答</button>
+            <button class="native-button" :aria-pressed="tab === 'chunks'" @click="tab = 'chunks'">
+              片段
+            </button>
+            <button class="native-button" :aria-pressed="tab === 'ask'" @click="tab = 'ask'">
+              检索问答
+            </button>
           </div>
           <select
+            class="native-control"
             v-if="selectedDoc.versions.length > 1"
             v-model="selectedVersionId"
             aria-label="当前版本"
@@ -376,7 +385,12 @@ async function saveName() {
             <h2 id="knowledge-upload-title">
               {{ uploadDocumentId ? '上传知识新版本' : '导入知识文档' }}
             </h2>
-            <button type="button" class="text-button" aria-label="关闭" @click="closeUpload">
+            <button
+              type="button"
+              class="native-button text-button"
+              aria-label="关闭"
+              @click="closeUpload"
+            >
               关闭
             </button>
           </header>
@@ -385,6 +399,7 @@ async function saveName() {
             <AppIcon name="file" />
             <span>{{ uploadFile?.name || '选择 Markdown / TXT 文件，最大 1 MiB' }}</span>
             <input
+              class="native-control"
               id="knowledge-file"
               type="file"
               accept=".md,.txt"
@@ -398,12 +413,14 @@ async function saveName() {
           <div class="form-grid">
             <label
               >标题<input
+                class="native-control"
                 v-model="uploadForm.title"
                 maxlength="200"
                 :disabled="busy || !!uploadDocumentId"
             /></label>
             <label
               >来源说明<input
+                class="native-control"
                 v-model="uploadForm.source_description"
                 maxlength="255"
                 :disabled="busy"
@@ -411,6 +428,7 @@ async function saveName() {
             /></label>
             <label
               >业务范围<input
+                class="native-control"
                 v-model="uploadForm.business_scope"
                 maxlength="120"
                 :disabled="busy"
@@ -418,12 +436,14 @@ async function saveName() {
             /></label>
             <label
               >生效时间<input
+                class="native-control"
                 v-model="uploadForm.valid_from"
                 type="datetime-local"
                 :disabled="busy"
             /></label>
             <label
               >失效时间（可选）<input
+                class="native-control"
                 v-model="uploadForm.valid_until"
                 type="datetime-local"
                 :disabled="busy"

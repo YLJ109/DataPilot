@@ -53,6 +53,10 @@ const compareRag = ref(false)
 const draftCases = ref<EvaluationCase[]>([])
 const minCitations = ref('0')
 const forbiddenClaims = ref('')
+function measured(value: number | null, unit = '', signed = false) {
+  if (value === null || !Number.isFinite(value)) return '未记录'
+  return `${signed && value > 0 ? '+' : ''}${value.toFixed(1)}${unit}`
+}
 let taskSearch = 0
 async function findTasks(query = '') {
   const serial = ++taskSearch
@@ -292,6 +296,155 @@ onBeforeUnmount(() => {
             <p>已结束 {{ summary.finished }} 项</p>
           </div>
         </div>
+        <section
+          v-if="result.collaboration"
+          class="collaboration-panel"
+          aria-label="多智能体协作统计"
+        >
+          <h2>多智能体协作</h2>
+          <dl class="collaboration-summary">
+            <div>
+              <dt>首轮复核拒绝</dt>
+              <dd>{{ result.collaboration.dual_tasks_first_review_rejected }} 项任务</dd>
+            </div>
+            <div>
+              <dt>验证角色报告问题</dt>
+              <dd>{{ result.collaboration.all_execution_history.reported_issue_count }} 项</dd>
+            </div>
+            <div>
+              <dt>修正后发布成功</dt>
+              <dd>{{ result.collaboration.all_execution_history.repair_outcomes.published }} 组</dd>
+            </div>
+            <div>
+              <dt>修正后失败 / 中断</dt>
+              <dd>
+                {{ result.collaboration.all_execution_history.repair_outcomes.failed }} /
+                {{ result.collaboration.all_execution_history.repair_outcomes.interrupted }} 组
+              </dd>
+            </div>
+          </dl>
+          <p class="muted collaboration-note">
+            问题数为验证角色报告，未经人工确认；修正结果按执行组统计，包含历史重试。
+          </p>
+          <h3>无重试成功配对</h3>
+          <p class="muted collaboration-note">仅描述现有配对样本，不用于证明速度或质量提升。</p>
+          <template v-if="result.collaboration.paired_without_retries.successful_pairs">
+            <p>
+              {{ result.collaboration.paired_without_retries.successful_pairs }} 对样本 ·
+              {{ result.collaboration.paired_without_retries.timed_pairs }} 对有步骤耗时记录
+            </p>
+            <table class="data-table" aria-label="无重试配对耗时">
+              <thead>
+                <tr>
+                  <th>平均步骤耗时</th>
+                  <th>单 Agent</th>
+                  <th>双 Agent</th>
+                  <th>双 − 单</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>已完成步骤耗时合计</th>
+                  <td>
+                    {{
+                      measured(
+                        result.collaboration.paired_without_retries.single_mean_seconds,
+                        ' 秒',
+                      )
+                    }}
+                  </td>
+                  <td>
+                    {{
+                      measured(result.collaboration.paired_without_retries.dual_mean_seconds, ' 秒')
+                    }}
+                  </td>
+                  <td>
+                    {{
+                      measured(
+                        result.collaboration.paired_without_retries.mean_extra_seconds,
+                        ' 秒',
+                        true,
+                      )
+                    }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="collaboration-note">
+              平均调用差（双 − 单）：模型
+              {{
+                measured(
+                  result.collaboration.paired_without_retries.mean_extra_model_calls,
+                  ' 次',
+                  true,
+                )
+              }}
+              · 工具
+              {{
+                measured(
+                  result.collaboration.paired_without_retries.mean_extra_tool_calls,
+                  ' 次',
+                  true,
+                )
+              }}
+            </p>
+          </template>
+          <p v-else class="empty-state">尚无可比样本</p>
+          <NCollapse
+            ><NCollapseItem title="协作历史与统计口径" name="collaboration-history">
+              <p class="muted">
+                配对使用相同题目与 RAG
+                配置，双方均成功且无重试或重复执行。步骤耗时不含排队和重试间隔；不代表专家质量提升。
+              </p>
+              <div class="collaboration-history-table">
+                <table class="data-table" aria-label="协作执行历史汇总">
+                  <thead>
+                    <tr>
+                      <th>范围</th>
+                      <th>执行组 / 已复核</th>
+                      <th>首轮拒绝 / 未知</th>
+                      <th>报告问题</th>
+                      <th>修正步骤 / 失败</th>
+                      <th>复核步骤失败</th>
+                      <th>基础设施失败步骤</th>
+                      <th>修正进行中 / 已被后续替代</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      v-for="(groups, label) in {
+                        初始执行: result.collaboration.initial_execution,
+                        全部历史: result.collaboration.all_execution_history,
+                      }"
+                      :key="label"
+                    >
+                      <th>{{ label }}</th>
+                      <td>{{ groups.execution_groups }} / {{ groups.reviewed_groups }}</td>
+                      <td>
+                        {{ groups.first_verification_rejected_groups }} /
+                        {{ groups.first_verification_unknown_groups }}
+                      </td>
+                      <td>{{ groups.reported_issue_count }}</td>
+                      <td>{{ groups.repair_step_attempts }} / {{ groups.repair_step_failures }}</td>
+                      <td>{{ groups.verification_step_failures }}</td>
+                      <td>{{ groups.infrastructure_failed_step_attempts }}</td>
+                      <td>
+                        {{ groups.repair_outcomes.in_progress }} /
+                        {{ groups.repair_outcomes.superseded }}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="collaboration-note">
+                基础设施失败任务：单 Agent
+                {{ result.collaboration.infrastructure_failures.single }} 项 · 双 Agent
+                {{ result.collaboration.infrastructure_failures.dual }}
+                项。原始步骤见下方任务的运行详情。
+              </p>
+            </NCollapseItem></NCollapse
+          >
+        </section>
         <NAlert v-if="result.scores.length < result.expected_jobs" type="warning"
           >任务创建尚未完整。<NButton :loading="busy" @click="resumeRun"
             >继续创建剩余任务</NButton
@@ -343,6 +496,7 @@ onBeforeUnmount(() => {
           <NAlert v-if="error" type="error">{{ error }}</NAlert>
           <label
             >导入已有题集（JSON）<input
+              class="native-control"
               type="file"
               accept=".json,application/json"
               @change="importCases"
@@ -452,3 +606,49 @@ onBeforeUnmount(() => {
     </div></WorkspaceLayout
   >
 </template>
+<style scoped>
+.collaboration-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--panel-padding);
+  background: var(--surface);
+}
+.collaboration-panel h2 {
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+.collaboration-panel h3 {
+  margin: 20px 0 10px;
+  font-size: 14px;
+}
+.collaboration-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.collaboration-summary dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.collaboration-summary dd {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+.collaboration-note {
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.collaboration-history-table {
+  overflow-x: auto;
+}
+.collaboration-history-table table {
+  min-width: 900px;
+  table-layout: fixed;
+  width: 100%;
+}
+.collaboration-history-table th {
+  white-space: normal;
+}
+</style>

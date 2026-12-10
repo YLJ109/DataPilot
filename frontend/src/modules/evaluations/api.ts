@@ -51,6 +51,44 @@ export interface EvaluationResult {
   expected_jobs: number
   summary: Record<string, { total: number; correct: number; finished: number }>
   configurations: Record<string, { total: number; correct: number; finished: number }>
+  collaboration?: CollaborationSummary
+}
+export type RepairOutcome = 'published' | 'failed' | 'interrupted' | 'in_progress' | 'superseded'
+export interface CollaborationGroups {
+  execution_groups: number
+  reviewed_groups: number
+  first_verification_rejected_groups: number
+  first_verification_unknown_groups: number
+  reported_issue_count: number
+  reported_issue_categories: Record<string, number>
+  repair_step_attempts: number
+  repair_step_failures: number
+  verification_step_failures: number
+  infrastructure_failed_step_attempts: number
+  repair_outcomes: Record<RepairOutcome, number>
+}
+export interface CollaborationPairs {
+  timing_basis: 'task_wall_clock' | 'summed_step_durations'
+  successful_pairs: number
+  timed_pairs: number
+  single_mean_seconds: number | null
+  dual_mean_seconds: number | null
+  mean_extra_seconds: number | null
+  relative_extra_seconds: number | null
+  mean_extra_model_calls: number | null
+  mean_extra_tool_calls: number | null
+}
+export interface CollaborationSummary {
+  source: 'persisted_task_steps'
+  issue_interpretation: 'verifier_reported_not_expert_confirmed'
+  timing_basis: 'task_started_to_finished_including_retry_gaps'
+  dual_tasks_first_review_rejected: number
+  dual_tasks_repair_attempted: number
+  initial_execution: CollaborationGroups
+  all_execution_history: CollaborationGroups
+  paired_wall_clock: CollaborationPairs
+  paired_without_retries: CollaborationPairs
+  infrastructure_failures: { single: number; dual: number }
 }
 export const readSuite = (id: string) =>
   data(http.get<{ name: string; cases: EvaluationCase[] }>(`/evaluations/${id}`))
@@ -62,9 +100,15 @@ export const createSuite = (name: string, cases: EvaluationCase[]) =>
   data(http.post<Suite>('/evaluations', { name, cases }))
 
 export const startEvaluation = (id: string, key: string) =>
-  data(http.post<{ id: string }>(`/evaluations/${id}/runs`, {}, {
-    headers: { 'Idempotency-Key': key },
-  }))
+  data(
+    http.post<{ id: string }>(
+      `/evaluations/${id}/runs`,
+      {},
+      {
+        headers: { 'Idempotency-Key': key },
+      },
+    ),
+  )
 
 export const getEvaluation = (id: string) =>
   data(http.get<EvaluationResult>(`/evaluations/runs/${id}`))
