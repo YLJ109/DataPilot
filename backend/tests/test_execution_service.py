@@ -50,6 +50,23 @@ def test_real_container_execution_isolation_idempotency_and_cleanup(
             first = await client.post("/executions/" + identifier, json=payload)
             assert first.status_code == 200, first.text
             assert first.json()["result"]["delta"] == "-100.00"
+            helper_code = (
+                "import json,sys,runpy\n"
+                "data=json.load(sys.stdin)\n"
+                "calculate=runpy.run_path('/app/calculator.py')['calculate']\n"
+                "print(json.dumps({'result':calculate(data['rows'],data['plan'])}))\n"
+            )
+            changed_rows = [dict(row) for row in payload["rows"]]
+            changed_rows[0]["金额"] = "150.00"
+            reused = await client.post(
+                "/executions/" + uuid4().hex,
+                json={"rows": changed_rows, "plan": PLAN, "code": helper_code},
+            )
+            assert reused.status_code == 200, reused.text
+            assert reused.json()["result"]["baseline_total"] == "350.00"
+            from app.modules.validation.checks import independent_check
+
+            assert independent_check(changed_rows, PLAN, reused.json()["result"])["passed"]
             assert (
                 await client.post("/executions/" + identifier, json=payload)
             ).json() == first.json()

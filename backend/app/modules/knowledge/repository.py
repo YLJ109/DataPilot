@@ -332,6 +332,34 @@ async def list_chunks(
     return items, total or 0
 
 
+async def list_generation_chunks(
+    session: AsyncSession, owner_id: UUID, version_id: UUID,
+    generation_id: UUID, query_vector: list[float],
+) -> list[tuple[KnowledgeChunk, float]]:
+    """同一已授权激活代次的语料和距离，供有界检索对照复用查询向量。"""
+    distance = KnowledgeEmbedding.embedding.cosine_distance(query_vector)
+    rows = await session.execute(
+        select(KnowledgeChunk, distance)
+        .select_from(KnowledgeEmbedding)
+        .join(KnowledgeChunk, KnowledgeChunk.id == KnowledgeEmbedding.chunk_id)
+        .join(KnowledgeIndexGeneration, KnowledgeIndexGeneration.id == KnowledgeEmbedding.generation_id)
+        .join(KnowledgeVersion, KnowledgeVersion.id == KnowledgeChunk.version_id)
+        .join(KnowledgeDocument, KnowledgeDocument.id == KnowledgeVersion.document_id)
+        .where(
+            KnowledgeDocument.owner_id == owner_id,
+            KnowledgeDocument.archived_at.is_(None),
+            KnowledgeVersion.id == version_id,
+            KnowledgeIndexGeneration.version_id == version_id,
+            KnowledgeIndexGeneration.id == generation_id,
+            KnowledgeIndexGeneration.status == "ready",
+            KnowledgeIndexGeneration.is_active.is_(True),
+        )
+        .order_by(KnowledgeChunk.chunk_index)
+        .limit(1001)
+    )
+    return [(chunk, float(value)) for chunk, value in rows]
+
+
 
 async def search_chunks(
     session: AsyncSession,

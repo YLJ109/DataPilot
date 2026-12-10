@@ -264,6 +264,11 @@ def independent_check(rows: list[dict], plan: dict, result: dict) -> dict:
             "baseline_count": stats["baseline"]["row_count"],
             "comparison_count": stats["comparison"]["row_count"],
             "groups": [audit_group(key) for key in sorted(keys)],
+            "trend": [
+                {"period": period, "start": start,
+                 "value": str(value) if (value := statistics(bucket)[kind]) is not None else None}
+                for (period, start), bucket in sorted(timeline.items())
+            ],
             "statistics": {
                 period: {field: str(value) if isinstance(value, Decimal) else value
                          for field, value in fields.items()}

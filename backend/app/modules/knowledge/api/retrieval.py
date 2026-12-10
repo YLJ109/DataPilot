@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import (
     APIRouter,
     Depends,
+    Query,
     Request,
     Response,
 )
@@ -14,6 +15,7 @@ from app.core.database import get_session
 from app.core.exception_handlers import ApiError
 from app.modules.datasets.errors import DatasetNotFound
 from app.modules.identity.dependencies import CurrentUserDep, require_trusted_origin
+from app.modules.knowledge.repository import find_active_generation, find_owned_version
 from app.modules.knowledge.schemas import (
     BusinessEvidenceResult,
     EvidenceQuery,
@@ -24,10 +26,12 @@ from app.modules.knowledge.schemas import (
 )
 from app.modules.knowledge.services.retrieval import (
     answer_question,
+    compare_versions_retrievals,
     retrieve_business_evidence,
     retrieve_version_evidence,
     search_version_vectors,
 )
+from app.modules.rag.embeddings import embed_texts
 from app.modules.rag.errors import KnowledgeIndexRejected
 
 router = APIRouter()
@@ -172,5 +176,64 @@ async def business_evidence(
     except ModelAPIError:
         raise ApiError(502, "embedding_service_failed", "向量服务调用失败") from None
 
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.post(
+    "/versions/{version_id}/retrieval-comparison",
+    dependencies=[Depends(require_trusted_origin)],
+)
+async def retrieval_comparison(
+    version_id: UUID,
+    data: VectorSearchInput,
+    request: Request,
+    response: Response,
+    user: CurrentUserDep,
+    session: SessionDep,
+    candidate_limit: Annotated[int, Query(ge=1, le=1000)] = 20,
+) -> dict:
+
+    if data.limit > candidate_limit or "\x00" in data.question:
+        raise ApiError(422, "invalid_comparison", "检查问题和候选预算")
+    settings = request.app.state.settings.model_copy(deep=True)
+    async with session.begin():
+        if await find_owned_version(session, user.id, version_id) is None:
+            raise ApiError(404, "knowledge_version_not_found", "文档版本不存在")
+        generation = await find_active_generation(session, version_id)
+        if generation is None:
+            raise ApiError(409, "knowledge_index_missing", "请先激活索引")
+        expected = {
+            "model": settings.bailian_embedding_model,
+            "dimensions": 1024,
+            "input_format": "chunk-content-v1",
+        }
+        if (
+            generation.provider != "bailian"
+            or generation.embedding_model != settings.bailian_embedding_model
+            or generation.dimensions != settings.bailian_embedding_dimensions
+            or generation.config_snapshot != expected
+        ):
+            raise ApiError(409, "knowledge_index_mismatch", "当前模型与索引不一致")
+    try:
+        vectors = await embed_texts(settings, [data.question])
+        result = await compare_versions_retrievals(
+            session,
+            user.id,
+            [version_id],
+            data.question,
+            vectors[0],
+            settings,
+            limit=data.limit,
+            candidate_limit=candidate_limit,
+        )
+    except KnowledgeIndexRejected as error:
+        raise ApiError(409, "knowledge_retrieval_rejected", str(error)) from None
+    except TimeoutError:
+        raise ApiError(504, "knowledge_retrieval_timeout", "知识检索超时") from None
+    except ModelAPIError:
+        raise ApiError(502, "embedding_service_failed", "向量服务调用失败") from None
+    if result is None:
+        raise ApiError(404, "knowledge_version_not_found", "文档版本不存在")
     response.headers["Cache-Control"] = "no-store"
     return result

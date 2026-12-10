@@ -262,14 +262,14 @@ async def run_role(
 
         @tool
         async def execute_analysis(code: str) -> str:
-            """在禁网沙箱中执行 Python 标准库代码。stdin JSON 含 rows 和 plan。stdout 只输出 {result: {...}} JSON，字段与 calculation 契约相同。使用 Decimal，金额两位；比例直接 str(Decimal除法结果)，禁止float/round。零分母null，禁止根据预览估算。程序独立核算后返回结果或具体错误。"""
+            """在禁网沙箱执行Python标准库代码。stdin JSON含rows和plan，stdout输出{result: {...}}。标准指标可用runpy.run_path('/app/calculator.py')['calculate'](rows, plan)复用已有计算器；自定义代码也须遵循calculation契约。金额用Decimal，比例禁止float/round，零分母null。必须读取真实输入，不得将预览或核算反馈的数字写死。返回独立核算结果或具体错误。"""
             if len(code) > 12000:
                 return json.dumps({"error": "代码超过12000字符"})
             return json.dumps(await execute_code(code), ensure_ascii=False)
 
         role_tools.append(execute_analysis)
         instructions[role] += (
-            " 必须调用 execute_analysis 编写并执行计算代码，观察程序核算反馈；不通过时修正代码。只有通过核算的结果可以用于结论。"
+            " 必须调用 execute_analysis 编写并执行计算代码，标准指标优先复用沙箱已有的calculate(rows, plan)，不要重复实现固定财务公式。观察程序核算反馈，不通过时修正代码，禁止将反馈数字硬编码冒充计算。只有通过核算的结果可以用于结论。"
         )
 
     agent = create_agent(

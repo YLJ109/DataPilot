@@ -6,9 +6,13 @@ from app.core.exception_handlers import ApiError
 from app.modules.datasets.analysis import analysis_version
 from app.modules.evaluations.models import EvaluationRun, EvaluationSuite
 from app.modules.evaluations.schemas import EvaluationCase
-from app.modules.evaluations.scoring import score_artifact
+from app.modules.evaluations.scoring import (
+    collaboration_result,
+    collaboration_summary,
+    score_artifact,
+)
 from app.modules.knowledge.services.analysis import check_analysis_sources
-from app.modules.tasks.repository import list_steps, summarize_usage
+from app.modules.tasks.repository import list_steps, retry_generation, summarize_usage
 from app.modules.tasks.schemas import TaskCreate
 from app.modules.tasks.service import (
     create_task,
@@ -83,7 +87,11 @@ async def list_suites(owner_id, session, page=1):
 
 
 async def read_suite(suite_id, owner_id, session):
-    suite = await session.scalar(select(EvaluationSuite).where(EvaluationSuite.id == suite_id, EvaluationSuite.owner_id == owner_id))
+    suite = await session.scalar(
+        select(EvaluationSuite).where(
+            EvaluationSuite.id == suite_id, EvaluationSuite.owner_id == owner_id
+        )
+    )
     if suite is None:
         raise ApiError(404, "suite_not_found", "题集不存在")
     return {"name": suite.name, "cases": suite.cases}
@@ -188,11 +196,17 @@ async def read_run(run_id, owner_id, session):
     for job in record.jobs:
         task, artifact = await scoring_result(session, owner_id, UUID(job["task_id"]))
         expected = suite.cases[job["case_index"]]
-        steps = await list_steps(session, task.id) if expected.get("expected_error_message") else []
-        last_failure = next((step for step in reversed(steps) if step.status == "failed"), None)
-        quality = score_artifact(expected, artifact, task_status=task.status,
-                                 error_code=task.error_code,
-                                 error_message=last_failure.error_message if last_failure else None)
+        steps = await list_steps(session, task.id)
+        last_failure = next(
+            (step for step in reversed(steps) if step.status == "failed"), None
+        )
+        quality = score_artifact(
+            expected,
+            artifact,
+            task_status=task.status,
+            error_code=task.error_code,
+            error_message=last_failure.error_message if last_failure else None,
+        )
         correct = quality["correct"] and task.status == (
             "failed" if expected.get("expected_error_code") else "succeeded"
         )
@@ -202,6 +216,10 @@ async def read_run(run_id, owner_id, session):
                 **job,
                 "checks": quality,
                 "status": task.status,
+                "error_code": task.error_code,
+                "collaboration": collaboration_result(
+                    task, steps, artifact, await retry_generation(session, task.id)
+                ),
                 "correct": correct
                 if task.status in {"succeeded", "failed", "cancelled"}
                 else None,
@@ -242,6 +260,7 @@ async def read_run(run_id, owner_id, session):
         "suite_name": suite.name,
         "scores": scores,
         "summary": summary,
+        "collaboration": collaboration_summary(scores),
         "expected_jobs": sum(
             4 if case.get("compare_rag") else 2 for case in suite.cases
         ),

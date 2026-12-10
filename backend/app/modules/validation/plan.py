@@ -9,9 +9,12 @@ def validate_plan_columns(plan, base_profile, related_profiles):
         if join.kind == "refund":
             if join.amount_column not in right:
                 raise ValueError("退款金额字段不存在")
-            columns.add(f"{join.alias}.{join.amount_column}")
+            added = {f"{join.alias}.{join.amount_column}"}
         else:
-            columns.update(f"{join.alias}.{column}" for column in right)
+            added = {f"{join.alias}.{column}" for column in right}
+        if added & columns:
+            raise ValueError("关联生成字段与已有字段重名，请更换关联别名")
+        columns.update(added)
     required = {
         plan.date_column,
         plan.amount_column,

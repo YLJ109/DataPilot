@@ -1,0 +1,4897 @@
+{
+  "fixture_sha256": "92c9ce82a7a8e65633a828218b5956b74e4f4618975c7e6999bc8357fd76eb16",
+  "embedding_model": "text-embedding-v4",
+  "dimensions": 1024,
+  "source_hashes": {
+    "app/modules/rag/ranking.py": "6dddfaf6827490b8505fe27bca4080d16448153d3799acbd1952b1197be29658",
+    "app/modules/knowledge/services/retrieval.py": "33bc19a5686bd83d95d25cccffb6925de7f2d96f2a4882a419694464b61d1243"
+  },
+  "documents": {
+    "online_finance_net_sales_2026": {
+      "version_id": "1a2daaaf-5ef7-4975-bb9c-f8a423265022",
+      "indexed": true,
+      "chunk_ids": [
+        "8d1972b6-0a78-4915-afe6-4259801782a5"
+      ]
+    },
+    "online_paid_order_count_2026": {
+      "version_id": "237b27dd-240e-4a6c-81cd-69b2a86a45be",
+      "indexed": true,
+      "chunk_ids": [
+        "9770e42a-2263-44ab-8d5d-261fe2165ade"
+      ]
+    },
+    "refund_cashflow_success_date": {
+      "version_id": "0eb8d17a-af4b-4526-bf5c-9347643ab8d9",
+      "indexed": true,
+      "chunk_ids": [
+        "93db26bf-d2ed-4f36-a280-800ef4591c36"
+      ]
+    },
+    "coupon_discount_allocation": {
+      "version_id": "22159d63-168f-4fe5-83b1-ef47e248f8b5",
+      "indexed": true,
+      "chunk_ids": [
+        "82416d48-6e05-4844-98b3-3b4e5066149d"
+      ]
+    },
+    "b2b_invoiced_revenue_2026": {
+      "version_id": "01f5e3b4-75d5-4129-988f-c963efa204bc",
+      "indexed": true,
+      "chunk_ids": [
+        "69c5ae02-920e-4d22-b211-fa3f731b62a8"
+      ]
+    },
+    "channel_first_touch_attribution": {
+      "version_id": "e995ff6d-c04a-407d-af1d-a37976caff90",
+      "indexed": true,
+      "chunk_ids": [
+        "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce"
+      ]
+    },
+    "online_finance_gross_sales_2025": {
+      "version_id": "0a8346bc-3902-45d3-a7de-f7f8b713f45d",
+      "indexed": true,
+      "chunk_ids": [
+        "20edafb5-1108-438f-95b1-a977774836fd"
+      ]
+    },
+    "online_dashboard_gmv_2026": {
+      "version_id": "4e520911-fb47-48a4-8bba-d6a4f2077839",
+      "indexed": true,
+      "chunk_ids": [
+        "749f3165-7f04-44b8-851e-8868dfae0591"
+      ]
+    },
+    "b2b_cash_received_2025": {
+      "version_id": "2905eba3-d53c-489a-bbe1-f2554ef51b5b",
+      "indexed": true,
+      "chunk_ids": [
+        "7a530666-de5d-497a-b09a-4f9c4dc10403"
+      ]
+    },
+    "inventory_available_stock": {
+      "version_id": "3540046e-9934-4730-b3ce-d6ef313f8ce5",
+      "indexed": true,
+      "chunk_ids": [
+        "a737f6f4-e669-4965-b930-daa8eb5f4e4c"
+      ]
+    },
+    "customer_active_90_days": {
+      "version_id": "de1a94fd-c525-4b6c-b6f8-654568a89ee0",
+      "indexed": true,
+      "chunk_ids": [
+        "bd278deb-e61e-4e29-9ca9-f56493a06b97"
+      ]
+    },
+    "cross_border_fx_payment_day": {
+      "version_id": "5dcdcfe5-b147-4e5c-99ff-d2f3c2a5d918",
+      "indexed": true,
+      "chunk_ids": [
+        "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0"
+      ]
+    },
+    "gross_margin_product_cost": {
+      "version_id": "fe3eb68d-ffeb-4231-9f07-d2c719d75d5b",
+      "indexed": true,
+      "chunk_ids": [
+        "7c57d571-2a3d-4d6e-9039-7d98e788fe5c"
+      ]
+    },
+    "fulfillment_on_time_complete": {
+      "version_id": "820c29df-d1b0-4c65-855a-0fb8486e52d7",
+      "indexed": true,
+      "chunk_ids": [
+        "30e42ebc-5390-4332-8e3d-724ff52cbf84"
+      ]
+    },
+    "subscription_arr_active_contract": {
+      "version_id": "903b0e1e-1d45-4409-bf5d-ed2940d03445",
+      "indexed": true,
+      "chunk_ids": [
+        "bf30e95d-4b9d-4659-930e-fbb01434b966"
+      ]
+    },
+    "offline_store_business_day": {
+      "version_id": "d2cd4a7b-496a-4667-b7c9-177ee4005523",
+      "indexed": true,
+      "chunk_ids": [
+        "57e792d6-1fd1-43d0-a70f-24ef1ba09275"
+      ]
+    }
+  },
+  "queries": {
+    "q01": {
+      "query": "按2026年自营商城财务月报口径，商品净销售额应不应该再减一次已包含在实付款里的优惠券？",
+      "relevant_doc_keys": [
+        "online_finance_net_sales_2026"
+      ],
+      "gold_reason": "财务月报2026版明确优惠已含在实付商品金额内，不重复扣券；题面限定净销售额与财务月报，排除成交看板和历史旧版。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "coupon_discount_allocation",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "online_dashboard_gmv_2026",
+            "online_paid_order_count_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 0.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "chunk_ranking": [
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.22220496998995587,
+              "score": 0.7777950300100441
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.2553192377090454,
+              "score": 0.7446807622909546
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.2601749300956726,
+              "score": 0.7398250699043274
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.28264284133911133,
+              "score": 0.7173571586608887
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.2939914885764414,
+              "score": 0.7060085114235586
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "coupon_discount_allocation",
+            "refund_cashflow_success_date"
+          ],
+          "metrics": {
+            "hit_at_1": 0.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "chunk_ranking": [
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.28264284133911133,
+              "score": 0.9611479444987101
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.2553192377090454,
+              "score": 0.9503068168544464
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.2601749300956726,
+              "score": 0.8826145600012436
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.22220496998995587,
+              "score": 0.8346790126256676
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.34660037437679503,
+              "score": 0.6603472034281194
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "online_finance_net_sales_2026",
+            "online_dashboard_gmv_2026",
+            "coupon_discount_allocation",
+            "online_finance_gross_sales_2025",
+            "gross_margin_product_cost"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.2553192377090454,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.28264284133911133,
+              "score": 0.032018442622950824
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.22220496998995587,
+              "score": 0.032018442622950824
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.2601749300956726,
+              "score": 0.031746031746031744
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.32680559158325195,
+              "score": 0.030303030303030304
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 215.87430004728958
+    },
+    "q02": {
+      "query": "2026年线上财务净额月报里，一月付钱的订单三月才成功退款，截止日已到三月底，应冲原月还是计三月？",
+      "relevant_doc_keys": [
+        "online_finance_net_sales_2026"
+      ],
+      "gold_reason": "该正文明确截至截止日成功退款回写原支付订单月份。题面指定线上财务净额月报，不是退款资金流。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "cross_border_fx_payment_day",
+            "online_paid_order_count_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 0.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "chunk_ranking": [
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.25641237313968523,
+              "score": 0.7435876268603148
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.30601815057016724,
+              "score": 0.6939818494298328
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.33859668238122975,
+              "score": 0.6614033176187702
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.39837818126417934,
+              "score": 0.6016218187358207
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.4050211551797983,
+              "score": 0.5949788448202017
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "offline_store_business_day",
+            "online_dashboard_gmv_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 0.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "chunk_ranking": [
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.25641237313968523,
+              "score": 1.0
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.30601815057016724,
+              "score": 0.922518839997027
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.33859668238122975,
+              "score": 0.720990015390697
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.4162608285261147,
+              "score": 0.7106232001167562
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.440291934048164,
+              "score": 0.6925724961047909
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "offline_store_business_day",
+            "cross_border_fx_payment_day"
+          ],
+          "metrics": {
+            "hit_at_1": 0.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "chunk_ranking": [
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.25641237313968523,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.30601815057016724,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.33859668238122975,
+              "score": 0.03125763125763126
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.4162608285261147,
+              "score": 0.031024531024531024
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.39837818126417934,
+              "score": 0.030776515151515152
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 195.3926000278443
+    },
+    "q03": {
+      "query": "自营商城2026年的支付单量怎么去重：同一订单拆成三个发货包裹，应该算几单？",
+      "relevant_doc_keys": [
+        "online_paid_order_count_2026"
+      ],
+      "gold_reason": "支付订单量按订单标识去重，分次发货仍计一单。履约准时率文档不能完整回答支付单量。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "online_paid_order_count_2026",
+            "customer_active_90_days",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "coupon_discount_allocation"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.2274198125446164,
+              "score": 0.7725801874553836
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.3662882388314762,
+              "score": 0.6337117611685238
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.391749454528154,
+              "score": 0.608250545471846
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4008509634910823,
+              "score": 0.5991490365089177
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.4062593448890417,
+              "score": 0.5937406551109583
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "online_paid_order_count_2026",
+            "fulfillment_on_time_complete",
+            "online_dashboard_gmv_2026",
+            "customer_active_90_days",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.2274198125446164,
+              "score": 1.0
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4559767894772504,
+              "score": 0.7026921473576446
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.42845208305691274,
+              "score": 0.6996594912315444
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.3662882388314762,
+              "score": 0.6755190799623356
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.391749454528154,
+              "score": 0.6528207722303994
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "online_paid_order_count_2026",
+            "customer_active_90_days",
+            "online_finance_net_sales_2026",
+            "online_dashboard_gmv_2026",
+            "fulfillment_on_time_complete"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.2274198125446164,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.3662882388314762,
+              "score": 0.031754032258064516
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.391749454528154,
+              "score": 0.03125763125763126
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.42845208305691274,
+              "score": 0.031024531024531024
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4559767894772504,
+              "score": 0.030834914611005692
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 205.46279998961836
+    },
+    "q04": {
+      "query": "我要算2026年商城每单平均花多少钱，分母用客户人数、商品行数还是支付订单数？零订单时怎么显示？",
+      "relevant_doc_keys": [
+        "online_paid_order_count_2026"
+      ],
+      "gold_reason": "客单价分母为相同有效集合的去重支付订单数，零分母显示不适用，正文同时排除客户数与表格行数。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "online_paid_order_count_2026",
+            "online_finance_net_sales_2026",
+            "online_dashboard_gmv_2026",
+            "channel_first_touch_attribution",
+            "b2b_invoiced_revenue_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.27694080609435867,
+              "score": 0.7230591939056413
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.32671916484832764,
+              "score": 0.6732808351516724
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.33990418910980225,
+              "score": 0.6600958108901978
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.36059480905532837,
+              "score": 0.6394051909446716
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.36974096298217773,
+              "score": 0.6302590370178223
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "online_paid_order_count_2026",
+            "fulfillment_on_time_complete",
+            "gross_margin_product_cost",
+            "coupon_discount_allocation",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.27694080609435867,
+              "score": 1.0
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4382670521736145,
+              "score": 0.7659522155045587
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.38531798124313354,
+              "score": 0.7174903477078471
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.43196133184663366,
+              "score": 0.7171482578818797
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.32671916484832764,
+              "score": 0.6957480969206102
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "online_paid_order_count_2026",
+            "online_finance_net_sales_2026",
+            "online_dashboard_gmv_2026",
+            "gross_margin_product_cost",
+            "customer_active_90_days"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.27694080609435867,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.32671916484832764,
+              "score": 0.031054405392392875
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.33990418910980225,
+              "score": 0.03057889822595705
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.38531798124313354,
+              "score": 0.03055037313432836
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.3952219846712349,
+              "score": 0.030090497737556562
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 188.24809999205172
+    },
+    "q05": {
+      "query": "2026年退款资金流月报，一月支付、二月申请、三月原路退款到账，这笔实退商品款归哪个月？",
+      "relevant_doc_keys": [
+        "refund_cashflow_success_date"
+      ],
+      "gold_reason": "资金流规则以退款成功到账日期归期，并逐字给出同一跨月例子；线上净销售额的回写规则不适用。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "online_paid_order_count_2026",
+            "cross_border_fx_payment_day"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.19134850450447083,
+              "score": 0.8086514954955292
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.33807045221328735,
+              "score": 0.6619295477867126
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.3704243302345276,
+              "score": 0.6295756697654724
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.429516766696168,
+              "score": 0.570483233303832
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.434867262840271,
+              "score": 0.565132737159729
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "b2b_cash_received_2025",
+            "online_dashboard_gmv_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.19134850450447083,
+              "score": 1.0
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.33807045221328735,
+              "score": 0.5771906859585982
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.3704243302345276,
+              "score": 0.4965089229912259
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.4660481851043442,
+              "score": 0.48582829832757574
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.4803704023361206,
+              "score": 0.45839524512400487
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "online_paid_order_count_2026",
+            "offline_store_business_day"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.19134850450447083,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.33807045221328735,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.3704243302345276,
+              "score": 0.03125763125763126
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.429516766696168,
+              "score": 0.030330882352941176
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.44027799367904663,
+              "score": 0.03007688828584351
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 14,
+        "rrf": 14
+      },
+      "retrieval_ms": 171.78640002384782
+    },
+    "q06": {
+      "query": "资金运营2026年本月退回的钱比本月收的钱还多，资金退款率能超过100%吗？退款分子包不包括处理中的申请？",
+      "relevant_doc_keys": [
+        "refund_cashflow_success_date"
+      ],
+      "gold_reason": "正文允许资金退款率超过百分之百，且仅计已成功实退商品款，排除处理中申请。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "online_finance_gross_sales_2025",
+            "subscription_arr_active_contract"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.22465206531596438,
+              "score": 0.7753479346840356
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3931366205215454,
+              "score": 0.6068633794784546
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.41507527738360794,
+              "score": 0.5849247226163921
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4153432846069336,
+              "score": 0.5846567153930664
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.41777018202720884,
+              "score": 0.5822298179727912
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "fulfillment_on_time_complete",
+            "coupon_discount_allocation"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.22465206531596438,
+              "score": 1.0
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3931366205215454,
+              "score": 0.6006853292163713
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.41507527738360794,
+              "score": 0.507450373807555
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4495132565498352,
+              "score": 0.47832976923171633
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.44570300306659816,
+              "score": 0.4623285493508292
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "fulfillment_on_time_complete",
+            "coupon_discount_allocation"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.22465206531596438,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3931366205215454,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.41507527738360794,
+              "score": 0.031746031746031744
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4495132565498352,
+              "score": 0.030330882352941176
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.44570300306659816,
+              "score": 0.030309988518943745
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 160.4574000230059
+    },
+    "q07": {
+      "query": "商城2026年优惠核算，一张整单券对应多条商品明细，怎么分摊才不会每行都扣整张券，分币尾差给谁？",
+      "relevant_doc_keys": [
+        "coupon_discount_allocation"
+      ],
+      "gold_reason": "优惠文档明确按活动价占比分摊、整数分计算并按商品行号分配尾差；其他实付定义不能完整回答分摊算法。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "coupon_discount_allocation",
+            "cross_border_fx_payment_day",
+            "gross_margin_product_cost",
+            "b2b_invoiced_revenue_2026",
+            "online_finance_gross_sales_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.23325921894444945,
+              "score": 0.7667407810555505
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.4101224648806453,
+              "score": 0.5898775351193547
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.41102285253728776,
+              "score": 0.5889771474627122
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.417901704561503,
+              "score": 0.582098295438497
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.42551273995485617,
+              "score": 0.5744872600451438
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "coupon_discount_allocation",
+            "cross_border_fx_payment_day",
+            "online_paid_order_count_2026",
+            "gross_margin_product_cost",
+            "b2b_invoiced_revenue_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.23325921894444945,
+              "score": 1.0
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.4101224648806453,
+              "score": 0.5069723068166123
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.4453760185165362,
+              "score": 0.49495435822812556
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.41102285253728776,
+              "score": 0.48844842429758784
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.417901704561503,
+              "score": 0.4881072902037137
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "coupon_discount_allocation",
+            "cross_border_fx_payment_day",
+            "online_paid_order_count_2026",
+            "b2b_invoiced_revenue_2026",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.23325921894444945,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.4101224648806453,
+              "score": 0.031754032258064516
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.4453760185165362,
+              "score": 0.030834914611005692
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.417901704561503,
+              "score": 0.03055037313432836
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.434608705686481,
+              "score": 0.030536130536130537
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 159.35020003234968
+    },
+    "q08": {
+      "query": "2026年自营商城的优惠率和商品折扣怎么定义，平台出钱但没减少客户付款的补贴算优惠券减项吗？",
+      "relevant_doc_keys": [
+        "coupon_discount_allocation"
+      ],
+      "gold_reason": "正文定义商品折扣、优惠率分子分母，并明确未降低客户实付的平台补贴不进入券减项。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "coupon_discount_allocation",
+            "online_paid_order_count_2026",
+            "online_finance_gross_sales_2025",
+            "gross_margin_product_cost",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.2161255350038076,
+              "score": 0.7838744649961924
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.3382054961797287,
+              "score": 0.6617945038202713
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.43753981590270996,
+              "score": 0.56246018409729
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.46296024322509766,
+              "score": 0.5370397567749023
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4655238389968872,
+              "score": 0.5344761610031128
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "coupon_discount_allocation",
+            "online_paid_order_count_2026",
+            "online_finance_gross_sales_2025",
+            "customer_active_90_days",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.2161255350038076,
+              "score": 1.0
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.3382054961797287,
+              "score": 0.5973676926248191
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.43753981590270996,
+              "score": 0.5524021523217448
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.48053738590852013,
+              "score": 0.5363657021612396
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4655238389968872,
+              "score": 0.5234335192550199
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "coupon_discount_allocation",
+            "online_finance_gross_sales_2025",
+            "online_paid_order_count_2026",
+            "online_finance_net_sales_2026",
+            "customer_active_90_days"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.2161255350038076,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.43753981590270996,
+              "score": 0.031746031746031744
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.3382054961797287,
+              "score": 0.0315136476426799
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4655238389968872,
+              "score": 0.031009615384615385
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.48053738590852013,
+              "score": 0.030621785881252923
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 10,
+        "rrf": 10
+      },
+      "retrieval_ms": 220.11899994686246
+    },
+    "q09": {
+      "query": "2026年企业客户不含税开票销售额，正式发票开了但货款还没收，计不计收入，按哪一天归期？",
+      "relevant_doc_keys": [
+        "b2b_invoiced_revenue_2026"
+      ],
+      "gold_reason": "企业客户2026开票版按有效发票开具日期统计不含税金额，未收款仍计入；2025收款旧版不适用。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "b2b_invoiced_revenue_2026",
+            "b2b_cash_received_2025",
+            "offline_store_business_day",
+            "online_finance_net_sales_2026",
+            "subscription_arr_active_contract"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.27501933127526323,
+              "score": 0.7249806687247368
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.34617352256056144,
+              "score": 0.6538264774394386
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.38863549300220546,
+              "score": 0.6113645069977945
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.39731273667140277,
+              "score": 0.6026872633285972
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.44272363868670006,
+              "score": 0.5572763613132999
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "b2b_invoiced_revenue_2026",
+            "b2b_cash_received_2025",
+            "gross_margin_product_cost",
+            "offline_store_business_day",
+            "subscription_arr_active_contract"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.27501933127526323,
+              "score": 1.0
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.34617352256056144,
+              "score": 0.8478112045831305
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.4707687216538944,
+              "score": 0.5747956624293686
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.38863549300220546,
+              "score": 0.5509404685079546
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.44272363868670006,
+              "score": 0.5343140462968587
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "b2b_invoiced_revenue_2026",
+            "b2b_cash_received_2025",
+            "subscription_arr_active_contract",
+            "offline_store_business_day",
+            "gross_margin_product_cost"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.27501933127526323,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.34617352256056144,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.44272363868670006,
+              "score": 0.031009615384615385
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.38863549300220546,
+              "score": 0.030798389007344232
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.4707687216538944,
+              "score": 0.03057889822595705
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 14,
+        "rrf": 14
+      },
+      "retrieval_ms": 203.04809999652207
+    },
+    "q10": {
+      "query": "企业客户2026年开票报表，红字发票冲减原来蓝票的月份还是红票当月？发票有多笔收款会重复计销售额吗？",
+      "relevant_doc_keys": [
+        "b2b_invoiced_revenue_2026"
+      ],
+      "gold_reason": "正文规定红字发票按其开具日期冲当期，并以发票号码与明细序号联合去重，不能按收款记录重复。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "b2b_invoiced_revenue_2026",
+            "online_finance_net_sales_2026",
+            "b2b_cash_received_2025",
+            "online_finance_gross_sales_2025",
+            "refund_cashflow_success_date"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.2753096931144058,
+              "score": 0.7246903068855942
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3703534260918765,
+              "score": 0.6296465739081235
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.38877062168031584,
+              "score": 0.6112293783196842
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.44481185746369,
+              "score": 0.55518814253631
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.44703412441130863,
+              "score": 0.5529658755886914
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "b2b_invoiced_revenue_2026",
+            "b2b_cash_received_2025",
+            "online_finance_net_sales_2026",
+            "cross_border_fx_payment_day",
+            "online_dashboard_gmv_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.2753096931144058,
+              "score": 1.0
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.38877062168031584,
+              "score": 0.6787883788006506
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3703534260918765,
+              "score": 0.593688279486999
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.4874694775744437,
+              "score": 0.5537959371046857
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.44977603104352804,
+              "score": 0.512941821228075
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "b2b_invoiced_revenue_2026",
+            "b2b_cash_received_2025",
+            "online_finance_net_sales_2026",
+            "cross_border_fx_payment_day",
+            "online_dashboard_gmv_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.2753096931144058,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.38877062168031584,
+              "score": 0.03200204813108039
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3703534260918765,
+              "score": 0.031754032258064516
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.4874694775744437,
+              "score": 0.03036576949620428
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.44977603104352804,
+              "score": 0.030303030303030304
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 193.61810002010316
+    },
+    "q11": {
+      "query": "2026年商城营销首触归因，支付前三十天先点搜索广告、后点短信再直接下单，订单归哪一个渠道？",
+      "relevant_doc_keys": [
+        "channel_first_touch_attribution"
+      ],
+      "gold_reason": "首次触达三十天窗口明确取最早可识别外部渠道，给出搜索广告、短信、直接访问的相同示例。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "channel_first_touch_attribution",
+            "online_paid_order_count_2026",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "customer_active_90_days"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.18011133789352407,
+              "score": 0.8198886621064759
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.42327655276339615,
+              "score": 0.5767234472366038
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4543521729497797,
+              "score": 0.5456478270502203
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4591771090521142,
+              "score": 0.5408228909478858
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.47142356974797606,
+              "score": 0.5285764302520239
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "channel_first_touch_attribution",
+            "online_paid_order_count_2026",
+            "customer_active_90_days",
+            "online_finance_gross_sales_2025",
+            "offline_store_business_day"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.18011133789352407,
+              "score": 1.0
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.42327655276339615,
+              "score": 0.4348320433309498
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.47142356974797606,
+              "score": 0.431274925951353
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4591771090521142,
+              "score": 0.4138486414073773
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.48134145251861404,
+              "score": 0.4037441561985879
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "channel_first_touch_attribution",
+            "customer_active_90_days",
+            "online_paid_order_count_2026",
+            "online_finance_gross_sales_2025",
+            "offline_store_business_day"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.18011133789352407,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.47142356974797606,
+              "score": 0.0315136476426799
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.42327655276339615,
+              "score": 0.03128054740957967
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4591771090521142,
+              "score": 0.03125
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.48134145251861404,
+              "score": 0.030798389007344232
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 11,
+        "rrf": 11
+      },
+      "retrieval_ms": 205.86450002156198
+    },
+    "q12": {
+      "query": "商城2026年首次接触来源归属在付款后能被客户后来修改的来源标签改掉吗？没有可识别站外来源时放哪里？",
+      "relevant_doc_keys": [
+        "channel_first_touch_attribution"
+      ],
+      "gold_reason": "正文规定支付成功后归因冻结，窗口内无可识别外部渠道归直接访问。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "channel_first_touch_attribution",
+            "cross_border_fx_payment_day",
+            "online_paid_order_count_2026",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.3612096309661865,
+              "score": 0.6387903690338135
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.43537795543670654,
+              "score": 0.5646220445632935
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.44913915102844437,
+              "score": 0.5508608489715556
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.45206665992736816,
+              "score": 0.5479333400726318
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.46907293796539307,
+              "score": 0.5309270620346069
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "channel_first_touch_attribution",
+            "cross_border_fx_payment_day",
+            "customer_active_90_days",
+            "online_paid_order_count_2026",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.3612096309661865,
+              "score": 1.0
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.43537795543670654,
+              "score": 0.5784738943126091
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.47313288014335064,
+              "score": 0.5366651368413224
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.44913915102844437,
+              "score": 0.5024053583045324
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.45206665992736816,
+              "score": 0.490077617286504
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "channel_first_touch_attribution",
+            "cross_border_fx_payment_day",
+            "customer_active_90_days",
+            "online_paid_order_count_2026",
+            "online_finance_gross_sales_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.3612096309661865,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.43537795543670654,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.47313288014335064,
+              "score": 0.031024531024531024
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.44913915102844437,
+              "score": 0.03036576949620428
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.46907293796539307,
+              "score": 0.02967032967032967
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 14,
+        "rrf": 14
+      },
+      "retrieval_ms": 178.94459998933598
+    },
+    "q13": {
+      "query": "我重现2025年自营商城已归档财务月报的成交金额，已经退成功的款要从原成交金额里扣掉吗？",
+      "relevant_doc_keys": [
+        "online_finance_gross_sales_2025"
+      ],
+      "gold_reason": "2025历史财务旧版不扣已完成退款，退款另表；题面明确重现2025归档成交金额，不能套2026净额规则。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "online_finance_gross_sales_2025",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "refund_cashflow_success_date",
+            "coupon_discount_allocation"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.2931856338271108,
+              "score": 0.7068143661728892
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3343489566833391,
+              "score": 0.6656510433166609
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.36907132040604107,
+              "score": 0.6309286795939589
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.37037205696105513,
+              "score": 0.6296279430389449
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.3816060564987592,
+              "score": 0.6183939435012408
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "online_finance_gross_sales_2025",
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "b2b_cash_received_2025",
+            "coupon_discount_allocation"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.2931856338271108,
+              "score": 1.0
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.38269761903896105,
+              "score": 0.791785271275128
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3343489566833391,
+              "score": 0.7417389768310223
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.414649829629093,
+              "score": 0.594313014417982
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.3816060564987592,
+              "score": 0.5848132180465946
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "online_finance_gross_sales_2025",
+            "online_finance_net_sales_2026",
+            "online_dashboard_gmv_2026",
+            "online_paid_order_count_2026",
+            "coupon_discount_allocation"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.2931856338271108,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3343489566833391,
+              "score": 0.03200204813108039
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.38269761903896105,
+              "score": 0.03128054740957967
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.36907132040604107,
+              "score": 0.031024531024531024
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.3816060564987592,
+              "score": 0.03076923076923077
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 225.62749998178333
+    },
+    "q14": {
+      "query": "2025年线上财务旧月报的成交金额和2026年财务净销售额，能直接拼起来说同比增长吗？复算旧年按什么日期？",
+      "relevant_doc_keys": [
+        "online_finance_gross_sales_2025"
+      ],
+      "gold_reason": "历史旧版按支付成功日期归月，跨版需统一重算而不能改列名直接比较。题面复算对象限定旧年。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "online_dashboard_gmv_2026",
+            "b2b_invoiced_revenue_2026",
+            "b2b_cash_received_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 0.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "chunk_ranking": [
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.2316881738080716,
+              "score": 0.7683118261919284
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.25803753637819526,
+              "score": 0.7419624636218047
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.3269105759965639,
+              "score": 0.6730894240034361
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.35143430811949405,
+              "score": 0.648565691880506
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.3518582935671106,
+              "score": 0.6481417064328894
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "online_dashboard_gmv_2026",
+            "b2b_invoiced_revenue_2026",
+            "refund_cashflow_success_date"
+          ],
+          "metrics": {
+            "hit_at_1": 0.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "chunk_ranking": [
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.2316881738080716,
+              "score": 1.0
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.25803753637819526,
+              "score": 0.940240835880445
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.3269105759965639,
+              "score": 0.856657268626926
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.35143430811949405,
+              "score": 0.7919778101630677
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.35257885738736205,
+              "score": 0.7056319172875962
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "online_dashboard_gmv_2026",
+            "b2b_invoiced_revenue_2026",
+            "refund_cashflow_success_date"
+          ],
+          "metrics": {
+            "hit_at_1": 0.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "ndcg_at_5": 0.6309297535714575
+          },
+          "chunk_ranking": [
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.2316881738080716,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.25803753637819526,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.3269105759965639,
+              "score": 0.031746031746031744
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.35143430811949405,
+              "score": 0.03125
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.35257885738736205,
+              "score": 0.030536130536130537
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 11,
+        "rrf": 11
+      },
+      "retrieval_ms": 232.57630004081875
+    },
+    "q15": {
+      "query": "2026年自营商城经营看板要看含税成交规模，退款是否冲减成交额，能否把它叫净收入？",
+      "relevant_doc_keys": [
+        "online_dashboard_gmv_2026"
+      ],
+      "gold_reason": "经营看板2026版成交额不冲退款、实退另列，并禁止命名为净收入；同年的财务月报属于不同范围。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "online_dashboard_gmv_2026",
+            "online_paid_order_count_2026",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "gross_margin_product_cost"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.21020442247390747,
+              "score": 0.7897955775260925
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.30896280354482986,
+              "score": 0.6910371964551701
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.31512826681137085,
+              "score": 0.6848717331886292
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.3384532928466797,
+              "score": 0.6615467071533203
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.34078431129455566,
+              "score": 0.6592156887054443
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "gross_margin_product_cost",
+            "b2b_invoiced_revenue_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.21020442247390747,
+              "score": 1.0
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.31512826681137085,
+              "score": 0.6761710385657984
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.3384532928466797,
+              "score": 0.5515731740796858
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.34078431129455566,
+              "score": 0.5404001183266598
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.35847699642181396,
+              "score": 0.5344803448933162
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "b2b_invoiced_revenue_2026",
+            "gross_margin_product_cost"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.21020442247390747,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.31512826681137085,
+              "score": 0.03200204813108039
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.3384532928466797,
+              "score": 0.03149801587301587
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.35847699642181396,
+              "score": 0.030776515151515152
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.34078431129455566,
+              "score": 0.030536130536130537
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 203.12810002360493
+    },
+    "q16": {
+      "query": "线上经营看板2026版的GMV取商品原价还是已用券的商品实付？运费和重复导出的整单金额怎么处理？",
+      "relevant_doc_keys": [
+        "online_dashboard_gmv_2026"
+      ],
+      "gold_reason": "含税成交额正文规定取商品实付、不含运费且按订单去重，不重复扣券；查询限定经营看板，GMV为成交额同义表达。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "gross_margin_product_cost",
+            "online_finance_gross_sales_2025",
+            "online_paid_order_count_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.24896673864324326,
+              "score": 0.7510332613567567
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.333928147916307,
+              "score": 0.666071852083693
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.3419969474079032,
+              "score": 0.6580030525920968
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.3513490348250238,
+              "score": 0.6486509651749762
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.3622885510577498,
+              "score": 0.6377114489422502
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "coupon_discount_allocation",
+            "refund_cashflow_success_date",
+            "online_finance_gross_sales_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.24896673864324326,
+              "score": 1.0
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.333928147916307,
+              "score": 0.8516514060502091
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.3720491084993949,
+              "score": 0.7125245860161404
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.42459285259246415,
+              "score": 0.6496927643361323
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.3513490348250238,
+              "score": 0.6243459851312075
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "coupon_discount_allocation",
+            "refund_cashflow_success_date"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.24896673864324326,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.333928147916307,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.3513490348250238,
+              "score": 0.031009615384615385
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.3720491084993949,
+              "score": 0.030798389007344232
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.42459285259246415,
+              "score": 0.030117753623188408
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 159.5013999613002
+    },
+    "q17": {
+      "query": "复算企业客户2025年收款旧台账，一份合同分三笔到账，首笔到账时能把全部合同额都计入吗？",
+      "relevant_doc_keys": [
+        "b2b_cash_received_2025"
+      ],
+      "gold_reason": "2025收款旧版按各次银行实际到账流水分别计入，不在首笔确认合同总额。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "b2b_cash_received_2025",
+            "subscription_arr_active_contract",
+            "b2b_invoiced_revenue_2026",
+            "offline_store_business_day",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.2425242373318336,
+              "score": 0.7574757626681664
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.38388172484149075,
+              "score": 0.6161182751585093
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.38841378688812256,
+              "score": 0.6115862131118774
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.42237913608551025,
+              "score": 0.5776208639144897
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4398595690727234,
+              "score": 0.5601404309272766
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "b2b_cash_received_2025",
+            "b2b_invoiced_revenue_2026",
+            "subscription_arr_active_contract",
+            "online_finance_net_sales_2026",
+            "refund_cashflow_success_date"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.2425242373318336,
+              "score": 1.0
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.38841378688812256,
+              "score": 0.568214491582141
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.38388172484149075,
+              "score": 0.47154927788264583
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4398595690727234,
+              "score": 0.4705080190292315
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.4427793885933978,
+              "score": 0.4608987326714468
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "b2b_cash_received_2025",
+            "b2b_invoiced_revenue_2026",
+            "online_finance_net_sales_2026",
+            "refund_cashflow_success_date",
+            "customer_active_90_days"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.2425242373318336,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.38841378688812256,
+              "score": 0.03200204813108039
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4398595690727234,
+              "score": 0.03125763125763126
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.4427793885933978,
+              "score": 0.030776515151515152
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.45721522228626976,
+              "score": 0.030090497737556562
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 188.4810000192374
+    },
+    "q18": {
+      "query": "企业客户2025年历史收款口径，开票未到账和预付货款分别算不算？期间按开票日还是银行到账日？",
+      "relevant_doc_keys": [
+        "b2b_cash_received_2025"
+      ],
+      "gold_reason": "正文排除仅开票未到账、接纳真实到账预付款，并按银行到账日期归期；开票规则明确从2026生效。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "b2b_cash_received_2025",
+            "b2b_invoiced_revenue_2026",
+            "refund_cashflow_success_date",
+            "online_finance_gross_sales_2025",
+            "offline_store_business_day"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.24706484429868725,
+              "score": 0.7529351557013128
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.3193930793170273,
+              "score": 0.6806069206829727
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.424412965774532,
+              "score": 0.575587034225468
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4292178494204363,
+              "score": 0.5707821505795637
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.4322716336088389,
+              "score": 0.5677283663911611
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "b2b_cash_received_2025",
+            "b2b_invoiced_revenue_2026",
+            "refund_cashflow_success_date",
+            "offline_store_business_day",
+            "online_finance_gross_sales_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.24706484429868725,
+              "score": 1.0
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.3193930793170273,
+              "score": 0.763343666690049
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.424412965774532,
+              "score": 0.5698034642588098
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.4322716336088389,
+              "score": 0.5190055376845609
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4292178494204363,
+              "score": 0.5009466844510025
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "b2b_cash_received_2025",
+            "b2b_invoiced_revenue_2026",
+            "refund_cashflow_success_date",
+            "offline_store_business_day",
+            "online_finance_gross_sales_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.24706484429868725,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.3193930793170273,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.424412965774532,
+              "score": 0.031746031746031744
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.4322716336088389,
+              "score": 0.031009615384615385
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4292178494204363,
+              "score": 0.030776515151515152
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 11,
+        "rrf": 11
+      },
+      "retrieval_ms": 169.73710001911968
+    },
+    "q19": {
+      "query": "2026年仓储可卖库存怎么算，已经采购但还在路上的货能放进可售数量吗？冻结库存要不要扣？",
+      "relevant_doc_keys": [
+        "inventory_available_stock"
+      ],
+      "gold_reason": "可售库存等于在库减有效预占再减冻结和隔离，在途单列，不加入可售量。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "inventory_available_stock",
+            "fulfillment_on_time_complete",
+            "b2b_invoiced_revenue_2026",
+            "online_finance_net_sales_2026",
+            "offline_store_business_day"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a737f6f4-e669-4965-b930-daa8eb5f4e4c",
+              "distance": 0.21169817447661798,
+              "score": 0.788301825523382
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4756771013544253,
+              "score": 0.5243228986455747
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.4857255509928188,
+              "score": 0.5142744490071812
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.48680922310407204,
+              "score": 0.513190776895928
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.5081278388576402,
+              "score": 0.49187216114235977
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "inventory_available_stock",
+            "gross_margin_product_cost",
+            "fulfillment_on_time_complete",
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a737f6f4-e669-4965-b930-daa8eb5f4e4c",
+              "distance": 0.21169817447661798,
+              "score": 1.0
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.5163601348614765,
+              "score": 0.4375661692543399
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4756771013544253,
+              "score": 0.41890112255612
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.5174308131593942,
+              "score": 0.40334492635583974
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.48680922310407204,
+              "score": 0.3837414797609669
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "inventory_available_stock",
+            "fulfillment_on_time_complete",
+            "gross_margin_product_cost",
+            "online_dashboard_gmv_2026",
+            "offline_store_business_day"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a737f6f4-e669-4965-b930-daa8eb5f4e4c",
+              "distance": 0.21169817447661798,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4756771013544253,
+              "score": 0.0315136476426799
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.5163601348614765,
+              "score": 0.03128054740957967
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.5174308131593942,
+              "score": 0.03057889822595705
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.5081278388576402,
+              "score": 0.030090497737556562
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 166.9349999865517
+    },
+    "q20": {
+      "query": "2026年库存报表，订单申请取消后预占能马上释放吗？算出可售数是负数能直接改成零吗？",
+      "relevant_doc_keys": [
+        "inventory_available_stock"
+      ],
+      "gold_reason": "正文需释放成功事件才归还可售量，负数保留并列异常，不得截零。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "inventory_available_stock",
+            "online_finance_net_sales_2026",
+            "fulfillment_on_time_complete",
+            "b2b_invoiced_revenue_2026",
+            "gross_margin_product_cost"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a737f6f4-e669-4965-b930-daa8eb5f4e4c",
+              "distance": 0.23727756738662176,
+              "score": 0.7627224326133782
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.43274977402387604,
+              "score": 0.567250225976124
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.45946320649762096,
+              "score": 0.540536793502379
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.46836629321374157,
+              "score": 0.5316337067862584
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.47556969377813807,
+              "score": 0.5244303062218619
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "inventory_available_stock",
+            "online_finance_net_sales_2026",
+            "gross_margin_product_cost",
+            "online_dashboard_gmv_2026",
+            "online_paid_order_count_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a737f6f4-e669-4965-b930-daa8eb5f4e4c",
+              "distance": 0.23727756738662176,
+              "score": 1.0
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.43274977402387604,
+              "score": 0.5127127503637048
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.47556969377813807,
+              "score": 0.4682161162586199
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.4766738102837679,
+              "score": 0.4619444393025017
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.49973958730697277,
+              "score": 0.45443125484975067
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "inventory_available_stock",
+            "online_finance_net_sales_2026",
+            "gross_margin_product_cost",
+            "online_dashboard_gmv_2026",
+            "fulfillment_on_time_complete"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "a737f6f4-e669-4965-b930-daa8eb5f4e4c",
+              "distance": 0.23727756738662176,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.43274977402387604,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.47556969377813807,
+              "score": 0.031009615384615385
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.4766738102837679,
+              "score": 0.030536130536130537
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.45946320649762096,
+              "score": 0.03036576949620428
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 167.36830002628267
+    },
+    "q21": {
+      "query": "2026年客户运营要数最近九十天付费活跃买家，只有登录没下有效支付单算活跃吗？同一个人两个已合并账号怎么数？",
+      "relevant_doc_keys": [
+        "customer_active_90_days"
+      ],
+      "gold_reason": "支付活跃必须窗口内至少一笔有效支付订单，登录不足为依据，授权合并账户按统一客户标识去重。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "customer_active_90_days",
+            "online_paid_order_count_2026",
+            "online_finance_net_sales_2026",
+            "channel_first_touch_attribution",
+            "subscription_arr_active_contract"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.1654115718112502,
+              "score": 0.8345884281887498
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.2907343756277113,
+              "score": 0.7092656243722887
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.36614988051951536,
+              "score": 0.6338501194804846
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.3805398714220589,
+              "score": 0.6194601285779411
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.3939486272396293,
+              "score": 0.6060513727603707
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "customer_active_90_days",
+            "channel_first_touch_attribution",
+            "online_paid_order_count_2026",
+            "fulfillment_on_time_complete",
+            "online_finance_gross_sales_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.1654115718112502,
+              "score": 1.0
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.3805398714220589,
+              "score": 0.5500193341007316
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.2907343756277113,
+              "score": 0.5188741103397791
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4017006515442926,
+              "score": 0.4763957954635339
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.39409867560275236,
+              "score": 0.4662684210709389
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "customer_active_90_days",
+            "channel_first_touch_attribution",
+            "online_paid_order_count_2026",
+            "fulfillment_on_time_complete",
+            "online_finance_gross_sales_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.1654115718112502,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.3805398714220589,
+              "score": 0.031754032258064516
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.2907343756277113,
+              "score": 0.030834914611005692
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.4017006515442926,
+              "score": 0.030798389007344232
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.39409867560275236,
+              "score": 0.030536130536130537
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 169.9023999972269
+    },
+    "q22": {
+      "query": "九十天支付活跃客户报表里，老客户本期复购能当新客吗？全额退款关闭的订单还可作为活跃依据吗？",
+      "relevant_doc_keys": [
+        "customer_active_90_days"
+      ],
+      "gold_reason": "正文将新客限定首次有效支付落窗，老客复购不算新客，全额退款且关闭订单不能作为活跃依据。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "customer_active_90_days",
+            "online_paid_order_count_2026",
+            "refund_cashflow_success_date",
+            "online_finance_gross_sales_2025",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.19265147578987774,
+              "score": 0.8073485242101223
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.3450683930393935,
+              "score": 0.6549316069606065
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.3645227334187684,
+              "score": 0.6354772665812316
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.37896509421287405,
+              "score": 0.621034905787126
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.38775522854861433,
+              "score": 0.6122447714513857
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "customer_active_90_days",
+            "online_paid_order_count_2026",
+            "channel_first_touch_attribution",
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.19265147578987774,
+              "score": 1.0
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.3450683930393935,
+              "score": 0.5251079652919337
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.3894553316288748,
+              "score": 0.48917406151326837
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.3645227334187684,
+              "score": 0.46535913981774457
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.38775522854861433,
+              "score": 0.46427542917032527
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "customer_active_90_days",
+            "online_paid_order_count_2026",
+            "refund_cashflow_success_date",
+            "channel_first_touch_attribution",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.19265147578987774,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.3450683930393935,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.3645227334187684,
+              "score": 0.031024531024531024
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.3894553316288748,
+              "score": 0.031024531024531024
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.38775522854861433,
+              "score": 0.031009615384615385
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 146.57060004537925
+    },
+    "q23": {
+      "query": "2026年跨境商城把欧元订单换成人民币经营成交额，支付日和退款日汇率不同，退货用哪天的汇率？",
+      "relevant_doc_keys": [
+        "cross_border_fx_payment_day"
+      ],
+      "gold_reason": "跨境商城规则在支付日锁定汇率，部分退款按原订单锁定汇率冲减，结汇差异另列。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "cross_border_fx_payment_day",
+            "refund_cashflow_success_date",
+            "online_paid_order_count_2026",
+            "offline_store_business_day",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.19965636730194092,
+              "score": 0.8003436326980591
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.4144572862659257,
+              "score": 0.5855427137340743
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.43208411740755237,
+              "score": 0.5679158825924476
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.4450618028640747,
+              "score": 0.5549381971359253
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.44989633560180664,
+              "score": 0.5501036643981934
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "cross_border_fx_payment_day",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "b2b_invoiced_revenue_2026",
+            "online_dashboard_gmv_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.19965636730194092,
+              "score": 1.0
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.44989633560180664,
+              "score": 0.49108833599230023
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.43208411740755237,
+              "score": 0.4844962674245906
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.49361395835876465,
+              "score": 0.4695840316187485
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.48454731702804565,
+              "score": 0.4691823197077756
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "cross_border_fx_payment_day",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "b2b_invoiced_revenue_2026",
+            "online_dashboard_gmv_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.19965636730194092,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.44989633560180664,
+              "score": 0.03125763125763126
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.43208411740755237,
+              "score": 0.03125763125763126
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.49361395835876465,
+              "score": 0.0304147465437788
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.48454731702804565,
+              "score": 0.030330882352941176
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 152.88560005137697
+    },
+    "q24": {
+      "query": "跨境商城2026年人民币经营分析缺少支付日汇率，能用最新汇率或默认1比1吗？美元和欧元能先直接加起来吗？",
+      "relevant_doc_keys": [
+        "cross_border_fx_payment_day"
+      ],
+      "gold_reason": "正文禁止缺汇率时沿用最新价或一比一，并要求不同原币逐笔换算后再汇总。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "cross_border_fx_payment_day",
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "offline_store_business_day"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.1821798790800485,
+              "score": 0.8178201209199515
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.40791674899558616,
+              "score": 0.5920832510044138
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4177115212506952,
+              "score": 0.5822884787493048
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.42057597637176103,
+              "score": 0.579424023628239
+            },
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.4336436649348526,
+              "score": 0.5663563350651474
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "cross_border_fx_payment_day",
+            "online_finance_net_sales_2026",
+            "b2b_invoiced_revenue_2026",
+            "online_dashboard_gmv_2026",
+            "channel_first_touch_attribution"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.1821798790800485,
+              "score": 1.0
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4177115212506952,
+              "score": 0.49627153056453144
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.45748445138242455,
+              "score": 0.46681927045916227
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.40791674899558616,
+              "score": 0.45746704774476105
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.451183524798364,
+              "score": 0.45623733038280156
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "cross_border_fx_payment_day",
+            "online_finance_net_sales_2026",
+            "online_dashboard_gmv_2026",
+            "online_paid_order_count_2026",
+            "b2b_invoiced_revenue_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.1821798790800485,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4177115212506952,
+              "score": 0.03200204813108039
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.40791674899558616,
+              "score": 0.03128054740957967
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.42057597637176103,
+              "score": 0.03055037313432836
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.45748445138242455,
+              "score": 0.03036576949620428
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 150.41280002333224
+    },
+    "q25": {
+      "query": "2026年经营财务商品毛利，要扣广告费、支付手续费和履约运费吗？这些费用属于毛利还是贡献利润层？",
+      "relevant_doc_keys": [
+        "gross_margin_product_cost"
+      ],
+      "gold_reason": "商品毛利只减已售商品成本，广告、手续费、履约运费在贡献利润层继续扣除。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "gross_margin_product_cost",
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "b2b_invoiced_revenue_2026",
+            "subscription_arr_active_contract"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.2157132625579834,
+              "score": 0.7842867374420166
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.42492449283599854,
+              "score": 0.5750755071640015
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.44401276111602783,
+              "score": 0.5559872388839722
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.445243239402771,
+              "score": 0.554756760597229
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.45042565760459463,
+              "score": 0.5495743423954054
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "gross_margin_product_cost",
+            "online_dashboard_gmv_2026",
+            "online_finance_gross_sales_2025",
+            "online_finance_net_sales_2026",
+            "channel_first_touch_attribution"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.2157132625579834,
+              "score": 1.0
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.42492449283599854,
+              "score": 0.4927704258532996
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4768029451370239,
+              "score": 0.4369173774261051
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.44401276111602783,
+              "score": 0.42783996856239315
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.4986269474029541,
+              "score": 0.4201417472810583
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "gross_margin_product_cost",
+            "online_dashboard_gmv_2026",
+            "online_finance_net_sales_2026",
+            "online_finance_gross_sales_2025",
+            "subscription_arr_active_contract"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.2157132625579834,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.42492449283599854,
+              "score": 0.03225806451612903
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.44401276111602783,
+              "score": 0.031024531024531024
+            },
+            {
+              "id": "20edafb5-1108-438f-95b1-a977774836fd",
+              "distance": 0.4768029451370239,
+              "score": 0.030798389007344232
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.45042565760459463,
+              "score": 0.029877369007803793
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 153.8915999699384
+    },
+    "q26": {
+      "query": "商品毛利2026规则里只退款但商品没退回入库，成本可自动冲回吗？毛利率分母能用含税实付款吗？",
+      "relevant_doc_keys": [
+        "gross_margin_product_cost"
+      ],
+      "gold_reason": "正文要求退货验收入库才冲成本，毛利率分母为不含税商品净销售收入，不能换含税实付。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "gross_margin_product_cost",
+            "cross_border_fx_payment_day",
+            "refund_cashflow_success_date",
+            "coupon_discount_allocation",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.24614906311035156,
+              "score": 0.7538509368896484
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.3467189073562622,
+              "score": 0.6532810926437378
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.3545780989276218,
+              "score": 0.6454219010723782
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.357003429114613,
+              "score": 0.642996570885387
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.36658787727355957,
+              "score": 0.6334121227264404
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "gross_margin_product_cost",
+            "cross_border_fx_payment_day",
+            "coupon_discount_allocation",
+            "refund_cashflow_success_date",
+            "inventory_available_stock"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.24614906311035156,
+              "score": 1.0
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.3467189073562622,
+              "score": 0.5800883121261754
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.357003429114613,
+              "score": 0.5670693289641655
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.3545780989276218,
+              "score": 0.5467215370140065
+            },
+            {
+              "id": "a737f6f4-e669-4965-b930-daa8eb5f4e4c",
+              "distance": 0.4578416670655201,
+              "score": 0.5445669966254686
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "gross_margin_product_cost",
+            "cross_border_fx_payment_day",
+            "coupon_discount_allocation",
+            "refund_cashflow_success_date",
+            "b2b_invoiced_revenue_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.24614906311035156,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.3467189073562622,
+              "score": 0.03200204813108039
+            },
+            {
+              "id": "82416d48-6e05-4844-98b3-3b4e5066149d",
+              "distance": 0.357003429114613,
+              "score": 0.03125
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.3545780989276218,
+              "score": 0.03057889822595705
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.39153581857681274,
+              "score": 0.030309988518943745
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 143.47200002521276
+    },
+    "q27": {
+      "query": "2026年履约整单准时签收率，一单分三个包裹，最后一个超承诺时刻才签收，前两个准时能算整单准时吗？",
+      "relevant_doc_keys": [
+        "fulfillment_on_time_complete"
+      ],
+      "gold_reason": "整单须全部应配送商品在承诺截止前签收，最后包裹超时整单不准时，不按行比例折算。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "fulfillment_on_time_complete",
+            "online_paid_order_count_2026",
+            "subscription_arr_active_contract",
+            "customer_active_90_days",
+            "channel_first_touch_attribution"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.10185682773590088,
+              "score": 0.8981431722640991
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.41101721459524443,
+              "score": 0.5889827854047556
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.4459137054733203,
+              "score": 0.5540862945266797
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.45166495730489653,
+              "score": 0.5483350426951035
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.47034645080566406,
+              "score": 0.5296535491943359
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "fulfillment_on_time_complete",
+            "channel_first_touch_attribution",
+            "customer_active_90_days",
+            "subscription_arr_active_contract",
+            "online_paid_order_count_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.10185682773590088,
+              "score": 1.0
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.47034645080566406,
+              "score": 0.39425523634423887
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.45166495730489653,
+              "score": 0.37931167104659025
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.4459137054733203,
+              "score": 0.37232926664508986
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.41101721459524443,
+              "score": 0.3691404107700817
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "fulfillment_on_time_complete",
+            "channel_first_touch_attribution",
+            "customer_active_90_days",
+            "subscription_arr_active_contract",
+            "b2b_cash_received_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.10185682773590088,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.47034645080566406,
+              "score": 0.0315136476426799
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.45166495730489653,
+              "score": 0.03125
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.4459137054733203,
+              "score": 0.030798389007344232
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.4864437000222527,
+              "score": 0.02919863597612958
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 14,
+        "rrf": 14
+      },
+      "retrieval_ms": 138.48070002859458
+    },
+    "q28": {
+      "query": "2026年履约准时率的统计月份，按下单日、实际签收日还是承诺送达截止日？签收时间缺失能算准时吗？",
+      "relevant_doc_keys": [
+        "fulfillment_on_time_complete"
+      ],
+      "gold_reason": "履约正文规定以承诺截止日期归期，缺失签收不能当准时；与支付订单的归期不同。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "fulfillment_on_time_complete",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "b2b_invoiced_revenue_2026",
+            "subscription_arr_active_contract"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.09008908271789551,
+              "score": 0.9099109172821045
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3876291513442993,
+              "score": 0.6123708486557007
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.4023113010936189,
+              "score": 0.5976886989063811
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.4133814573287964,
+              "score": 0.5866185426712036
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.418173347820439,
+              "score": 0.581826652179561
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "fulfillment_on_time_complete",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "b2b_cash_received_2025",
+            "subscription_arr_active_contract"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.09008908271789551,
+              "score": 1.0
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3876291513442993,
+              "score": 0.4292204968033436
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.4023113010936189,
+              "score": 0.41098984326333293
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.4207905625354532,
+              "score": 0.39133347782680294
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.418173347820439,
+              "score": 0.39066539034870473
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "fulfillment_on_time_complete",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026",
+            "subscription_arr_active_contract",
+            "b2b_cash_received_2025"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.09008908271789551,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.3876291513442993,
+              "score": 0.03200204813108039
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.4023113010936189,
+              "score": 0.03149801587301587
+            },
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.418173347820439,
+              "score": 0.030309988518943745
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.4207905625354532,
+              "score": 0.030303030303030304
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 153.20410003187135
+    },
+    "q29": {
+      "query": "2026年订阅业务ARR快照，月付订阅怎么折成年经常性收入，一次性实施费和未承诺超额用量费能加进去吗？",
+      "relevant_doc_keys": [
+        "subscription_arr_active_contract"
+      ],
+      "gold_reason": "ARR正文月付乘十二，排除一次性实施费和未承诺超额用量费，不能将其当收款汇总。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "subscription_arr_active_contract",
+            "online_finance_net_sales_2026",
+            "gross_margin_product_cost",
+            "b2b_invoiced_revenue_2026",
+            "online_paid_order_count_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.1667989989042864,
+              "score": 0.8332010010957136
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.43938779830932617,
+              "score": 0.5606122016906738
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.443656325340271,
+              "score": 0.556343674659729
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.4542428255081177,
+              "score": 0.5457571744918823
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.4617432676706741,
+              "score": 0.5382567323293259
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "subscription_arr_active_contract",
+            "fulfillment_on_time_complete",
+            "gross_margin_product_cost",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.1667989989042864,
+              "score": 1.0
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.49499738216400146,
+              "score": 0.4047323752184985
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.443656325340271,
+              "score": 0.3983433049810864
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.43938779830932617,
+              "score": 0.38642716571292623
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.4617432676706741,
+              "score": 0.3833997312099468
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "subscription_arr_active_contract",
+            "gross_margin_product_cost",
+            "fulfillment_on_time_complete",
+            "online_finance_net_sales_2026",
+            "online_paid_order_count_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.1667989989042864,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.443656325340271,
+              "score": 0.03125763125763126
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.49499738216400146,
+              "score": 0.0304147465437788
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.43938779830932617,
+              "score": 0.0304147465437788
+            },
+            {
+              "id": "9770e42a-2263-44ab-8d5d-261fe2165ade",
+              "distance": 0.4617432676706741,
+              "score": 0.030309988518943745
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 148.30840000649914
+    },
+    "q30": {
+      "query": "2026年订阅年度化收入，合同快照前已终止但仍有欠款未收，ARR还保留吗？只签了升级意向能提前提金额吗？",
+      "relevant_doc_keys": [
+        "subscription_arr_active_contract"
+      ],
+      "gold_reason": "快照前终止即移出ARR，升级金额按正式生效日期而不是意向签署日更新。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "subscription_arr_active_contract",
+            "b2b_cash_received_2025",
+            "online_finance_net_sales_2026",
+            "fulfillment_on_time_complete",
+            "customer_active_90_days"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.18120961301269312,
+              "score": 0.8187903869873069
+            },
+            {
+              "id": "7a530666-de5d-497a-b09a-4f9c4dc10403",
+              "distance": 0.4927989253045374,
+              "score": 0.5072010746954626
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.4934319853782654,
+              "score": 0.5065680146217346
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.5024601817131042,
+              "score": 0.49753981828689575
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.5034717021303345,
+              "score": 0.49652829786966546
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "subscription_arr_active_contract",
+            "inventory_available_stock",
+            "gross_margin_product_cost",
+            "refund_cashflow_success_date",
+            "b2b_invoiced_revenue_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.18120961301269312,
+              "score": 1.0
+            },
+            {
+              "id": "a737f6f4-e669-4965-b930-daa8eb5f4e4c",
+              "distance": 0.5583740139976724,
+              "score": 0.3953404205456822
+            },
+            {
+              "id": "7c57d571-2a3d-4d6e-9039-7d98e788fe5c",
+              "distance": 0.5293607115745544,
+              "score": 0.3939305579917003
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.5136264570728803,
+              "score": 0.3784177877855123
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.5125230550765991,
+              "score": 0.3722492097508474
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "subscription_arr_active_contract",
+            "refund_cashflow_success_date",
+            "b2b_invoiced_revenue_2026",
+            "fulfillment_on_time_complete",
+            "customer_active_90_days"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "bf30e95d-4b9d-4659-930e-fbb01434b966",
+              "distance": 0.18120961301269312,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.5136264570728803,
+              "score": 0.030330882352941176
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.5125230550765991,
+              "score": 0.030309988518943745
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.5024601817131042,
+              "score": 0.029910714285714284
+            },
+            {
+              "id": "bd278deb-e61e-4e29-9ca9-f56493a06b97",
+              "distance": 0.5034717021303345,
+              "score": 0.029877369007803793
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 14,
+        "rrf": 14
+      },
+      "retrieval_ms": 143.4597999905236
+    },
+    "q31": {
+      "query": "2026年线下门店营业日报明确凌晨四点换日，12月10日当地时间一点收的商品款，归10号还是9号营业日？",
+      "relevant_doc_keys": [
+        "offline_store_business_day"
+      ],
+      "gold_reason": "门店规则以当地四点为边界，一点交易归前一自然日；题面给出边界，不要求猜测营业日制度。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "offline_store_business_day",
+            "online_finance_net_sales_2026",
+            "refund_cashflow_success_date",
+            "channel_first_touch_attribution",
+            "cross_border_fx_payment_day"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.17774114542428054,
+              "score": 0.8222588545757195
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.42476318552384307,
+              "score": 0.5752368144761569
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.43647320000587675,
+              "score": 0.5635267999941233
+            },
+            {
+              "id": "a2ae01bf-cbfb-44b2-9cfc-d5797e2af1ce",
+              "distance": 0.4457946254549806,
+              "score": 0.5542053745450194
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.4488614037293611,
+              "score": 0.5511385962706389
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "offline_store_business_day",
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "cross_border_fx_payment_day",
+            "fulfillment_on_time_complete"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.17774114542428054,
+              "score": 1.0
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.43647320000587675,
+              "score": 0.42766203123146385
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.42476318552384307,
+              "score": 0.40252972904881457
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.4488614037293611,
+              "score": 0.40075756449675687
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.46619819003934215,
+              "score": 0.4006652233274837
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "offline_store_business_day",
+            "refund_cashflow_success_date",
+            "fulfillment_on_time_complete",
+            "cross_border_fx_payment_day",
+            "online_finance_net_sales_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.17774114542428054,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.43647320000587675,
+              "score": 0.03200204813108039
+            },
+            {
+              "id": "30e42ebc-5390-4332-8e3d-724ff52cbf84",
+              "distance": 0.46619819003934215,
+              "score": 0.031024531024531024
+            },
+            {
+              "id": "b2ac32cd-2912-4e4e-9db3-0dc577c26fe0",
+              "distance": 0.4488614037293611,
+              "score": 0.031009615384615385
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.42476318552384307,
+              "score": 0.0304147465437788
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 13,
+        "rrf": 13
+      },
+      "retrieval_ms": 140.9296999918297
+    },
+    "q32": {
+      "query": "线下门店2026营业日净额，今天收银成功退了上个营业日的商品款，回写销售日还是冲今天？储值充值算商品销售吗？",
+      "relevant_doc_keys": [
+        "offline_store_business_day"
+      ],
+      "gold_reason": "线下营业日规则以退款收银完成时刻归当前营业日、不回写原日，储值充值不作为商品销售。",
+      "strategies": {
+        "vector": {
+          "ranked_document_keys": [
+            "offline_store_business_day",
+            "b2b_invoiced_revenue_2026",
+            "online_finance_net_sales_2026",
+            "refund_cashflow_success_date",
+            "online_dashboard_gmv_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.20913167054245752,
+              "score": 0.7908683294575425
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.3572534535678288,
+              "score": 0.6427465464321712
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.35755201325130426,
+              "score": 0.6424479867486957
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.3617146446364694,
+              "score": 0.6382853553635306
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.3812532652171401,
+              "score": 0.6187467347828599
+            }
+          ]
+        },
+        "hybrid": {
+          "ranked_document_keys": [
+            "offline_store_business_day",
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "online_dashboard_gmv_2026",
+            "b2b_invoiced_revenue_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.20913167054245752,
+              "score": 1.0
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.3617146446364694,
+              "score": 0.5257397577877577
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.35755201325130426,
+              "score": 0.5213243086527557
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.3812532652171401,
+              "score": 0.49294916598099636
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.3572534535678288,
+              "score": 0.4823551265813145
+            }
+          ]
+        },
+        "rrf": {
+          "ranked_document_keys": [
+            "offline_store_business_day",
+            "refund_cashflow_success_date",
+            "online_finance_net_sales_2026",
+            "b2b_invoiced_revenue_2026",
+            "online_dashboard_gmv_2026"
+          ],
+          "metrics": {
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "chunk_ranking": [
+            {
+              "id": "57e792d6-1fd1-43d0-a70f-24ef1ba09275",
+              "distance": 0.20913167054245752,
+              "score": 0.03278688524590164
+            },
+            {
+              "id": "93db26bf-d2ed-4f36-a280-800ef4591c36",
+              "distance": 0.3617146446364694,
+              "score": 0.031754032258064516
+            },
+            {
+              "id": "8d1972b6-0a78-4915-afe6-4259801782a5",
+              "distance": 0.35755201325130426,
+              "score": 0.031746031746031744
+            },
+            {
+              "id": "69c5ae02-920e-4d22-b211-fa3f731b62a8",
+              "distance": 0.3572534535678288,
+              "score": 0.030834914611005692
+            },
+            {
+              "id": "749f3165-7f04-44b8-851e-8868dfae0591",
+              "distance": 0.3812532652171401,
+              "score": 0.03076923076923077
+            }
+          ]
+        }
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "hybrid": 12,
+        "rrf": 12
+      },
+      "retrieval_ms": 153.66930002346635
+    }
+  },
+  "annotation": {
+    "origin": "项目协作者按合成规则手工标注，并非领域专家审定或外部权威标准。",
+    "relevance": "相关文档指在题面指定范围和版本下能够完整回答问题的文档；主题相似但范围或生效期不符的文档不算相关。每题当前仅有一个完整相关文档。",
+    "privacy": "relevant_doc_keys和gold_reason只供本地评测评分，不得放入查询、embedding文本、重排输入或模型提示。",
+    "comparison": "各策略使用相同的文档正文、分块配置、查询文本和预先计算的向量；如改变这些输入，应单独记录，不称为相同条件对照。",
+    "limits": "固定小题集只能反映这些合成场景的检索相关性；不能证明真实企业资料上的召回率、答案正确性或专家结论质量。"
+  },
+  "protocol": {
+    "candidate_limit": 20,
+    "final_chunk_k": 5,
+    "rrf_constant": 60,
+    "hybrid_weights": {
+      "cosine": 0.5,
+      "bm25": 0.5
+    },
+    "embedding_reuse": "同一query向量供三种排序复用，不向embedding发送相关性标注",
+    "scope": "隔离合成语料上的检索排序比较；不生成答案，不替代适用性或答案质量评测",
+    "timing": "retrieval_ms包含三种排序共用数据库查询，不用于宣称某策略速度更快",
+    "candidate_budget_note": "相同总候选上限20；融合两路各取10后去重、不补齐，实际候选数逐题记录，并不保证与纯向量相等。"
+  },
+  "owner_id": "a82cbbd3-4c0f-40ef-b649-c9322829db43",
+  "calls": {
+    "chat": 235,
+    "embedding": 104
+  },
+  "shared_query_embedding_seconds": 22.356264300004113,
+  "summary": {
+    "vector": {
+      "hit_at_1": 0.90625,
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.953125,
+      "ndcg_at_5": 0.9653996643973242
+    },
+    "hybrid": {
+      "hit_at_1": 0.90625,
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.953125,
+      "ndcg_at_5": 0.9653996643973242
+    },
+    "rrf": {
+      "hit_at_1": 0.9375,
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.96875,
+      "ndcg_at_5": 0.9769331095982161
+    }
+  },
+  "completed": true,
+  "provider_evidence": {
+    "provider": "bailian",
+    "endpoint_host": "dashscope.aliyuncs.com",
+    "embedding_requests": [
+      {
+        "number": 80,
+        "started": "2026-12-10T15:58:56.779718+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 213,
+          "total_tokens": 213
+        }
+      },
+      {
+        "number": 81,
+        "started": "2026-12-10T15:59:00.677498+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 217,
+          "total_tokens": 217
+        }
+      },
+      {
+        "number": 82,
+        "started": "2026-12-10T15:59:05.527386+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 207,
+          "total_tokens": 207
+        }
+      },
+      {
+        "number": 83,
+        "started": "2026-12-10T15:59:08.285347+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 229,
+          "total_tokens": 229
+        }
+      },
+      {
+        "number": 84,
+        "started": "2026-12-10T15:59:12.029952+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 222,
+          "total_tokens": 222
+        }
+      },
+      {
+        "number": 85,
+        "started": "2026-12-10T15:59:15.161956+00:00",
+        "error_type": "ConnectError"
+      },
+      {
+        "number": 86,
+        "started": "2026-12-10T16:07:57.565370+00:00",
+        "error_type": "ConnectError"
+      },
+      {
+        "number": 87,
+        "started": "2026-12-10T16:10:18.248037+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 208,
+          "total_tokens": 208
+        }
+      },
+      {
+        "number": 88,
+        "started": "2026-12-10T16:10:22.998514+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 238,
+          "total_tokens": 238
+        }
+      },
+      {
+        "number": 89,
+        "started": "2026-12-10T16:10:26.039171+00:00",
+        "error_type": "ConnectError"
+      },
+      {
+        "number": 90,
+        "started": "2026-12-10T16:12:02.601489+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 222,
+          "total_tokens": 222
+        }
+      },
+      {
+        "number": 91,
+        "started": "2026-12-10T16:12:09.475871+00:00",
+        "error_type": "ConnectError"
+      },
+      {
+        "number": 92,
+        "started": "2026-12-10T16:13:18.680739+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 233,
+          "total_tokens": 233
+        }
+      },
+      {
+        "number": 93,
+        "started": "2026-12-10T16:13:23.275297+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 217,
+          "total_tokens": 217
+        }
+      },
+      {
+        "number": 94,
+        "started": "2026-12-10T16:13:26.372017+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 215,
+          "total_tokens": 215
+        }
+      },
+      {
+        "number": 95,
+        "started": "2026-12-10T16:13:30.303544+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 224,
+          "total_tokens": 224
+        }
+      },
+      {
+        "number": 96,
+        "started": "2026-12-10T16:13:32.831114+00:00",
+        "error_type": "ConnectError"
+      },
+      {
+        "number": 97,
+        "started": "2026-12-10T16:14:12.453022+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 211,
+          "total_tokens": 211
+        }
+      },
+      {
+        "number": 98,
+        "started": "2026-12-10T16:14:16.532898+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 208,
+          "total_tokens": 208
+        }
+      },
+      {
+        "number": 99,
+        "started": "2026-12-10T16:14:19.896256+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 220,
+          "total_tokens": 220
+        }
+      },
+      {
+        "number": 100,
+        "started": "2026-12-10T16:14:23.774909+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 228,
+          "total_tokens": 228
+        }
+      },
+      {
+        "number": 101,
+        "started": "2026-12-10T16:14:28.013183+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 359,
+          "total_tokens": 359
+        }
+      },
+      {
+        "number": 102,
+        "started": "2026-12-10T16:14:34.275955+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 347,
+          "total_tokens": 347
+        }
+      },
+      {
+        "number": 103,
+        "started": "2026-12-10T16:14:40.448779+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 358,
+          "total_tokens": 358
+        }
+      },
+      {
+        "number": 104,
+        "started": "2026-12-10T16:14:46.808943+00:00",
+        "status": 200,
+        "usage": {
+          "prompt_tokens": 80,
+          "total_tokens": 80
+        }
+      }
+    ],
+    "chat_requests": 0,
+    "note": "累计守卫编号80至104，含失败；未将相关性标注发送模型。索引与查询向量保存在库外，不提交供应商凭据。"
+  }
+}

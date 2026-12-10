@@ -240,6 +240,10 @@ async def main(args):
                                     (args.state / "STOP").write_text(current["error_code"], encoding="utf-8")
                             print(json.dumps({**item, "status": status, "calls": guard.state["calls"]}), flush=True)
                     selected_jobs = run["jobs"][:args.max_jobs] if args.max_jobs else run["jobs"]
+                    if args.task_id:
+                        if not set(args.task_id) <= {item["task_id"] for item in run["jobs"]}:
+                            raise ValueError("仅允许选择当前验收题集内的任务")
+                        selected_jobs = [item for item in selected_jobs if item["task_id"] in args.task_id]
                     await asyncio.gather(*(job(item) for item in selected_jobs))
                     state["matrix"] = await request(client, "GET", "/evaluations/runs/" + run["id"])
                     write_json(result_path, state)
@@ -261,6 +265,7 @@ if __name__ == "__main__":
     parser.add_argument("--retry-infrastructure", action="store_true",
                         help="仅重试连接/服务故障，不重试数值、结论或正确拒绝结果")
     parser.add_argument("--max-jobs", type=int, default=0)
+    parser.add_argument("--task-id", action="append", default=[], help="仅执行当前题集内指定任务，可重复设置")
     args = parser.parse_args()
     if sys.platform == "win32":
         with asyncio.Runner(loop_factory=lambda: asyncio.SelectorEventLoop(selectors.SelectSelector())) as runner:

@@ -265,6 +265,19 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
         # 执行器不可用时先停止，不先支付检索/模型费用。
         await claim_execution_lease(settings, claim.id.hex, claim.fencing_token)
     evidence = (await step(1, "retrieval", retrieve))["items"]
+
+    def validated_plan(value):
+        parsed = AnalysisPlan.model_validate(value)
+        from app.modules.validation.plan import validate_plan_columns
+
+        try:
+            validate_plan_columns(parsed, profile, related_profiles)
+        except ValueError as error:
+            raise StepFailed("invalid_plan", str(error)) from None
+        if not set(parsed.evidence_ids) <= {item["id"] for item in evidence}:
+            raise StepFailed("invalid_plan", "分析计划引用了当前资料中不存在的知识证据")
+        return parsed
+
     if approved != revision:
         proposal = await step(
             2,
@@ -283,15 +296,7 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
         )
         data = proposal["data"]
         if data["plan"]:
-            parsed = AnalysisPlan.model_validate(data["plan"])
-            from app.modules.validation.plan import validate_plan_columns
-
-            try:
-                validate_plan_columns(parsed, profile, related_profiles)
-            except ValueError as error:
-                raise StepFailed("invalid_plan", str(error)) from None
-            if not set(parsed.evidence_ids) <= {item["id"] for item in evidence}:
-                raise StepFailed("invalid_plan", "模型计划引用了不存在的知识证据")
+            validated_plan(data["plan"])
         async with session_factory() as session, session.begin():
             current = await lock_fenced_task(session, claim.id, claim.fencing_token)
             if current is None:
@@ -338,7 +343,7 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
                 )
         return
 
-    parsed = AnalysisPlan.model_validate(plan)
+    validated_plan(plan)
     rows = await asyncio.to_thread(read_analysis_rows, source)
     from app.modules.execution.joins import prepare_rows
 
@@ -371,6 +376,8 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
         "join_validation": join_validation,
         "evidence": evidence,
         "result_contract": {
+            "sandbox_calculator": "沙箱已有只读/app/calculator.py，公开calculate(rows, plan)支持计划的全部标准指标、统计和趋势。可用runpy.run_path加载并调用，读取stdin真实输入后输出{result: calculate(rows, plan)}；需要扩展时仍可编写标准库代码，但不得复制calculation或核算反馈数值作为结果。",
+            "trend_instructions": "calculate已支持plan.trend。先按原始记录日期确定比较期间，再聚合日/月/周桶；周一为周开始，桶起始日允许早于期间开始（例如4月1日的周起始为3月30日），不能再用桶日期过滤掉有效记录。只保留有有效记录的桶，不虚构补零；标准计划无需覆盖计算器的trend。",
             "statistics_instructions": "statistics必须按计划字段计算全部八项：sales金额列求和，refunds为refund_column求和，deductions为subtract_columns求和，net_sales=sales-refunds-deductions，orders按order_column去重，row_count为行数，average_order=net_sales/orders并保留两位，refund_rate=refunds/sales保留Decimal除法精度。即使当前metric_kind=sales，也必须读取计划明确指定的退款/优惠字段，不能把它们设成零；未配置订单字段时orders=0、average_order=null。先执行完整过滤再计算，所有统计必须来自rows。顶层baseline_count/comparison_count始终是各期行数，不是当前指标值；currency始终为plan.currency，unit才在orders时为笔、refund_rate时为比例，其他指标为plan.currency。",
             "instructions": "执行工具必须根据stdin的rows和plan完整计算，stdout输出result对象，形状与calculation一致。统计指标见plan.metric_kind。delta=对比期-基期；growth_rate=delta/基期；分组contribution=该组delta/总delta，绝不能除以基期金额。非可加指标average_order/refund_rate的贡献率为null。使用Decimal；金额保留两位，增长率/退款率/贡献率保留Decimal除法精度并用str序列化，严禁转float或预先round。比例是小数比值，不乘100。零分母返回null；不要直接复制已知合计作为执行结果。"
         },

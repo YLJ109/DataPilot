@@ -1,4 +1,6 @@
 import asyncio
+import math
+import re
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +12,7 @@ from app.modules.knowledge.repository import (
     find_active_generation,
     find_index_generation,
     find_owned_version,
+    list_generation_chunks,
     list_owned_versions,
 )
 from app.modules.knowledge.schemas import (
@@ -24,7 +27,47 @@ from app.modules.knowledge.schemas import (
 from app.modules.rag import embeddings
 from app.modules.rag.chat import generate_answer_text
 from app.modules.rag.errors import KnowledgeIndexRejected
+from app.modules.rag.ranking import compare_rankings
 from app.modules.rag.vector_store import search_vector_chunks
+
+
+async def compare_versions_retrievals(
+    session: AsyncSession, owner_id: UUID, version_ids: list[UUID], question: str,
+    query_vector: list[float], settings: Settings, *, limit: int = 5,
+    candidate_limit: int = 20,
+) -> dict | None:
+    """复用一次外部query embedding比较三种排序；不调用模型或读取评测标准。"""
+    if not 1 <= len(version_ids) <= 30:
+        raise ValueError("检索对照需要1至30个知识版本")
+    if (len(query_vector) != settings.bailian_embedding_dimensions
+        or not all(math.isfinite(value) for value in query_vector)):
+        raise ValueError("查询向量维度不匹配或包含非有限数值")
+    documents, generation_ids = [], {}
+    expected = {"model": settings.bailian_embedding_model, "dimensions": 1024,
+                "input_format": "chunk-content-v1"}
+    async with session.begin():
+        for version_id in sorted(set(version_ids), key=str):
+            if await find_owned_version(session, owner_id, version_id, for_update=True) is None:
+                return None
+            generation = await find_active_generation(session, version_id)
+            if generation is None:
+                raise KnowledgeIndexRejected("请先构建并激活索引")
+            generation = await find_index_generation(session, version_id, generation.id)
+            if (generation is None or generation.status != "ready" or not generation.is_active
+                or generation.provider != "bailian" or generation.config_snapshot != expected
+                or generation.embedding_model != settings.bailian_embedding_model
+                or generation.dimensions != settings.bailian_embedding_dimensions):
+                raise KnowledgeIndexRejected("当前查询向量与激活索引不一致")
+            rows = await list_generation_chunks(session, owner_id, version_id, generation.id, query_vector)
+            if len(documents) + len(rows) > 1000:
+                raise KnowledgeIndexRejected("检索对照最多支持1000个片段")
+            documents.extend({"id": str(chunk.id), "content": chunk.content, "distance": distance}
+                             for chunk, distance in rows)
+            generation_ids[str(version_id)] = str(generation.id)
+        result = await asyncio.to_thread(compare_rankings, question, documents,
+                                        limit=limit, candidate_limit=candidate_limit)
+        return {**result, "generation_ids": generation_ids, "corpus_count": len(documents),
+                "candidate_limit": candidate_limit, "limit": limit}
 
 
 async def search_version_vectors(
@@ -316,6 +359,37 @@ async def answer_question(
             answer_settings,
             data.question,
             [hit.content for hit in hits],
+        )
+
+    # 模型请求期间不持锁；返回前重新确认资料和索引，过期结果不对外发布。
+    async with session.begin():
+        if data.dataset_id is not None:
+            await require_owned_dataset(session, owner_id, data.dataset_id)
+        version = await find_owned_version(
+            session, owner_id, version_id, for_update=True
+        )
+        if version is None:
+            return None
+        await session.refresh(version)
+        if not is_version_applicable(version, data):
+            return KnowledgeAnswer(
+                answer="回答生成期间资料适用状态已变化，请重新确认可用依据。",
+                insufficient=True,
+                citations=[],
+            )
+        generation = await find_index_generation(
+            session, version_id, hits[0].generation_id
+        )
+        if generation is None or generation.status != "ready" or not generation.is_active:
+            raise KnowledgeIndexRejected("索引已经切换，请重新提问")
+
+    references = re.findall(r"\[(-?[0-9]+)\]", text)
+    allowed_references = {str(index) for index in range(1, len(hits) + 1)}
+    if not references or not set(references) <= allowed_references:
+        return KnowledgeAnswer(
+            answer="回答未提供有效的资料引用，暂不能作为有依据的答案，请调整问题后重试。",
+            insufficient=True,
+            citations=[],
         )
 
     return KnowledgeAnswer(

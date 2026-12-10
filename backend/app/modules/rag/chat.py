@@ -23,7 +23,8 @@ def create_chat_model(settings: Settings) -> ChatOpenAI:
         model=settings.bailian_chat_model,
         temperature=0,
         timeout=60.0,
-        max_retries=1,
+        max_retries=0,
+        max_tokens=settings.model_max_output_tokens,
     )
 
 

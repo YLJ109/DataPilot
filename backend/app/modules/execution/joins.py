@@ -9,6 +9,14 @@ def prepare_rows(base_rows, related_rows, joins):
     for spec in joins:
         alias, left_key, right_key = spec["alias"], spec["left_key"], spec["right_key"]
         source = related_rows[spec["version_id"]]
+        existing_columns = {column for row in rows for column in row}
+        output_columns = (
+            {f"{alias}.{spec['amount_column']}"}
+            if spec["kind"] == "refund"
+            else {f"{alias}.{column}" for row in source for column in row}
+        )
+        if output_columns & existing_columns:
+            raise ValueError("关联生成字段与已有字段重名，请更换关联别名")
         added_columns = 1 if spec["kind"] == "refund" else max((len(row) for row in source), default=0)
         if len(rows) * (max((len(row) for row in rows), default=0) + added_columns) > 1_000_000:
             raise ValueError("关联结果超过一百万单元格限制")

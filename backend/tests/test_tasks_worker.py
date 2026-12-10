@@ -21,6 +21,44 @@ from app.modules.tasks.worker import run_once
 pytestmark = pytest.mark.skipif(os.environ.get("DATAPILOT_TEST_DATABASE") != "1", reason="需要显式启用数据库回滚测试")
 
 
+def test_confirmed_manual_plan_cannot_invent_knowledge_citations(tmp_path, monkeypatch):
+    calls = []
+
+    async def planner(*args, **kwargs):
+        calls.append(kwargs["role"])
+        assert kwargs["role"] == "planner"
+        return {"data": {"status": "ready", "plan": PLAN, "questions": []},
+                "model": "controlled-fixture", "usage": [], "tool_calls": []}
+
+    async def lease(*args):
+        return None
+
+    async def unexpected_execution(*args, **kwargs):
+        raise AssertionError("无效知识引用不得进入计算")
+
+    monkeypatch.setattr("app.modules.tasks.pipeline.run_role", planner)
+    monkeypatch.setattr("app.modules.tasks.pipeline.claim_execution_lease", lease)
+    monkeypatch.setattr("app.modules.tasks.pipeline.execute", unexpected_execution)
+
+    async def scenario():
+        async with harness(tmp_path) as (owner, other, factory, settings, dataset, version):
+            task = await new_task(owner, dataset, version)
+            endpoint = "/api/v1/tasks/" + task["id"]
+            assert await run_once(factory, settings, "citation-planning")
+            edited = await owner.put(endpoint + "/plan", json={
+                "revision": 1, "plan": {**PLAN, "evidence_ids": ["nonexistent-citation"]},
+            })
+            assert edited.status_code == 200, edited.text
+            assert (await owner.post(endpoint + "/approve", json={"revision": 2})).status_code == 200
+            assert await run_once(factory, settings, "citation-execution")
+            final = (await owner.get(endpoint)).json()
+            assert final["status"] == "failed" and final["error_code"] == "invalid_plan"
+            assert (await owner.get("/api/v1/reports")).json()["total"] == 0
+            assert calls == ["planner"]
+
+    asyncio.run(scenario())
+
+
 def test_fencing_and_immutable_attempts(tmp_path):
     async def scenario():
         async with harness(tmp_path) as (owner, other, factory, settings, dataset, version):
