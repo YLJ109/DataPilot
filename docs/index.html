@@ -5,7 +5,7 @@ header{height:64px;position:sticky;top:0;z-index:5;background:#ffffffef;border-b
 @media(min-width:1700px){main{max-width:1180px}}@media(max-width:1050px){main{padding:25px}.layout{grid-template-columns:250px minmax(0,1fr)}.brand span{display:none}}
 @media(max-width:760px){header{height:auto;min-height:64px;padding:12px 16px;gap:10px;flex-wrap:wrap}.brand{font-size:17px}.search{order:4;flex-basis:100%;max-width:none}#menu{display:block;margin-left:auto}header>#print{display:none}.layout{display:block}aside{display:none;position:fixed;top:116px;left:0;bottom:0;height:auto;width:85vw;z-index:6;box-shadow:8px 0 24px #20345322}body.menu-open aside{display:block}main{padding:24px 16px 60px}.intro h1{font-size:25px}h2{font-size:21px}button{min-height:40px}#clear{min-height:30px}html{scroll-padding-top:140px}#top{font-size:12px;right:12px;bottom:12px}}
 @media print{header,aside,#search-status,#empty,#top,.copy,.pager{display:none!important}.layout{display:block}main{padding:0;max-width:none}.chapter[hidden],article[hidden]{display:block!important}body{background:white;font-size:11pt}h2,h3{break-after:avoid}pre{white-space:pre-wrap;color:black;background:#f2f2f2;break-inside:avoid}.table-wrap{overflow:visible}table{min-width:0}td,th{padding:6px}a{color:inherit}article{break-before:page}.intro{border:0}}
-</style></head><body><a class="skip" href="#content">跳到正文</a><header><a class="brand" href="#content">DataPilot<span>从零开发</span></a><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" aria-label="搜索已写教程" placeholder="搜索开发教程…  Ctrl K"><button id="clear" aria-label="清空搜索" hidden>×</button></div><button id="menu" aria-controls="toc" aria-expanded="false">目录</button><button id="print">打印 / PDF</button></header><div class="layout"><aside id="toc"><div class="nav-label">运行说明 · 验收 · 学习参考</div><nav aria-label="文档目录"><div class="nav-group"><a class="nav-overview" href="#project-overview">完整项目方案 · 六部分</a></div><div class="nav-group"><a class="nav-h1" href="#README">DataPilot 运行与开发</a><a class="nav-h2" href="#README-2">本地启动</a><a class="nav-h2" href="#README-3">分析执行</a><a class="nav-h2" href="#README-4">费用与运维</a><a class="nav-h2" href="#README-5">测试</a><a class="nav-h2" href="#README-6">容器部署</a><a class="nav-h2" href="#README-7">文档维护</a><a class="nav-h2" href="#README-8">企业级运行约束</a><a class="nav-h2" href="#README-9">本轮验收与健康检查</a></div><div class="nav-group"><a class="nav-h1" href="#handoff">当前工程与验收状态</a><a class="nav-h2" href="#handoff-2">当前交付范围</a><a class="nav-h2" href="#handoff-3">已写入能力</a><a class="nav-h2" href="#handoff-4">本轮实修</a><a class="nav-h2" href="#handoff-5">桌面界面</a><a class="nav-h2" href="#handoff-6">最新实际检查</a><a class="nav-h2" href="#handoff-7">真实模型证据及当前中断</a><a class="nav-h2" href="#handoff-8">镜像安全复核</a><a class="nav-h2" href="#handoff-9">数据、恢复与本地发布</a><a class="nav-h2" href="#handoff-10">仍未完成或未验收</a></div><div class="nav-group"><a class="nav-h1" href="#01-setup">第一段：工程与依赖</a><a class="nav-h2" href="#01-setup-2">1.1.1 这一步要学会什么</a><a class="nav-h2" href="#01-setup-3">1.1.2 先确定解释器，不使用预览版</a><a class="nav-h2" href="#01-setup-4">1.1.3 创建最小依赖配置</a><a class="nav-h2" href="#01-setup-5">1.1.4 只安装马上用到的依赖</a><a class="nav-h2" href="#01-setup-6">1.1.5 四个文件的关系必须掌握</a><a class="nav-h2" href="#01-setup-7">1.1.6 合并忽略规则</a><a class="nav-h2" href="#01-setup-8">1.1.7 运行检查，到这里就停</a><a class="nav-h2" href="#01-setup-9">1.2.1 前端初始化：B，可复制</a><a class="nav-h2" href="#01-setup-10">1.2.2 安装依赖并启动：B，可复制</a><a class="nav-h2" href="#01-setup-11">1.2.3 文件与命令：A，掌握关系</a><a class="nav-h2" href="#01-setup-12">1.2.4 构建检查与完成条件：B，可复制</a><a class="nav-h2" href="#01-setup-13">1.3.1 本节目标与文件</a><a class="nav-h2" href="#01-setup-14">1.3.2 配置模板：B，可复制</a><a class="nav-h2" href="#01-setup-15">1.3.3 配置类：A，自己写</a><a class="nav-h2" href="#01-setup-16">1.3.4 应用工厂：A，自己写</a><a class="nav-h2" href="#01-setup-17">1.3.5 启动与配置校验</a><a class="nav-h2" href="#01-setup-18">1.4.1 本节：PostgreSQL 与异步连接</a><a class="nav-h2" href="#01-setup-19">1.4.2 本地数据库：B，可复制</a><a class="nav-h2" href="#01-setup-20">1.4.3 依赖和连接配置</a><a class="nav-h2" href="#01-setup-21">1.4.4 数据库引擎：A，自己写</a><a class="nav-h2" href="#01-setup-22">1.4.5 生命周期：A，自己写</a><a class="nav-h2" href="#01-setup-23">1.4.6 用户运行与验收</a><a class="nav-h2" href="#01-setup-24">1.5.1 Alembic 与第一张用户表</a><a class="nav-h2" href="#01-setup-25">1.5.2 安装与初始化：B</a><a class="nav-h2" href="#01-setup-26">1.5.3 共同模型基类与账户模型：A</a><a class="nav-h2" href="#01-setup-27">1.5.4 接上配置和模型：B，理解后可复制</a><a class="nav-h2" href="#01-setup-28">1.5.5 生成、审查、执行：A</a><a class="nav-h2" href="#01-setup-29">1.6.1 数据库会话与注册接口：当前后端基线</a><a class="nav-h2" href="#01-setup-30">1.6.2 配置、连接和依赖</a><a class="nav-h2" href="#01-setup-31">1.6.3 账户模型与输入输出契约</a><a class="nav-h2" href="#01-setup-32">1.6.4 数据访问与业务事务</a><a class="nav-h2" href="#01-setup-33">1.6.5 安全的公共错误契约与入口</a><a class="nav-h2" href="#01-setup-34">1.6.6 验证与当前边界</a><a class="nav-h2" href="#01-setup-35">1.7.1 前端：Axios 与真实注册页面</a><a class="nav-h2" href="#01-setup-36">1.7.2 依赖与代理：B</a><a class="nav-h2" href="#01-setup-37">1.7.3 Axios 实例与模块 API：A</a><a class="nav-h2" href="#01-setup-38">1.7.4 注册页面与路由：A，样式 B</a><a class="nav-h2" href="#01-setup-39">1.7.5 验证状态与用户操作</a><a class="nav-h2" href="#01-setup-40">1.8.1 基础 CI：自动重复已知检查</a><a class="nav-h2" href="#01-setup-41">1.8.2 创建工作流：B</a><a class="nav-h2" href="#01-setup-42">1.8.3 必须理解的配置：A</a><a class="nav-h2" href="#01-setup-43">1.8.4 提交前与验收</a></div><div class="nav-group"><a class="nav-h1" href="#02-identity-data">第二段：账户、数据与知识</a><a class="nav-h2" href="#02-identity-data-2">2.1 登录会话的数据基础：A，用户手写</a><a class="nav-h2" href="#02-identity-data-5">2.2 登录验证与 Cookie 颁发：A，用户手写</a><a class="nav-h2" href="#02-identity-data-13">2.3 当前用户与退出：A，用户手写</a><a class="nav-h2" href="#02-identity-data-20">2.4 前端登录、恢复与退出：A，用户手写</a><a class="nav-h2" href="#02-identity-data-27">2.5 登录限流：A，用户手写</a><a class="nav-h2" href="#02-identity-data-33">2.6 登录审计：A，用户手写</a><a class="nav-h2" href="#02-identity-data-38">2.7 当前用户依赖：A，用户手写</a><a class="nav-h2" href="#02-identity-data-43">2.8 数据集元数据与归属：A，用户手写</a><a class="nav-h2" href="#02-identity-data-50">2.9.1 上传准备：文件记录与数据集版本（A，用户手写）</a><a class="nav-h2" href="#02-identity-data-54">2.9.2 上传原文件并创建版本</a></div></nav></aside><main id="content"><div class="intro"><h1>DataPilot 完整项目开发</h1><p>本轮已授权完整工程重写与依赖同步。先阅读运行说明和实际验收；原编号教程保留作学习参考，完整产品目标保持不变。</p><p><a href="#project-overview">阅读完整项目方案</a> · <a href="README.md">六段路线与文件导航</a> · <a href="../USERS.md">学习分级</a> · <a href="handoff.md">当前进度</a></p><details id="frontend-design"><summary>前端设计规范：排版、主题、组件、布局与严格验收</summary><h1>DataPilot 前端设计与交互规范</h1>
+</style></head><body><a class="skip" href="#content">跳到正文</a><header><a class="brand" href="#content">DataPilot<span>从零开发</span></a><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" aria-label="搜索已写教程" placeholder="搜索开发教程…  Ctrl K"><button id="clear" aria-label="清空搜索" hidden>×</button></div><button id="menu" aria-controls="toc" aria-expanded="false">目录</button><button id="print">打印 / PDF</button></header><div class="layout"><aside id="toc"><div class="nav-label">运行说明 · 验收 · 学习参考</div><nav aria-label="文档目录"><div class="nav-group"><a class="nav-overview" href="#project-overview">完整项目方案 · 六部分</a></div><div class="nav-group"><a class="nav-h1" href="#README">DataPilot 运行与开发</a><a class="nav-h2" href="#README-2">本地启动</a><a class="nav-h2" href="#README-3">分析执行</a><a class="nav-h2" href="#README-4">费用与运维</a><a class="nav-h2" href="#README-5">测试</a><a class="nav-h2" href="#README-6">容器部署</a><a class="nav-h2" href="#README-7">文档维护</a><a class="nav-h2" href="#README-8">企业级运行约束</a><a class="nav-h2" href="#README-9">本轮验收与健康检查</a></div><div class="nav-group"><a class="nav-h1" href="#handoff">当前工程与验收状态</a><a class="nav-h2" href="#handoff-2">当前交付范围</a><a class="nav-h2" href="#handoff-3">已写入能力</a><a class="nav-h2" href="#handoff-4">本轮实修</a><a class="nav-h2" href="#handoff-5">桌面界面</a><a class="nav-h2" href="#handoff-6">最新实际检查</a><a class="nav-h2" href="#handoff-7">真实模型证据及当前中断</a><a class="nav-h2" href="#handoff-8">RAG检索对照实测</a><a class="nav-h2" href="#handoff-9">多智能体协作统计</a><a class="nav-h2" href="#handoff-10">镜像安全复核</a><a class="nav-h2" href="#handoff-11">数据、恢复与本地发布</a><a class="nav-h2" href="#handoff-12">仍未完成或未验收</a></div><div class="nav-group"><a class="nav-h1" href="#01-setup">第一段：工程与依赖</a><a class="nav-h2" href="#01-setup-2">1.1.1 这一步要学会什么</a><a class="nav-h2" href="#01-setup-3">1.1.2 先确定解释器，不使用预览版</a><a class="nav-h2" href="#01-setup-4">1.1.3 创建最小依赖配置</a><a class="nav-h2" href="#01-setup-5">1.1.4 只安装马上用到的依赖</a><a class="nav-h2" href="#01-setup-6">1.1.5 四个文件的关系必须掌握</a><a class="nav-h2" href="#01-setup-7">1.1.6 合并忽略规则</a><a class="nav-h2" href="#01-setup-8">1.1.7 运行检查，到这里就停</a><a class="nav-h2" href="#01-setup-9">1.2.1 前端初始化：B，可复制</a><a class="nav-h2" href="#01-setup-10">1.2.2 安装依赖并启动：B，可复制</a><a class="nav-h2" href="#01-setup-11">1.2.3 文件与命令：A，掌握关系</a><a class="nav-h2" href="#01-setup-12">1.2.4 构建检查与完成条件：B，可复制</a><a class="nav-h2" href="#01-setup-13">1.3.1 本节目标与文件</a><a class="nav-h2" href="#01-setup-14">1.3.2 配置模板：B，可复制</a><a class="nav-h2" href="#01-setup-15">1.3.3 配置类：A，自己写</a><a class="nav-h2" href="#01-setup-16">1.3.4 应用工厂：A，自己写</a><a class="nav-h2" href="#01-setup-17">1.3.5 启动与配置校验</a><a class="nav-h2" href="#01-setup-18">1.4.1 本节：PostgreSQL 与异步连接</a><a class="nav-h2" href="#01-setup-19">1.4.2 本地数据库：B，可复制</a><a class="nav-h2" href="#01-setup-20">1.4.3 依赖和连接配置</a><a class="nav-h2" href="#01-setup-21">1.4.4 数据库引擎：A，自己写</a><a class="nav-h2" href="#01-setup-22">1.4.5 生命周期：A，自己写</a><a class="nav-h2" href="#01-setup-23">1.4.6 用户运行与验收</a><a class="nav-h2" href="#01-setup-24">1.5.1 Alembic 与第一张用户表</a><a class="nav-h2" href="#01-setup-25">1.5.2 安装与初始化：B</a><a class="nav-h2" href="#01-setup-26">1.5.3 共同模型基类与账户模型：A</a><a class="nav-h2" href="#01-setup-27">1.5.4 接上配置和模型：B，理解后可复制</a><a class="nav-h2" href="#01-setup-28">1.5.5 生成、审查、执行：A</a><a class="nav-h2" href="#01-setup-29">1.6.1 数据库会话与注册接口：当前后端基线</a><a class="nav-h2" href="#01-setup-30">1.6.2 配置、连接和依赖</a><a class="nav-h2" href="#01-setup-31">1.6.3 账户模型与输入输出契约</a><a class="nav-h2" href="#01-setup-32">1.6.4 数据访问与业务事务</a><a class="nav-h2" href="#01-setup-33">1.6.5 安全的公共错误契约与入口</a><a class="nav-h2" href="#01-setup-34">1.6.6 验证与当前边界</a><a class="nav-h2" href="#01-setup-35">1.7.1 前端：Axios 与真实注册页面</a><a class="nav-h2" href="#01-setup-36">1.7.2 依赖与代理：B</a><a class="nav-h2" href="#01-setup-37">1.7.3 Axios 实例与模块 API：A</a><a class="nav-h2" href="#01-setup-38">1.7.4 注册页面与路由：A，样式 B</a><a class="nav-h2" href="#01-setup-39">1.7.5 验证状态与用户操作</a><a class="nav-h2" href="#01-setup-40">1.8.1 基础 CI：自动重复已知检查</a><a class="nav-h2" href="#01-setup-41">1.8.2 创建工作流：B</a><a class="nav-h2" href="#01-setup-42">1.8.3 必须理解的配置：A</a><a class="nav-h2" href="#01-setup-43">1.8.4 提交前与验收</a></div><div class="nav-group"><a class="nav-h1" href="#02-identity-data">第二段：账户、数据与知识</a><a class="nav-h2" href="#02-identity-data-2">2.1 登录会话的数据基础：A，用户手写</a><a class="nav-h2" href="#02-identity-data-5">2.2 登录验证与 Cookie 颁发：A，用户手写</a><a class="nav-h2" href="#02-identity-data-13">2.3 当前用户与退出：A，用户手写</a><a class="nav-h2" href="#02-identity-data-20">2.4 前端登录、恢复与退出：A，用户手写</a><a class="nav-h2" href="#02-identity-data-27">2.5 登录限流：A，用户手写</a><a class="nav-h2" href="#02-identity-data-33">2.6 登录审计：A，用户手写</a><a class="nav-h2" href="#02-identity-data-38">2.7 当前用户依赖：A，用户手写</a><a class="nav-h2" href="#02-identity-data-43">2.8 数据集元数据与归属：A，用户手写</a><a class="nav-h2" href="#02-identity-data-50">2.9.1 上传准备：文件记录与数据集版本（A，用户手写）</a><a class="nav-h2" href="#02-identity-data-54">2.9.2 上传原文件并创建版本</a></div></nav></aside><main id="content"><div class="intro"><h1>DataPilot 完整项目开发</h1><p>本轮已授权完整工程重写与依赖同步。先阅读运行说明和实际验收；原编号教程保留作学习参考，完整产品目标保持不变。</p><p><a href="#project-overview">阅读完整项目方案</a> · <a href="README.md">六段路线与文件导航</a> · <a href="../USERS.md">学习分级</a> · <a href="handoff.md">当前进度</a></p><details id="frontend-design"><summary>前端设计规范：排版、主题、组件、布局与严格验收</summary><h1>DataPilot 前端设计与交互规范</h1>
 <h2>2026-12-10 全面整理（当前优先）</h2>
 <p>用户要求全面重写已实现的前端，保留功能，按操作频率逐步展示；本轮由助手直接实现。复用 Vue、Naive UI、现有品牌和浅色设计变量，不引入第二套组件库。以下规则优先于旧阶段记录。</p>
 <p>用户随后明确“移动端别管了，继续”：本轮收尾只验收桌面，不继续移动适配。已有响应式代码保留；下列手机规则作为既有实现/后续参考，不是本轮交付承诺。</p>
@@ -23,6 +23,7 @@ header{height:64px;position:sticky;top:0;z-index:5;background:#ffffffef;border-b
 <p>更新：2026-12-08。状态：桌面重构已实施并完成下述本轮验证，完整验收矩阵仍有未覆盖项。适用范围：登录、注册、工作区和已实现的数据集功能；未来六业务模块沿用本规范。产品范围以 <a href="project-overview.md">project-overview.md</a> 为准，实际完成情况以 <a href="handoff.md">handoff.md</a> 为准。</p>
 <p>最新范围：用户明确本轮只关注桌面，停止移动端适配和验收；下文移动端规则留作未来参考，不作为本轮交付门槛。界面使用统一线性图标，去除多余介绍，保留必要字段、状态、格式限制与错误提示。用户随后明确拒绝旧版多条分区：侧边栏保持不变，新增顶部栏，内容区不得再放页面标题；上传必须收进弹窗，表格优先。</p>
 <p>本文件是前端视觉、布局、组件和交互的唯一详细规范。必须遵守的要求使用“必须/禁止”；尺寸和颜色为本次设计决策，不冒称用户逐项指定。后续调整应先更新这里，再修改公共变量与组件，不在每个页面另起标准。</p>
+<p>原生业务按钮与表单通过 <code>native-button</code>、<code>native-control</code> 显式接入公共外观；公共样式禁止用无边界的 <code>button/input/select/textarea</code> 规则修改组件库内部元素。Naive UI 的关闭、清空、步进、分页及图标按钮由组件主题管理，不添加逐页补丁抵消全局污染。原生控件保留可见键盘焦点；关闭控件保持其方形尺寸与正常、悬停、聚焦状态。</p>
 <h2>1. 目标与已确认的问题</h2>
 <p>目标是可每天使用的专业数据工作区：信息清楚、操作紧凑、反馈可信、外观克制。专业感通过对齐、层级、稳定布局和完整业务流程实现。</p>
 <div class="table-wrap" tabindex="0"><table>
@@ -533,7 +534,7 @@ header{height:64px;position:sticky;top:0;z-index:5;background:#ffffffef;border-b
 <h3>工作区字体收尾</h3>
 <p>字体增加 preload；单版本显示静态版本/状态，多个版本仍使用选择器；预览表按后端 column_profiles 的 number 类型右对齐表头和数值，不根据字段名称猜测类型。1280/1440 桌面浏览器排版检查通过：共享字体生效，Logo 加载正常，工具栏 56px、无页面横向溢出，预览/质量切换正常。此次使用浏览器拦截的测试数据做视觉验收，未访问或改动用户数据，不代表新增真实后端业务验收；拦截已移除。构建、类型与目标文件 ESLint 通过。</p>
 </details><details id="project-overview"><summary>完整项目方案：产品、协作、RAG、架构、验收与交付</summary><p>按六部分阅读：</p><ol><li><a href="#overview-part-1">产品：用户提供什么，最终得到什么</a></li><li><a href="#overview-part-2">多智能体：职责、交接和有限返工</a></li><li><a href="#overview-part-3">数据、RAG 与证据报告：完整信息链路</a></li><li><a href="#overview-part-4">架构：模块清楚，任务和执行可靠</a></li><li><a href="#overview-part-5">评测与验收：证明正确，而不是只看能运行</a></li><li><a href="#overview-part-6">从零开发到交付：六段推进，不缩减范围</a></li></ol><h1>DataPilot 完整项目方案</h1>
-<p>更新：2026-12-10。保留既定技术栈，以模块化单体实现完整功能，不引入重复兼容层或无必要服务。定位：<strong>企业级可验证销售数据分析平台</strong>，以分析与验证多智能体协作完成业务主线。</p>
+<p>更新：2026-12-11。保留既定技术栈，以模块化单体实现完整功能，不引入重复兼容层或无必要服务。定位：<strong>企业级可验证销售数据分析平台</strong>，以分析与验证多智能体协作完成业务主线。</p>
 <p>这份文档是产品与技术方案的主入口，回答“完整项目做什么、各部分如何协作、怎样证明做对了”。全文分六部分，每部分再分小节。具体文件、依赖命令、前后端代码与逐步操作由六段开发教程承接。</p>
 <p><strong>这是完整目标方案，不是已验收清单。</strong> 用户已授权助手直接重写完整前后端、同步依赖，保留数据与全部业务目标；此前手写教学限制被本轮授权覆盖。已写入、实际验证与仍未通过的范围以 <a href="handoff.md">handoff.md</a> 为准，不能把模拟模型、构建或测试通过视为真实模型及生产交付通过。</p>
 <p>阅读顺序：① 产品与完整流程 → ② 多智能体协作 → ③ 数据、RAG 与报告 → ④ 架构与可靠执行 → ⑤ 评测与验收 → ⑥ 开发顺序与上线交付。</p>
@@ -1167,13 +1168,14 @@ rag/
 ├── chunker.py          # 标题与长度切分
 ├── embeddings.py       # 向量模型适配
 ├── vector_store.py     # pgvector 向量写入、相似度查询
+├── ranking.py          # 小规模中文BM25、等权融合与RRF对比
 ├── chat.py             # 带资料上下文的回答模型适配
 └── errors.py           # 文本/向量处理错误
 </code></pre>
 <p>上传链路：knowledge 接口接收资料 → rag.loader 读取并调用 chunker → knowledge 入库服务通过自己的 repository 登记版本和保存片段，统一事务提交。索引链路由 knowledge 管理代次与状态，调用 rag.embeddings 后经 rag.vector_store 保存向量。rag.vector_store 仅提供向量写入与相似度查询；片段的普通读写、分页、关键词查询及索引记录的数据操作统一由 knowledge.repository 实现，业务流程仍在 knowledge.services，不增加兼容壳或管理器。</p>
 <p>原文件与配额复用 artifacts 公共服务。保留已有表名、约束和 HTTP 地址，避免因目录调整迁移数据；提交结果未知时保留原文件。前端是一个知识库业务模块，上传、审核、索引、检索请求统一 knowledge/api.ts，不为后端技术库复制一个前端 rag 模块。</p>
-<p>Agent 使用 LangChain create_agent，RAG 采用直接流程；两者均需要简单编排层。新增编排核心由用户手写，当前只整理既有实现，不将目录重构称为新编排完成。后续先顺序执行，再按真实需求扩展。</p>
-<p>前端 useDatasets / useKnowledge 管理请求、状态、取消和生命周期，View 保留呈现和事件绑定，api.ts 只负责 HTTP 契约。现有界面与接口路径不因目录整理而改名。execution、validation、reports、evaluations 仍是后续目标，不为它们生成空骨架。</p>
+<p>Agent 使用 LangChain create_agent，任务流水线以 LangGraph 与持久 checkpoint 编排规划、确认、检索、分析、独立核算、验证和发布；RAG 采用直接流程。当前由助手按完整实现授权维护工程，不继续此前手写教学约定。已实现与未验收范围以 handoff 为准。</p>
+<p>前端 useDatasets / useKnowledge 管理请求、状态、取消和生命周期，View 保留呈现和事件绑定，api.ts 只负责 HTTP 契约。现有界面与接口路径不因目录整理而改名。execution、validation、reports、evaluations 已有实际实现及行为回归，不用空骨架代替能力。</p>
 <p>模块通过公开应用接口或明确事件交互，不直接改其他模块私有表，不共享可变全局业务状态，不形成循环依赖。跨模块事务由应用服务通过明确的工作单元协调；需要异步后续操作时记录 outbox 事件再投递。公共层只放连接、配置、日志和公共错误等基础设施。</p>
 <h3>4.2.1 前端目录与职责约定</h3>
 <p>前端按用户业务组织页面，后端按业务数据和执行能力组织模块。两者可以共享 identity、datasets 等名称，但不要求目录一一对应。前端不复制后端的 service/repository/models 分层；api.ts 是 HTTP 调用适配，不是数据库访问。</p>
@@ -1322,6 +1324,124 @@ rag/
 <p>对两种配置分别记录角色实际费用；双 Agent 的复核和修复消耗也算入总额。在多个总预算档位观察收益，关键题重复运行并报告波动。不能用“给双 Agent 更多调用次数”直接证明协作更好。</p>
 <p>RAG 单独做对照：两组拥有相同业务资料的授权资格，一组使用检索，一组不获得检索上下文；明确这是考察知识获取的贡献。必要时采用单/双 Agent × 有/无 RAG 四组，避免把 RAG 收益误归因于多 Agent。</p>
 <p>结果允许无提升甚至退化。按题型展示收益、代价和失败案例，不预设结论。</p>
+<h3>RAG 优化对比：纯向量、混合召回与 RRF</h3>
+<p><strong>2026-12-10 实现与实测修订（覆盖本节“待实现”的历史状态）</strong>：现已实现小规模语料 BM25、归一化等权混合和 RRF。为约束总预算，纯向量取前N，混合两路各取N/2（奇数向量多1），去重不补位；混合基线采用 <code>0.5×max归一化cosine + 0.5×max归一化BM25</code>，不是下表早期拟定的交替融合。B/C复用同候选；RRF只累计实际候选窗口的名次。该配置在下述16题评分前固定，不据结果调参。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>真实embedding合成对照（16知识/16题，K=3，N=8）</th>
+<th style="text-align:right">Recall@3</th>
+<th style="text-align:right">MRR@3</th>
+<th style="text-align:right">nDCG@3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>纯向量</td>
+<td style="text-align:right">1.00000</td>
+<td style="text-align:right">0.96875</td>
+<td style="text-align:right">0.97693</td>
+</tr>
+<tr>
+<td>混合等权融合</td>
+<td style="text-align:right">0.87500</td>
+<td style="text-align:right">0.81250</td>
+<td style="text-align:right">0.82887</td>
+</tr>
+<tr>
+<td>同候选RRF</td>
+<td style="text-align:right">0.93750</td>
+<td style="text-align:right">0.85417</td>
+<td style="text-align:right">0.87500</td>
+</tr>
+</tbody>
+</table></div>
+<p>结论仅限本次小规模人工合成题集：没有观察到融合优于纯向量。单相关片段标注、语料较小；不据此写业务提升比例或统计显著性。当前评测未测在线时延、权限指标和生成质量；独立数据库/浏览器对照接口验收待完成。正式检索默认保持原策略。</p>
+<p>可复核输入和逐题输出：<a href="../backend/tests/fixtures/evaluations/retrieval.json">题集</a>、<a href="../backend/tests/fixtures/evaluations/retrieval-results.json">结果</a>。后端运行 <code>python -m scripts.retrieval_benchmark --output &lt;库外目录&gt; --guard &lt;累计授权JSON&gt;</code>；已有同模型/题集向量缓存时仅重新评分，无缓存才调用真实embedding并消耗额度。结果保存语料/模型身份和代码哈希。接口为 <code>POST /api/knowledge/versions/{version_id}/retrieval-comparison?candidate_limit=8</code>，请求使用已有question/limit结构；实际路由前缀以应用注册为准，返回三组片段ID与分数，不包含私有评分答案。范围限制为已授权激活索引、小规模最多1000片段。</p>
+<p>这是完整评测必须补齐的独立实验，不等同于“有/无 RAG”对照。当前已有评测资料和抽样记录，但尚无冻结条件下三组完整、可比的检索结果；不能填写提升比例，也不能把任务通过率当作检索准确率。当前核对的 retrieval 服务走向量检索链路，尚未取得混合融合与 RRF 三组实现和实测证据。</p>
+<p><strong>概念边界</strong>：混合召回组合关键词和向量候选；RRF 按各路名次融合排序，是混合检索的一种实现，不是第三种独立召回器，也不是模型重排。以下是待实现/验收方案，不表示当前功能已经上线。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>实验组</th>
+<th>固定处理方式</th>
+<th>回答的问题</th>
+<th>当前结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 纯向量</td>
+<td>相同 embedding 与精确向量基线，取向量前 N 个候选，输出前 K 个</td>
+<td>语义检索基线表现怎样</td>
+<td>待完整实测</td>
+</tr>
+<tr>
+<td>B 混合召回基线</td>
+<td>关键词前 N + 向量前 N，按片段版本 ID 去重；采用预先固定的交替融合顺序，关键词先行，重复项只输出一次，再截取 K</td>
+<td>增加关键词候选是否补足字段名、缩写、编号和精确业务词</td>
+<td>待实现并完整实测</td>
+</tr>
+<tr>
+<td>C 混合召回 + RRF</td>
+<td>完全复用 B 的两路候选及原始名次，用 RRF 融合后截取相同 K</td>
+<td>在相同候选上，融合排序能否改善前列结果</td>
+<td>待实现并完整实测</td>
+</tr>
+</tbody>
+</table></div>
+<p>交替融合仅是容易复核的非学习基线，不冒称最佳混合方案；若改用归一化加权分数，必须另立配置版本并冻结归一化方式和权重。关键词路线在实验前锁定实现、分词及参数；普通字符串匹配不能标成 BM25。B/C 候选集合相同，因此候选集合召回应相同，差别主要看最终 Top-K 排序，不能声称 RRF 创造了新的候选。</p>
+<p>RRF 分数为 <code>sum(1 / (c + rank_i(d)))</code>，名次从 1 开始，某一路未召回的片段该路贡献为 0。<code>c</code> 是平滑常数，与输出数量 K 不同；例如可在开发集试验 c=60，但必须在测试前冻结。相同分数按片段版本 ID 等固定键打破平局。原始向量相似度、关键词分数与 RRF 分数分别记录，不能共用相似度阈值或解释为置信概率。<a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion">RRF 官方算法说明</a></p>
+<h4>公平实验与数据记录</h4>
+<ol>
+<li>冻结题集、相关性标注、文档/片段版本、索引代次、embedding 模型与维度、查询预处理、权限/有效期规则、N/K 与融合参数。以问题 ID 配对，三组使用相同查询向量；离线复用向量时明确时延不含在线 embedding。</li>
+<li>题目分为语义改写、精确字段/编号、跨文档规则、相似但不适用规则、无答案、过期/冲突及越权场景。标注相关片段或可接受证据组，避免把同义重复片段都要求命中而扭曲召回。</li>
+<li>调参只使用开发集，测试集冻结后不调整权重、阈值和分块。固定每路候选预算与最终 K；混合组通常检索更多候选，必须报告总候选数和成本，不把更多计算量隐去。</li>
+<li>每题保存三组原始候选、来源名次/分数、融合分数、最终结果、相关性判断、失败原因与阶段耗时。保留代码/配置/语料哈希，输出逐题差异和分题型汇总。</li>
+<li>B/C 复用同一次候选召回，直接隔离排序差异；在线时延另做重复测量，注明预热、缓存、并发和统计口径。失败率单列，不能只统计成功查询后称完整通过。</li>
+</ol>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>定义与使用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>候选 Recall</td>
+<td>有答案题的相关片段/证据组在候选集合中的覆盖，衡量是否找得到</td>
+</tr>
+<tr>
+<td>Recall@K</td>
+<td>最终前 K 条覆盖的相关证据比例；与候选 Recall 分开</td>
+</tr>
+<tr>
+<td>MRR@K</td>
+<td>第一个相关结果的倒数名次，未命中为 0；关注首个有效依据</td>
+</tr>
+<tr>
+<td>nDCG@K</td>
+<td>按冻结的分级相关性衡量前列排序质量</td>
+</tr>
+<tr>
+<td>无答案/冲突处理</td>
+<td>无答案误命中、正确拒答、规则冲突识别分别统计；无答案题不硬算召回分母</td>
+</tr>
+<tr>
+<td>权限与版本</td>
+<td>越权泄漏和无效版本命中必须单独检查，平均相关性不能掩盖安全失败</td>
+</tr>
+<tr>
+<td>性能与代价</td>
+<td>各阶段及端到端 P50/P95、失败率、embedding 调用与总候选量</td>
+</tr>
+</tbody>
+</table></div>
+<p>先完成检索层对比，再固定生成模型、提示词和上下文预算，比较引用支持率、回答正确性与拒答；生成阶段的收益不能全部归因于召回。报告配对逐题赢/输/平，必要时按问题重采样估计差值区间；小样本应展示不确定性，不宣称统计显著。</p>
+<h4>结果与对外描述门槛</h4>
+<p>全量完成前只写：“已准备评测资料并取得部分抽样记录，正在对比纯向量、混合召回及 RRF 融合；尚未形成可复核的提升结论。”不要将来源不明的抽样值填进结果表。</p>
+<p>完成后报告题数、数据与代码版本、K、原始指标和绝对差值。百分比指标的绝对差用百分点，若再写相对提升则给出 <code>(新值－基线)/基线</code>，基线为零时不计算相对提升。允许混合或 RRF 无改善甚至退步，并解释具体题型、成本与失败案例。</p>
 <h3>5.4 必须展示哪些指标</h3>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -1674,10 +1794,11 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 <p>真实成功报告在测试账户中，报告ID与授权调用记录见handoff。任务worker会处理所有可领取任务并可能产生模型费用；本轮未替用户启动通用分析worker。已有排队任务保留，不能为通过测试清空队列。</p>
 <p>本轮数据库快照已经恢复到独立本地恢复库，但上传文件未做异机恢复；生产迁移/回退仍须在目标环境单独验证。当前状态不等于已经上线。</p>
 </section></article><article data-document="handoff"><section class="chapter"><h1 id="handoff">当前工程与验收状态</h1>
-<p>更新：2026-12-10。本文为当前唯一交接状态；旧阶段记录已合并，完整目标见 <a href="project-overview.md">project-overview.md</a>，桌面规范见 <a href="frontend-design.md">frontend-design.md</a>，运行入口见 <a href="#README">README.md</a>。不以文件数或百分比声称完成，不把受控模型测试称为真实模型验收。</p>
+<p>更新：2026-12-11。本文为当前唯一交接状态；旧阶段记录已合并，完整目标见 <a href="project-overview.md">project-overview.md</a>，桌面规范见 <a href="frontend-design.md">frontend-design.md</a>，运行入口见 <a href="#README">README.md</a>。不以文件数或百分比声称完成，不把受控模型测试称为真实模型验收。</p>
 </section><section class="chapter"><h2 id="handoff-2">当前交付范围</h2>
 <p>用户授权助手完整实现前后端、保留数据与已定技术栈，产品定位为企业级可验证销售数据分析平台，采用简单模块化单体和必要后台进程。停止本轮手写教学；保留六业务模块，不增加平行公共层。用户明确停止移动端工作，当前仅验收桌面。没有服务器，交付项目与本地部署/回退演练，不包含公网生产上线。</p>
-<p>用户进一步授权创建并提交GitHub。私有仓库为 https://github.com/YLJ109/DataPilot，默认分支main，首个提交5d77051；恢复测试独立执行器修复提交5e5220a，GitHub CI第二轮全部通过，地址 https://github.com/YLJ109/DataPilot/actions/runs/48575302471 。后续修复仍需按实际新提交检查CI，不把旧绿灯套用新版本。Git全局代理指向失效本地端口，本轮仅在单次Git命令中清空代理并使用HTTP/1.1，没有修改用户全局设置。</p>
+<p>用户授权创建、提交并公开GitHub仓库：https://github.com/YLJ109/DataPilot，默认分支main。最新代码已推送049bcf0，CI结果见下方对应版本记录。首个提交5d77051，恢复测试独立执行器修复提交5e5220a；旧提交的成功CI只证明对应版本，不套用到新提交。Git全局代理指向失效本地端口，本轮仅在单次Git命令中清空代理并使用HTTP/1.1，没有修改用户全局设置。密钥、环境文件、数据库和上传资料不随公开仓库发布。</p>
+<p>代码提交 <code>049bcf0</code> 的 GitHub CI 已完成且成功：<a href="https://github.com/YLJ109/DataPilot/actions/runs/48591428717" rel="noreferrer noopener">运行48591428717</a>。GitHub MCP本轮已核对公开状态；后续MCP传输失败后，使用已有本机Git凭据只读查询GitHub API确认该次结果。</p>
 </section><section class="chapter"><h2 id="handoff-3">已写入能力</h2>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -1718,7 +1839,7 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 </tbody>
 </table></div>
 <p>销售支持销售额、净额、订单数、客单价、退款额/率，三维分组和日/周/月趋势。订单跨日期/分组的含糊去重口径会拒绝；退款仍按订单日期归属，不冒充退款发生期分析。</p>
-<p>后端公共设施统一app/core、业务app/modules，前端共用src/shared。knowledge拥有HTTP/权限/版本/业务事务；rag仅管loader/chunker/embeddings/vector_store/chat/errors。vector_store只保留写入和相似度查询，索引业务和片段访问归knowledge。画像与计算共用表格读取；没有新增common或BaseRepository兼容层。</p>
+<p>后端公共设施统一app/core、业务app/modules，前端共用src/shared。knowledge拥有HTTP/权限/版本/业务事务；rag仅管loader/chunker/embeddings/vector_store/ranking/chat/errors。vector_store只保留写入和相似度查询，索引业务和片段访问归knowledge。画像与计算共用表格读取；没有新增common或BaseRepository兼容层。</p>
 </section><section class="chapter"><h2 id="handoff-4">本轮实修</h2>
 <ul>
 <li>分析角色未有通过核算的execute_analysis记录时，临时关闭结构化出口并强制执行工具；成功后只允许结构化结论。用实际create_agent框架回归定位并修复ToolStrategy覆盖tool_choice的问题。</li>
@@ -1736,32 +1857,97 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 <p>智能体聊天入口为/analysis，/chat为同一页面别名。对话主区保留聊天和输入，资料选择、可编辑计划和运行详情按需进入弹窗/抽屉；已完成计划用业务摘要，保留旧报告与追问。知识低频操作收进菜单，报告导出合并格式菜单、口径/证据/校验进入抽屉，评测创建/启动/历史/评分详情分开。</p>
 <p>SearchField自持宽度、筛选表单统一toolbar-filters，解决搜索和状态被挤成两行；六模块采用不同图标。统一外沿24px、分区16px、面板20px、列表工具栏36px，取消内容额外居中。加载失败、空列表、搜索无结果、未产出结果分别展示，不填假数据。AppModal统一限高、正文滚动、固定操作区和焦点恢复。</p>
 <p>真实浏览器已检查1280/1440/1904桌面，六页面外沿一致、所查页面无横向溢出；操作过聊天资料、计划、运行事件、报告证据、知识菜单、评测弹窗、搜索清空和设置恢复。原生200%缩放、所有异常组合和普通动画并未穷尽，不冒称用户视觉认可；不继续移动端工作。</p>
+<p>本轮关闭按钮专项在1280/1440桌面合计检查18个场景，核对正常、悬停与聚焦状态和实际关闭行为。原生业务按钮及表单通过native-button/native-control显式接入公共样式，移除无边界button/input/select/textarea规则对Naive UI内部关闭、清空、步进、分页及图标按钮的污染；没有用逐页补丁抵消全局样式。控件专项回归覆盖关闭、清空、图标按钮与原生控件的样式隔离。</p>
 </section><section class="chapter"><h2 id="handoff-6">最新实际检查</h2>
 <ul>
-<li>后端完整193 passed，真实PostgreSQL与Docker均显式启用，Ruff通过；17条LangSmith/Python第三方弃用警告仍在。</li>
+<li>后端完整239 passed，真实PostgreSQL与Docker均显式启用，Ruff通过；17条LangSmith/Python第三方弃用警告仍在。</li>
 <li>进程强杀恢复：独立临时schema和自启动执行器，真实子进程kill后租约接管，复用计算步骤、分析新尝试、报告只发布一次。角色是受控替身，不是供应商请求强杀后的费用对账证明。云端首轮暴露借用开发执行器的问题，已修复且第二轮CI通过。</li>
-<li>前端38 passed、类型检查、构建、ESLint通过。开发工具安全版本覆盖同步后再次38 passed与构建通过，完整npm audit（含开发依赖）0已知漏洞。pip-audit扫描78个锁定运行依赖0已知漏洞、无跳过。</li>
-<li>Playwright真实API浏览器2项通过：注册登录、数据集创建/刷新持久化、1440/1280桌面对齐、退出与另一账户越权404。使用独立datapilot_browser_20261210与8010/5174，不复用原开发队列。</li>
+<li>前端41 passed、类型检查、构建、ESLint通过。此前完整npm audit（含开发依赖）0已知漏洞；pip-audit扫描78个锁定运行依赖0已知漏洞、无跳过。安全扫描记录与最新功能回归分别保留，不把回归测试当作重新扫描。</li>
+<li>Playwright浏览器5项通过：真实注册登录、数据集创建/刷新持久化、真实文件解析与版本隔离、智能体对话资料入口、知识导入/审核/改名/归档恢复、1440/1280桌面对齐、退出与另一账户越权404，并覆盖公共控件样式隔离。使用独立datapilot_browser_20261210与8010/5174，不复用原开发队列；模型能力不以这些浏览器检查代替。</li>
 <li>40个固定合成程序场景：31成功、9无有效记录应拒绝；这是离线计算验证，不能替代真实模型对照实验或专家语义评价。</li>
 <li>API/执行器/Web/沙箱镜像均已构建；Nginx配置检查通过。镜像与安全版本的最终状态见下面说明，不把镜像构建等同整条业务验收。</li>
 </ul>
 </section><section class="chapter"><h2 id="handoff-7">真实模型证据及当前中断</h2>
+<p>标准指标分析复用沙箱内已有calculator，模型仍可生成自定义代码；行数与周趋势契约明确按实际筛选记录统计、周桶可早于期间起点。此前失败的第32题单Agent无RAG任务a31647d4-2e43-4eb2-8a19-2542786510e1在保留历史与预算的重试中，新增2次真实聊天后成功；不能将这次修复重试计入无重试配对。</p>
 <p>新任务f7106c71-b7f2-4687-8018-c01de17e0df3连续通过真实规划→确认→RAG→模型生成代码/Docker→独立核算→真实验证角色→报告，基期300.00、对比期200.00核对通过；这条链路新增6聊天/2embedding。</p>
-<p>40题×单/双Agent×RAG开关共160任务，当前128已结束、32未执行。原始规则计数：single:rag 12/32、dual:rag 14/32、single:no-rag 14/32、dual:no-rag 13/32。分母只表示已结束任务，其中包含旧版本故障、执行服务中断、供应商连接失败和应拒绝题；不是模型准确率，也不是完整可比实验。保留全部原始失败与步骤记录，不重置预算或改评分来获得通过。</p>
-<p>供应商连接多次失败，累计221次聊天、73次embedding后熔断停止。守卫上限838/209，真实计数唯一源为G:/AIMem-Recovery/20261210-195634-project-completion/real_acceptance.json，包含失败发送；余量以该文件为准，不自动无限重试。</p>
+<p>40题×单/双Agent×RAG开关共160任务，当前138已结束、22未执行。原始规则计数：single:rag 12/35、dual:rag 16/35、single:no-rag 16/34、dual:no-rag 13/34。分母只表示已结束任务，其中包含旧版本故障、执行服务中断、供应商连接失败和应拒绝题；不是模型准确率，也不是完整可比实验。保留全部原始失败与步骤记录，不重置预算或改评分来获得通过。</p>
+<p>供应商连接多次失败，累计252次聊天、108次embedding后熔断停止。守卫上限838/209，真实计数唯一源为G:/AIMem-Recovery/20261210-195634-project-completion/real_acceptance.json，包含失败发送；余量以该文件为准，不自动无限重试。</p>
 <p>使用独立datapilot_acceptance_20261210，结果位于G:/AIMem-Recovery/20261210-final-acceptance/real/results.json；run_id=86dcdf3d-0e3f-454c-badb-6dc2316b7c44，suite_id=52715212-77a8-4e4a-9963-5fa43764030b。STOP保存最新熔断原因；恢复前确认无其他验收进程、服务和供应商连接正常，再显式移走STOP。默认只执行未完成任务，--retry-infrastructure仅重试服务/连接失败；旧数值与结论失败不混作基础设施重试。</p>
 <p>验收进程临时配置公开非思考价：qwen-plus输入0.8/输出2元每百万token，embedding-v4 0.5元每百万token。只作为配置价核算，不代表账户优惠、缓存或真实供应商账单已核销；未修改开发.env价格。</p>
-</section><section class="chapter"><h2 id="handoff-8">镜像安全复核</h2>
+</section><section class="chapter"><h2 id="handoff-8">RAG检索对照实测</h2>
+<p>保留两个不同协议的合成实验，不能合并指标或只选择融合胜出的结果。三种策略共享各题同一真实query embedding；BM25与向量归一化等权混合，RRF常数60。候选预算表示共同上限：融合两路召回去重后不补齐，实际候选数量另行记录，不声称与纯向量完全相同。默认业务检索策略未因这些小样本结果切换。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>实验与策略</th>
+<th>首位命中</th>
+<th>Recall</th>
+<th>MRR</th>
+<th>nDCG</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16题，k=3/N=8，纯向量</td>
+<td>未作为该协议指标</td>
+<td>1.00000</td>
+<td>0.96875</td>
+<td>0.97693</td>
+</tr>
+<tr>
+<td>16题，k=3/N=8，混合</td>
+<td>未作为该协议指标</td>
+<td>0.87500</td>
+<td>0.81250</td>
+<td>0.82887</td>
+</tr>
+<tr>
+<td>16题，k=3/N=8，RRF</td>
+<td>未作为该协议指标</td>
+<td>0.93750</td>
+<td>0.85417</td>
+<td>0.87500</td>
+</tr>
+<tr>
+<td>32题，k=5/N=20，纯向量</td>
+<td>0.90625</td>
+<td>1.00000</td>
+<td>0.953125</td>
+<td>0.96540</td>
+</tr>
+<tr>
+<td>32题，k=5/N=20，混合</td>
+<td>0.90625</td>
+<td>1.00000</td>
+<td>0.953125</td>
+<td>0.96540</td>
+</tr>
+<tr>
+<td>32题，k=5/N=20，RRF</td>
+<td>0.93750</td>
+<td>1.00000</td>
+<td>0.968750</td>
+<td>0.97693</td>
+</tr>
+</tbody>
+</table></div>
+<p>16题实验使用16条知识、固定单相关标注；<a href="../backend/scripts/retrieval_benchmark.py">retrieval_benchmark.py</a>负责真实embedding后的内存排序比较，原始逐题结果为<a href="../backend/tests/fixtures/evaluations/retrieval-results.json">retrieval-results.json</a>。纯向量实际候选恒8，融合与RRF为4–7。库外G:/AIMem-Recovery/20261210-rag-comparison/vectors.json保存32条1024维向量；独立重放余弦距离、三策略排名与候选数均与结果一致，逐题和宏平均指标复算无差异。守卫76–79四次embedding成功的时间、数量与缓存生成吻合；记录未带实验run_id，不将时间吻合说成严格归因。</p>
+<p>32题实验使用16份冻结合成文档，覆盖32个带相关性标注的问题；<a href="../backend/scripts/retrieval_acceptance.py">retrieval_acceptance.py</a>负责独立PostgreSQL内的真实索引、归属检查和查询向量复用，原始逐题结果为<a href="../backend/tests/fixtures/retrieval/results.json">results.json</a>，标注见<a href="../backend/tests/fixtures/retrieval/relevance.json">relevance.json</a>。纯向量实际候选恒16，融合与RRF为10–14。缓存保存query向量，配合冻结数据库片段可不调用供应商重放检索；独立复核32题逐题与宏平均指标、语料及源码哈希一致。守卫80–104共25次embedding请求，20成功、5次ConnectError，保留失败计数；该请求时间窗口没有聊天调用。成功请求数与16份文档索引及32查询分4批相符。</p>
+<p>16题中融合低于纯向量；32题RRF首位命中从29/32到30/32，仅净多1题，Recall@5三者均100%。两组均为手工合成、规模有限的检索相关性实验，没有统计显著性或生产分布结论；不证明答案生成质量、业务口径适用性或在线延迟提升。32题retrieval_ms包含三策略共享的数据库查询，不用于比较策略速度。HTTP版本对照接口的权限与输入防护另有回归，不将离线缓存重放冒称全部HTTP/浏览器链路通过。</p>
+</section><section class="chapter"><h2 id="handoff-9">多智能体协作统计</h2>
+<p>评测API从真实TaskStep提取首次复核、问题类别、修正尝试与最终发布状态；按revision/retry_generation保留初次执行和全部历史，基础设施失败单列。已通过鉴权ASGI GET读取独立验收数据库160条score，新增协作字段实际返回，未被响应模型过滤。当前快照G:/AIMem-Recovery/20261210-final-acceptance/agent-comparison-current.json中，无重试且同题同RAG、单/双均成功的配对6组；验证角色报告问题0条，修正后发布0个，1个任务进入修正后失败。这里的0不证明没有错误，也未证明验证角色具有纠错收益。</p>
+<p>这6组累计步骤耗时均值为单Agent59.254秒、双Agent52.140秒，双减单为-7.114秒；平均模型调用增加0.667、工具调用减少0.333。样本少、执行时序及模型随机性不同，不宣传提速或质量提升。全部11组成功配对的墙钟差另列为+116.468秒，可能含重试等待，不作为主要收益比较。该快照不是后续持续验收的最终结果，实时数值以最新评测API与保留的步骤记录为准。</p>
+</section><section class="chapter"><h2 id="handoff-10">镜像安全复核</h2>
 <p>原API镜像扫描的setuptools条目来自系统pip的供应链清单，运行时未安装该库；已移除不需要的系统pip并重新构建，扫描该项消失。剩余Debian Perl告警CVE-2026-148636所涉及CPAN::Meta::YAML模块，在实际最小镜像内导入失败，不将整个Perl源包匹配直接当作可利用模块。</p>
 <p>Web镜像增加apk upgrade后，zlib更新1.4-r0。扫描器仍报告musl/busybox两项，但实装musl 1.2.6-r3、busybox 1.37.0-r32已达到Alpine3.24官方回补修复版本；镜像不含busybox-extras-openrc。保留原始扫描结果和版本证据，不写成扫描0告警，也不全局忽略CVE。官方依据：<a href="https://security.alpinelinux.org/vuln/CVE-2026-107891" rel="noreferrer noopener">musl</a>、<a href="https://security.alpinelinux.org/vuln/CVE-2026-140044" rel="noreferrer noopener">busybox</a>、<a href="https://security-tracker.debian.org/tracker/CVE-2026-148636" rel="noreferrer noopener">Perl</a>。库外SARIF/SBOM在final-acceptance目录，未放入产品资料。</p>
-</section><section class="chapter"><h2 id="handoff-9">数据、恢复与本地发布</h2>
+</section><section class="chapter"><h2 id="handoff-11">数据、恢复与本地发布</h2>
 <p>重写前完整源码备份G:/AIMem-Recovery/20261210-172654-datapilot-rewrite；后续源码与数据库快照位于20261210-195634-project-completion，桌面重构备份20261210-2038-frontend-rewrite。本轮恢复区G:/AIMem-Recovery/20261210-final-acceptance，交接合并前副本handoff-before-consolidation.md、Demo原文件demo-before-secret-removal均在库外。原数据、迁移、Demo、虚拟环境及IDE文件未删除。</p>
 <p>联合快照G:/AIMem-Recovery/20261210-code-completion/joint-snapshot已恢复至独立datapilot_restore_20261210_2148，4用户/8任务/2报告、Alembic f9e50c62d38f；9个应用文件逐文件SHA-256一致。原数据库未覆盖。更早隔离恢复库保留，没有冒称异机加密容灾。</p>
 <p>本地镜像发布/回退使用独立datapilot_release_acceptance_20261210、独立卷与8088，实际调用app.operations.release完成A→B→A，核对镜像摘要、登录和原资料；B仅添加演练版本标签，不冒称跨数据库迁移回退或无停机部署。结果、清单和私有连接配置均保留库外release-drill，不上传。演练服务可停止但不删除数据库/卷。</p>
-<p>开发API8000、Vite5173、执行器8090沿用本地合成资料环境。前端安全依赖同步后本轮自启Vite已重启，PID30096。通用分析worker未启动，原开发库两条待执行任务be6276dc-3207-48db-b984-e0381794314e、950bc37a-b627-4daa-ad38-d86c712dc43c未领取、未清空。</p>
-</section><section class="chapter"><h2 id="handoff-10">仍未完成或未验收</h2>
+<p>开发API8000、Vite5173、执行器8090沿用本地合成资料环境。前端安全依赖同步后本轮自启Vite已重启，PID30096；API加载本轮新版后健康200，服务进程8072、启动器22792。通用分析worker未启动，原开发库两条待执行任务be6276dc-3207-48db-b984-e0381794314e、950bc37a-b627-4daa-ad38-d86c712dc43c未领取、未清空。</p>
+</section><section class="chapter"><h2 id="handoff-12">仍未完成或未验收</h2>
 <ol>
-<li>剩余32个真实对照任务及基础设施失败恢复、冻结版本的完整可比重复实验、多表/RAG冲突与真实连续追问样例、专家语义质量评定。不能以现有离线或受控测试替代。</li>
+<li>剩余22个真实对照任务及基础设施失败恢复、冻结版本的完整可比重复实验、多表/RAG冲突与真实连续追问样例、专家语义质量评定。不能以现有离线或受控测试替代。</li>
 <li>真实供应商账单核销；当前费用为配置价格和返回token核算，未知用量保持未知。</li>
 <li>实际企业容量与外部告警、异机加密备份恢复；已有本机隔离恢复、孤儿回收、强杀恢复和镜像切换实测，不等于这些外部场景完成。</li>
 <li>无服务器，公网域名/TLS和生产上线不在当前交付范围。后续变更需验证最新提交CI，不能宣称整个产品已全部验收完成。</li>
@@ -4781,7 +4967,7 @@ async def upload_version(
 <p>在 POST /api/v1/datasets/{dataset_id}/versions 填入 id 并选择文件，执行两次。Swagger 同源请求带 Origin 时可直接使用；如果写接口报 untrusted_origin，先看 Network 的 Origin，不要删掉来源校验。使用现有前端同源代理调用可保留正常的 Origin。</p>
 <p>预期两次均 201，version_no 分别 1 和 2，status 都为 uploaded，id 不同；storage 中出现两个随机文件名。响应不包含服务器绝对路径。空文件 422，非 csv/xlsx 扩展名 415，超过 10 MiB 的文件 413；这些失败不创建版本。此时尚未解析数字，也没有质量报告或前端上传页面。</p>
 <p>反馈两次成功响应与 alembic check 结果即可；助手随后查看实际保存代码并补测试，验证越权、版本分配和失败回滚。真实并发、请求中断、提交结果不确定和残留清理尚未验收，不要求你现在反复手动造同类案例。</p>
-</section></article><div class="pager"><button id="previous">上一段</button><span id="part-count"></span><button id="next">下一段</button></div><footer>更新：2026-12-10 · Markdown 为维护源 · 内容校验：688c9ae0333be55a<br>实际测试与未验收项见当前进度；模拟模型不代表真实模型质量。</footer></main></div><button id="top" aria-label="返回顶部">回到顶部 ↑</button><script>
+</section></article><div class="pager"><button id="previous">上一段</button><span id="part-count"></span><button id="next">下一段</button></div><footer>更新：2026-12-10 · Markdown 为维护源 · 内容校验：ce1e22550058236f<br>实际测试与未验收项见当前进度；模拟模型不代表真实模型质量。</footer></main></div><button id="top" aria-label="返回顶部">回到顶部 ↑</button><script>
 const search=document.querySelector('#search'),status=document.querySelector('#search-status'),overview=document.querySelector('#project-overview');
 const chapters=[...document.querySelectorAll('.chapter')],articles=[...document.querySelectorAll('article')],links=[...document.querySelectorAll('nav a')];
 const texts=chapters.map(x=>x.textContent.toLowerCase());let current=0;
