@@ -1,6 +1,6 @@
 # DataPilot 运行与开发
 
-2026-12-10 用户授权完整前后端重写、保留数据和技术栈，并允许本轮同步依赖。实际结果与未验收项见 [handoff.md](handoff.md)。产品完整目标仍以 [project-overview.md](project-overview.md) 为准；原编号教程保留作学习参考。
+本文为当前配置、启动、验证和运维入口。实际结果与未验收项见 [handoff.md](handoff.md)，产品范围以 [project-overview.md](project-overview.md) 为准；原编号教程保留作学习参考。
 
 ## 本地启动
 
@@ -37,7 +37,7 @@ npm run dev -- --host 127.0.0.1
 
 ## 分析执行
 
-模型平台沿用已经确定的阿里云百炼，分别配置聊天模型和 embedding。真实模型/索引请求会产生供应商费用；最新累计真实调用36次聊天、7次embedding，当前计数守卫上限38/9；真实规划和已确认计划的报告执行均已取得成功样例，具体任务边界见 handoff。不要启动通用分析 worker 消耗现有队列。
+模型平台使用阿里云百炼，分别配置聊天模型和 embedding。真实模型、索引及问答请求可能产生供应商费用；启动分析 Worker 前先检查目标数据库的待执行队列。真实模型验收的调用授权、结果和当前中断条件只维护在 handoff，不将历史次数作为当前可用额度。
 
 先构建沙箱镜像：
 
@@ -45,7 +45,7 @@ npm run dev -- --host 127.0.0.1
 docker build -f backend/sandbox.Dockerfile -t datapilot-sandbox:local backend
 ```
 
-为后端与执行器配置相同的随机 `EXECUTION_TOKEN`，至少 32 字符。本轮本地已保存到被忽略的 `backend/.env` 和 `backend/.execution-token`，不需要重新生成。执行器只读取服务密钥文件，不读取包含数据库或模型凭据的后端 `.env`。从 backend 目录启动：
+为后端与执行器配置相同的随机 `EXECUTION_TOKEN`，至少 32 字符。后端通过 `backend/.env` 读取；执行器通过自身进程环境变量或被忽略的 `backend/.execution-token` 读取，不读取包含数据库或模型凭据的后端 `.env`。从 backend 目录启动：
 
 ```powershell
 uv run uvicorn executor:app --host 127.0.0.1 --port 8090 --workers 1
@@ -73,7 +73,7 @@ Windows 必须使用这个独立入口：PostgreSQL checkpoint 需要 Selector �
 uv run python -m app.operations status
 ```
 
-输出队列、超时租约、最近失败、解析/索引状态、文件容量及执行器健康。正常退出0，发现告警退出2；可由企业现有定时任务采集 JSON 与退出码接入告警。本地原有两条排队任务会触发 delayed，不能为清除告警而擅自执行付费任务。
+输出队列、超时租约、最近失败、解析/索引状态、文件容量及执行器健康。正常退出0，发现告警退出2；可由企业现有定时任务采集 JSON 与退出码接入告警。已有排队任务可能触发 delayed，不应仅为清除告警而执行未经确认的付费任务。
 
 联合快照必须先停止 API、分析和解析 worker，确认没有资料索引请求，再执行；完成后恢复所需服务：
 
