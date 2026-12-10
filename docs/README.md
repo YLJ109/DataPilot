@@ -98,7 +98,7 @@ uv run python -m app.operations release --manifest G:/Releases/current.json --co
 
 ```powershell
 cd backend
-uv run ruff check app tests migrations executor.py
+uv run ruff check app tests migrations scripts executor.py executor_cleanup.py
 uv run pytest -q
 ```
 
@@ -112,6 +112,12 @@ uv run alembic check
 ```
 
 前端：`npm run test:unit -- --run`、`npm run build`、`npm exec -- eslint .`。框架测试使用可控模型替身，不计入真实模型质量验证。
+
+浏览器回归使用 Playwright 与真实 API，必须先迁移独立验收数据库，将其连接地址设置为 `E2E_DATABASE_URL`，在前端执行 `npx playwright install chromium`、`npm run test:e2e`。测试自行启动8010/5174，不复用开发服务；覆盖登录、资料创建与持久化、桌面对齐、退出和跨账户隔离。不要把开发数据库用于浏览器回归。
+
+显式付费验收入口为后端 `python -m scripts.acceptance --state <库外结果目录> --guard <库外累计授权文件>`，仅接受名称含 acceptance 的独立数据库，按已保存的任务ID恢复，不领取开发队列。默认跳过已结束任务；`--retry-infrastructure` 仅重试连接或服务故障，`--retry-failed` 才重试其他失败。每次供应商发送（包括失败）先记次数，达到累计授权上限停止；计数文件只允许一个验收进程使用。正确拒绝和模型/网络失败分开评分，不更改旧结果来获得通过率。
+
+依赖安全检查：后端 `uv export --locked --no-dev --no-hashes --no-emit-project --output-file <临时文件>` 后执行 `uvx pip-audit==2.10.1 --disable-pip --no-deps -r <临时文件>`；前端 `npm audit --registry=https://registry.npmjs.org`。前端仅对开发工具 js-beautify 的 editorconfig/glob 设置安全版本覆盖，上游更新后再移除，不能使用 `audit fix --force` 盲目改动产品依赖。
 
 ## 容器部署
 

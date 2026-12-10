@@ -1,4 +1,6 @@
 import asyncio
+import logging
+import time
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -37,6 +39,8 @@ from app.modules.validation.checks import (
     independent_check,
     render_claims,
 )
+
+logger = logging.getLogger(__name__)
 
 
 async def execute_pipeline(session_factory, settings, claim, checkpointer):
@@ -88,7 +92,7 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
         if number in done:
             return done[number].output_payload
         async with session_factory() as session:
-            await start_step(
+            attempt_no = await start_step(
                 session,
                 claim.id,
                 claim.fencing_token,
@@ -100,9 +104,14 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
                     "retry_generation": retry_no,
                 },
             )
+        started = time.monotonic()
+        context = "task_id=%s revision=%s step=%s kind=%s attempt=%s fence=%s"
+        values = (claim.id, revision, number, kind, attempt_no, claim.fencing_token)
+        logger.info(context + " status=started", *values)
         try:
             result = await operation()
         except asyncio.CancelledError:
+            logger.info(context + " status=interrupted", *values)
             raise
         except Exception as error:
             code = getattr(error, "code", None) or "step_failed"
@@ -116,6 +125,8 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
                     error_code=code,
                     error_message=message,
                 )
+            logger.warning(context + " status=failed code=%s duration_ms=%.1f", *values, code,
+                           (time.monotonic() - started) * 1000)
             raise
         async with session_factory() as session:
             await finish_step(
@@ -125,6 +136,8 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
                 step_no=number,
                 output_payload=result,
             )
+        logger.info(context + " status=succeeded duration_ms=%.1f", *values,
+                    (time.monotonic() - started) * 1000)
         return result
 
     async def role(name, schema, payload, attempt=1):

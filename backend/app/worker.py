@@ -1,6 +1,7 @@
 """独立 worker 入口：python -m app.worker。"""
 
 import asyncio
+import logging
 import selectors
 import signal
 import sys
@@ -15,6 +16,7 @@ from app.modules.tasks.worker import WorkerLoop
 
 
 async def main():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = Settings()
     engine = create_db_engine(settings.database_url.get_secret_value())
     stopped = asyncio.Event()

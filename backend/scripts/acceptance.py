@@ -221,7 +221,12 @@ async def main(args):
                             if (args.state / "STOP").exists():
                                 return
                             current = await request(client, "GET", "/tasks/" + item["task_id"])
-                            if current["status"] == "failed" and args.retry_failed and current["model_call_count"] < settings.task_max_model_calls:
+                            infrastructure_failure = current["error_code"] in {
+                                None, "task_failed", "execution_lease_failed", "execution_unavailable",
+                                "model_unavailable", "model_rate_limited", "model_provider_error",
+                            }
+                            retry = args.retry_failed or (args.retry_infrastructure and infrastructure_failure)
+                            if current["status"] == "failed" and retry and current["model_call_count"] < settings.task_max_model_calls:
                                 await request(client, "POST", f"/tasks/{item['task_id']}/retry")
                             elif current["status"] not in {"pending", "running"}:
                                 return
@@ -253,6 +258,8 @@ if __name__ == "__main__":
     parser.add_argument("--guard", type=Path, required=True)
     parser.add_argument("--e2e-only", action="store_true")
     parser.add_argument("--retry-failed", action="store_true")
+    parser.add_argument("--retry-infrastructure", action="store_true",
+                        help="仅重试连接/服务故障，不重试数值、结论或正确拒绝结果")
     parser.add_argument("--max-jobs", type=int, default=0)
     args = parser.parse_args()
     if sys.platform == "win32":

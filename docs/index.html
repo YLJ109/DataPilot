@@ -5,7 +5,7 @@ header{height:64px;position:sticky;top:0;z-index:5;background:#ffffffef;border-b
 @media(min-width:1700px){main{max-width:1180px}}@media(max-width:1050px){main{padding:25px}.layout{grid-template-columns:250px minmax(0,1fr)}.brand span{display:none}}
 @media(max-width:760px){header{height:auto;min-height:64px;padding:12px 16px;gap:10px;flex-wrap:wrap}.brand{font-size:17px}.search{order:4;flex-basis:100%;max-width:none}#menu{display:block;margin-left:auto}header>#print{display:none}.layout{display:block}aside{display:none;position:fixed;top:116px;left:0;bottom:0;height:auto;width:85vw;z-index:6;box-shadow:8px 0 24px #20345322}body.menu-open aside{display:block}main{padding:24px 16px 60px}.intro h1{font-size:25px}h2{font-size:21px}button{min-height:40px}#clear{min-height:30px}html{scroll-padding-top:140px}#top{font-size:12px;right:12px;bottom:12px}}
 @media print{header,aside,#search-status,#empty,#top,.copy,.pager{display:none!important}.layout{display:block}main{padding:0;max-width:none}.chapter[hidden],article[hidden]{display:block!important}body{background:white;font-size:11pt}h2,h3{break-after:avoid}pre{white-space:pre-wrap;color:black;background:#f2f2f2;break-inside:avoid}.table-wrap{overflow:visible}table{min-width:0}td,th{padding:6px}a{color:inherit}article{break-before:page}.intro{border:0}}
-</style></head><body><a class="skip" href="#content">跳到正文</a><header><a class="brand" href="#content">DataPilot<span>从零开发</span></a><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" aria-label="搜索已写教程" placeholder="搜索开发教程…  Ctrl K"><button id="clear" aria-label="清空搜索" hidden>×</button></div><button id="menu" aria-controls="toc" aria-expanded="false">目录</button><button id="print">打印 / PDF</button></header><div class="layout"><aside id="toc"><div class="nav-label">运行说明 · 验收 · 学习参考</div><nav aria-label="文档目录"><div class="nav-group"><a class="nav-overview" href="#project-overview">完整项目方案 · 六部分</a></div><div class="nav-group"><a class="nav-h1" href="#README">DataPilot 运行与开发</a><a class="nav-h2" href="#README-2">本地启动</a><a class="nav-h2" href="#README-3">分析执行</a><a class="nav-h2" href="#README-4">费用与运维</a><a class="nav-h2" href="#README-5">测试</a><a class="nav-h2" href="#README-6">容器部署</a><a class="nav-h2" href="#README-7">文档维护</a><a class="nav-h2" href="#README-8">中小企业运行约束</a><a class="nav-h2" href="#README-9">本轮验收与健康检查</a></div><div class="nav-group"><a class="nav-h1" href="#handoff">当前工程与验收状态</a><a class="nav-h2" href="#handoff-2">正在进行的最终验收（2026-12-10）</a><a class="nav-h2" href="#handoff-3">本轮代码补齐与桌面纠错</a><a class="nav-h2" href="#handoff-4">已写入的业务能力</a><a class="nav-h2" href="#handoff-5">本轮修复的关键问题</a><a class="nav-h2" href="#handoff-6">实际验证</a><a class="nav-h2" href="#handoff-7">桌面前端重新整理</a><a class="nav-h2" href="#handoff-8">智能体聊天入口与本轮验证</a><a class="nav-h2" href="#handoff-9">真实百炼结果与调用边界</a><a class="nav-h2" href="#handoff-10">数据、备份与本地服务</a><a class="nav-h2" href="#handoff-11">仍未完成或未验收</a></div><div class="nav-group"><a class="nav-h1" href="#01-setup">第一段：工程与依赖</a><a class="nav-h2" href="#01-setup-2">1.1.1 这一步要学会什么</a><a class="nav-h2" href="#01-setup-3">1.1.2 先确定解释器，不使用预览版</a><a class="nav-h2" href="#01-setup-4">1.1.3 创建最小依赖配置</a><a class="nav-h2" href="#01-setup-5">1.1.4 只安装马上用到的依赖</a><a class="nav-h2" href="#01-setup-6">1.1.5 四个文件的关系必须掌握</a><a class="nav-h2" href="#01-setup-7">1.1.6 合并忽略规则</a><a class="nav-h2" href="#01-setup-8">1.1.7 运行检查，到这里就停</a><a class="nav-h2" href="#01-setup-9">1.2.1 前端初始化：B，可复制</a><a class="nav-h2" href="#01-setup-10">1.2.2 安装依赖并启动：B，可复制</a><a class="nav-h2" href="#01-setup-11">1.2.3 文件与命令：A，掌握关系</a><a class="nav-h2" href="#01-setup-12">1.2.4 构建检查与完成条件：B，可复制</a><a class="nav-h2" href="#01-setup-13">1.3.1 本节目标与文件</a><a class="nav-h2" href="#01-setup-14">1.3.2 配置模板：B，可复制</a><a class="nav-h2" href="#01-setup-15">1.3.3 配置类：A，自己写</a><a class="nav-h2" href="#01-setup-16">1.3.4 应用工厂：A，自己写</a><a class="nav-h2" href="#01-setup-17">1.3.5 启动与配置校验</a><a class="nav-h2" href="#01-setup-18">1.4.1 本节：PostgreSQL 与异步连接</a><a class="nav-h2" href="#01-setup-19">1.4.2 本地数据库：B，可复制</a><a class="nav-h2" href="#01-setup-20">1.4.3 依赖和连接配置</a><a class="nav-h2" href="#01-setup-21">1.4.4 数据库引擎：A，自己写</a><a class="nav-h2" href="#01-setup-22">1.4.5 生命周期：A，自己写</a><a class="nav-h2" href="#01-setup-23">1.4.6 用户运行与验收</a><a class="nav-h2" href="#01-setup-24">1.5.1 Alembic 与第一张用户表</a><a class="nav-h2" href="#01-setup-25">1.5.2 安装与初始化：B</a><a class="nav-h2" href="#01-setup-26">1.5.3 共同模型基类与账户模型：A</a><a class="nav-h2" href="#01-setup-27">1.5.4 接上配置和模型：B，理解后可复制</a><a class="nav-h2" href="#01-setup-28">1.5.5 生成、审查、执行：A</a><a class="nav-h2" href="#01-setup-29">1.6.1 数据库会话与注册接口：当前后端基线</a><a class="nav-h2" href="#01-setup-30">1.6.2 配置、连接和依赖</a><a class="nav-h2" href="#01-setup-31">1.6.3 账户模型与输入输出契约</a><a class="nav-h2" href="#01-setup-32">1.6.4 数据访问与业务事务</a><a class="nav-h2" href="#01-setup-33">1.6.5 安全的公共错误契约与入口</a><a class="nav-h2" href="#01-setup-34">1.6.6 验证与当前边界</a><a class="nav-h2" href="#01-setup-35">1.7.1 前端：Axios 与真实注册页面</a><a class="nav-h2" href="#01-setup-36">1.7.2 依赖与代理：B</a><a class="nav-h2" href="#01-setup-37">1.7.3 Axios 实例与模块 API：A</a><a class="nav-h2" href="#01-setup-38">1.7.4 注册页面与路由：A，样式 B</a><a class="nav-h2" href="#01-setup-39">1.7.5 验证状态与用户操作</a><a class="nav-h2" href="#01-setup-40">1.8.1 基础 CI：自动重复已知检查</a><a class="nav-h2" href="#01-setup-41">1.8.2 创建工作流：B</a><a class="nav-h2" href="#01-setup-42">1.8.3 必须理解的配置：A</a><a class="nav-h2" href="#01-setup-43">1.8.4 提交前与验收</a></div><div class="nav-group"><a class="nav-h1" href="#02-identity-data">第二段：账户、数据与知识</a><a class="nav-h2" href="#02-identity-data-2">2.1 登录会话的数据基础：A，用户手写</a><a class="nav-h2" href="#02-identity-data-5">2.2 登录验证与 Cookie 颁发：A，用户手写</a><a class="nav-h2" href="#02-identity-data-13">2.3 当前用户与退出：A，用户手写</a><a class="nav-h2" href="#02-identity-data-20">2.4 前端登录、恢复与退出：A，用户手写</a><a class="nav-h2" href="#02-identity-data-27">2.5 登录限流：A，用户手写</a><a class="nav-h2" href="#02-identity-data-33">2.6 登录审计：A，用户手写</a><a class="nav-h2" href="#02-identity-data-38">2.7 当前用户依赖：A，用户手写</a><a class="nav-h2" href="#02-identity-data-43">2.8 数据集元数据与归属：A，用户手写</a><a class="nav-h2" href="#02-identity-data-50">2.9.1 上传准备：文件记录与数据集版本（A，用户手写）</a><a class="nav-h2" href="#02-identity-data-54">2.9.2 上传原文件并创建版本</a></div></nav></aside><main id="content"><div class="intro"><h1>DataPilot 完整项目开发</h1><p>本轮已授权完整工程重写与依赖同步。先阅读运行说明和实际验收；原编号教程保留作学习参考，完整产品目标保持不变。</p><p><a href="#project-overview">阅读完整项目方案</a> · <a href="README.md">六段路线与文件导航</a> · <a href="../USERS.md">学习分级</a> · <a href="handoff.md">当前进度</a></p><details id="frontend-design"><summary>前端设计规范：排版、主题、组件、布局与严格验收</summary><h1>DataPilot 前端设计与交互规范</h1>
+</style></head><body><a class="skip" href="#content">跳到正文</a><header><a class="brand" href="#content">DataPilot<span>从零开发</span></a><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" aria-label="搜索已写教程" placeholder="搜索开发教程…  Ctrl K"><button id="clear" aria-label="清空搜索" hidden>×</button></div><button id="menu" aria-controls="toc" aria-expanded="false">目录</button><button id="print">打印 / PDF</button></header><div class="layout"><aside id="toc"><div class="nav-label">运行说明 · 验收 · 学习参考</div><nav aria-label="文档目录"><div class="nav-group"><a class="nav-overview" href="#project-overview">完整项目方案 · 六部分</a></div><div class="nav-group"><a class="nav-h1" href="#README">DataPilot 运行与开发</a><a class="nav-h2" href="#README-2">本地启动</a><a class="nav-h2" href="#README-3">分析执行</a><a class="nav-h2" href="#README-4">费用与运维</a><a class="nav-h2" href="#README-5">测试</a><a class="nav-h2" href="#README-6">容器部署</a><a class="nav-h2" href="#README-7">文档维护</a><a class="nav-h2" href="#README-8">中小企业运行约束</a><a class="nav-h2" href="#README-9">本轮验收与健康检查</a></div><div class="nav-group"><a class="nav-h1" href="#handoff">当前工程与验收状态</a><a class="nav-h2" href="#handoff-2">当前交付范围</a><a class="nav-h2" href="#handoff-3">已写入能力</a><a class="nav-h2" href="#handoff-4">本轮实修</a><a class="nav-h2" href="#handoff-5">桌面界面</a><a class="nav-h2" href="#handoff-6">最新实际检查</a><a class="nav-h2" href="#handoff-7">真实模型证据及当前中断</a><a class="nav-h2" href="#handoff-8">镜像安全复核</a><a class="nav-h2" href="#handoff-9">数据、恢复与本地发布</a><a class="nav-h2" href="#handoff-10">仍未完成或未验收</a></div><div class="nav-group"><a class="nav-h1" href="#01-setup">第一段：工程与依赖</a><a class="nav-h2" href="#01-setup-2">1.1.1 这一步要学会什么</a><a class="nav-h2" href="#01-setup-3">1.1.2 先确定解释器，不使用预览版</a><a class="nav-h2" href="#01-setup-4">1.1.3 创建最小依赖配置</a><a class="nav-h2" href="#01-setup-5">1.1.4 只安装马上用到的依赖</a><a class="nav-h2" href="#01-setup-6">1.1.5 四个文件的关系必须掌握</a><a class="nav-h2" href="#01-setup-7">1.1.6 合并忽略规则</a><a class="nav-h2" href="#01-setup-8">1.1.7 运行检查，到这里就停</a><a class="nav-h2" href="#01-setup-9">1.2.1 前端初始化：B，可复制</a><a class="nav-h2" href="#01-setup-10">1.2.2 安装依赖并启动：B，可复制</a><a class="nav-h2" href="#01-setup-11">1.2.3 文件与命令：A，掌握关系</a><a class="nav-h2" href="#01-setup-12">1.2.4 构建检查与完成条件：B，可复制</a><a class="nav-h2" href="#01-setup-13">1.3.1 本节目标与文件</a><a class="nav-h2" href="#01-setup-14">1.3.2 配置模板：B，可复制</a><a class="nav-h2" href="#01-setup-15">1.3.3 配置类：A，自己写</a><a class="nav-h2" href="#01-setup-16">1.3.4 应用工厂：A，自己写</a><a class="nav-h2" href="#01-setup-17">1.3.5 启动与配置校验</a><a class="nav-h2" href="#01-setup-18">1.4.1 本节：PostgreSQL 与异步连接</a><a class="nav-h2" href="#01-setup-19">1.4.2 本地数据库：B，可复制</a><a class="nav-h2" href="#01-setup-20">1.4.3 依赖和连接配置</a><a class="nav-h2" href="#01-setup-21">1.4.4 数据库引擎：A，自己写</a><a class="nav-h2" href="#01-setup-22">1.4.5 生命周期：A，自己写</a><a class="nav-h2" href="#01-setup-23">1.4.6 用户运行与验收</a><a class="nav-h2" href="#01-setup-24">1.5.1 Alembic 与第一张用户表</a><a class="nav-h2" href="#01-setup-25">1.5.2 安装与初始化：B</a><a class="nav-h2" href="#01-setup-26">1.5.3 共同模型基类与账户模型：A</a><a class="nav-h2" href="#01-setup-27">1.5.4 接上配置和模型：B，理解后可复制</a><a class="nav-h2" href="#01-setup-28">1.5.5 生成、审查、执行：A</a><a class="nav-h2" href="#01-setup-29">1.6.1 数据库会话与注册接口：当前后端基线</a><a class="nav-h2" href="#01-setup-30">1.6.2 配置、连接和依赖</a><a class="nav-h2" href="#01-setup-31">1.6.3 账户模型与输入输出契约</a><a class="nav-h2" href="#01-setup-32">1.6.4 数据访问与业务事务</a><a class="nav-h2" href="#01-setup-33">1.6.5 安全的公共错误契约与入口</a><a class="nav-h2" href="#01-setup-34">1.6.6 验证与当前边界</a><a class="nav-h2" href="#01-setup-35">1.7.1 前端：Axios 与真实注册页面</a><a class="nav-h2" href="#01-setup-36">1.7.2 依赖与代理：B</a><a class="nav-h2" href="#01-setup-37">1.7.3 Axios 实例与模块 API：A</a><a class="nav-h2" href="#01-setup-38">1.7.4 注册页面与路由：A，样式 B</a><a class="nav-h2" href="#01-setup-39">1.7.5 验证状态与用户操作</a><a class="nav-h2" href="#01-setup-40">1.8.1 基础 CI：自动重复已知检查</a><a class="nav-h2" href="#01-setup-41">1.8.2 创建工作流：B</a><a class="nav-h2" href="#01-setup-42">1.8.3 必须理解的配置：A</a><a class="nav-h2" href="#01-setup-43">1.8.4 提交前与验收</a></div><div class="nav-group"><a class="nav-h1" href="#02-identity-data">第二段：账户、数据与知识</a><a class="nav-h2" href="#02-identity-data-2">2.1 登录会话的数据基础：A，用户手写</a><a class="nav-h2" href="#02-identity-data-5">2.2 登录验证与 Cookie 颁发：A，用户手写</a><a class="nav-h2" href="#02-identity-data-13">2.3 当前用户与退出：A，用户手写</a><a class="nav-h2" href="#02-identity-data-20">2.4 前端登录、恢复与退出：A，用户手写</a><a class="nav-h2" href="#02-identity-data-27">2.5 登录限流：A，用户手写</a><a class="nav-h2" href="#02-identity-data-33">2.6 登录审计：A，用户手写</a><a class="nav-h2" href="#02-identity-data-38">2.7 当前用户依赖：A，用户手写</a><a class="nav-h2" href="#02-identity-data-43">2.8 数据集元数据与归属：A，用户手写</a><a class="nav-h2" href="#02-identity-data-50">2.9.1 上传准备：文件记录与数据集版本（A，用户手写）</a><a class="nav-h2" href="#02-identity-data-54">2.9.2 上传原文件并创建版本</a></div></nav></aside><main id="content"><div class="intro"><h1>DataPilot 完整项目开发</h1><p>本轮已授权完整工程重写与依赖同步。先阅读运行说明和实际验收；原编号教程保留作学习参考，完整产品目标保持不变。</p><p><a href="#project-overview">阅读完整项目方案</a> · <a href="README.md">六段路线与文件导航</a> · <a href="../USERS.md">学习分级</a> · <a href="handoff.md">当前进度</a></p><details id="frontend-design"><summary>前端设计规范：排版、主题、组件、布局与严格验收</summary><h1>DataPilot 前端设计与交互规范</h1>
 <h2>2026-12-10 全面整理（当前优先）</h2>
 <p>用户要求全面重写已实现的前端，保留功能，按操作频率逐步展示；本轮由助手直接实现。复用 Vue、Naive UI、现有品牌和浅色设计变量，不引入第二套组件库。以下规则优先于旧阶段记录。</p>
 <p>用户随后明确“移动端别管了，继续”：本轮收尾只验收桌面，不继续移动适配。已有响应式代码保留；下列手机规则作为既有实现/后续参考，不是本轮交付承诺。</p>
@@ -1632,7 +1632,7 @@ uv run python -m app.operations restore --container datapilot-dev-postgres-1 --s
 </section><section class="chapter"><h2 id="README-5">测试</h2>
 <p>默认测试不连接真实数据库或 Docker：</p>
 <pre><code class="language-powershell">cd backend
-uv run ruff check app tests migrations executor.py
+uv run ruff check app tests migrations scripts executor.py executor_cleanup.py
 uv run pytest -q
 </code></pre>
 <p>本地集成测试使用事务回滚和临时目录；显式启用数据库与实际 Docker：</p>
@@ -1642,6 +1642,9 @@ uv run pytest -q
 uv run alembic check
 </code></pre>
 <p>前端：<code>npm run test:unit -- --run</code>、<code>npm run build</code>、<code>npm exec -- eslint .</code>。框架测试使用可控模型替身，不计入真实模型质量验证。</p>
+<p>浏览器回归使用 Playwright 与真实 API，必须先迁移独立验收数据库，将其连接地址设置为 <code>E2E_DATABASE_URL</code>，在前端执行 <code>npx playwright install chromium</code>、<code>npm run test:e2e</code>。测试自行启动8010/5174，不复用开发服务；覆盖登录、资料创建与持久化、桌面对齐、退出和跨账户隔离。不要把开发数据库用于浏览器回归。</p>
+<p>显式付费验收入口为后端 <code>python -m scripts.acceptance --state &lt;库外结果目录&gt; --guard &lt;库外累计授权文件&gt;</code>，仅接受名称含 acceptance 的独立数据库，按已保存的任务ID恢复，不领取开发队列。默认跳过已结束任务；<code>--retry-infrastructure</code> 仅重试连接或服务故障，<code>--retry-failed</code> 才重试其他失败。每次供应商发送（包括失败）先记次数，达到累计授权上限停止；计数文件只允许一个验收进程使用。正确拒绝和模型/网络失败分开评分，不更改旧结果来获得通过率。</p>
+<p>依赖安全检查：后端 <code>uv export --locked --no-dev --no-hashes --no-emit-project --output-file &lt;临时文件&gt;</code> 后执行 <code>uvx pip-audit==2.10.1 --disable-pip --no-deps -r &lt;临时文件&gt;</code>；前端 <code>npm audit --registry=https://registry.npmjs.org</code>。前端仅对开发工具 js-beautify 的 editorconfig/glob 设置安全版本覆盖，上游更新后再移除，不能使用 <code>audit fix --force</code> 盲目改动产品依赖。</p>
 </section><section class="chapter"><h2 id="README-6">容器部署</h2>
 <p><code>compose.app.yaml</code> 与原 <code>compose.yaml</code> 叠加，包含 API、分析 worker、文件解析 worker、独立执行器与 Web。先设置 <code>DEPLOY_DATABASE_URL</code>（主机名 postgres、端口 5432）、<code>EXECUTION_TOKEN</code>，并核对 <code>backend/.env</code> 中生产环境和可信域名。TLS 在外部代理终止；生产 Cookie 仅通过 HTTPS 使用。只有 executor 挂载 Docker socket，其主机权限很高，必须部署在专用受控环境。</p>
 <p><strong>已有本地上传文件不会自动进入新的 application_storage 卷。</strong> 使用现有项目数据时，先备份数据库和完整 backend/storage，再将 API、两个 worker 的存储卷统一改为 <code>./backend/storage:/app/storage</code>，设置 <code>STORAGE_DIR=/app/storage</code>，验证文件归属、数量及哈希；不能只迁数据库。不要执行 <code>docker compose down -v</code>。</p>
@@ -1671,26 +1674,11 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 <p>真实成功报告在测试账户中，报告ID与授权调用记录见handoff。任务worker会处理所有可领取任务并可能产生模型费用；本轮未替用户启动通用分析worker。已有排队任务保留，不能为通过测试清空队列。</p>
 <p>本轮数据库快照已经恢复到独立本地恢复库，但上传文件未做异机恢复；生产迁移/回退仍须在目标环境单独验证。当前状态不等于已经上线。</p>
 </section></article><article data-document="handoff"><section class="chapter"><h1 id="handoff">当前工程与验收状态</h1>
-</section><section class="chapter"><h2 id="handoff-2">正在进行的最终验收（2026-12-10）</h2>
-<p>用户最新追加800次聊天/200次embedding，累计调用守卫上限838/209，记录仍为 G:/AIMem-Recovery/20261210-195634-project-completion/real_acceptance.json。验收使用独立 datapilot_acceptance_20261210，文件/结果在 G:/AIMem-Recovery/20261210-final-acceptance/real，未领取原开发队列。用户无服务器，当前交付不包括公网生产部署；用户随后授权创建并提交云端GitHub，已创建私有仓库 https://github.com/YLJ109/DataPilot，本地已初始化main；正在准备首个安全提交。</p>
-<p>新任务 f7106c71-b7f2-4687-8018-c01de17e0df3 已连续通过真实规划→确认→RAG→模型代码/Docker→独立核算→复核→报告，300→200核对通过。此链路新增6聊天/2embedding；后续40题×单/双×RAG开关的160任务真实对照未完成。累计154聊天/51embedding时因供应商连接故障熔断，当前恢复未执行任务；旧失败不删除，不提前宣称通过。运行中发现模型会跳过执行工具，已用框架回归定位ToolStrategy会覆盖tool_choice；执行记录未通过前临时关闭结构化出口并强制执行工具。补充完整统计契约与独立统计反馈，不放宽数值规则或递归时限。旧失败记录保留。</p>
-<p>评测增加 expected_error_code/expected_error_message，正确拒绝、其他错误和错误发布分开评分，私有拒绝标准仍不传给模型。真实进程强杀恢复测试通过：独立测试schema、真实数据库和Docker、受控角色；强杀发生在已完成计算之后，显式推进租约过期条件，恢复复用计算步骤，旧分析尝试标记中断，新尝试发布且只有一份报告。这不是强杀真实供应商请求的费用对账证明。</p>
-<p>新增Playwright真实API浏览器回归2项通过：注册登录、数据集创建持久化、桌面对齐与退出、另一账户越权404。使用独立 datapilot_browser_20261210 和8010/5174，未替换原本地服务。npm生产依赖审计0已知漏洞；pip-audit对78个锁定运行依赖扫描0已知漏洞、无跳过。CI Action固定经GitHub核对的完整SHA，补浏览器、依赖审计和真实进程恢复检查；远端CI未运行。</p>
-<p>更新：2026-12-10。当前由助手直接实现完整前后端，停止手写教学；保留数据、迁移、技术栈和六模块目标。采用模块化单体与必要后台进程，公共设施后端 app/core、前端 src/shared，不增加平行 common、通用 CRUD 基类或兼容壳。Git、远端发布和生产部署未操作。</p>
-<p>本节为最新状态，下方早期阶段的调用额度、进程号和未完成项只作历史证据，冲突时以本节及实际计数文件为准。最新完整后端193项通过（真实PostgreSQL和Docker均启用），前端38项、类型检查、ESLint和构建通过。真实API浏览器2项通过。Ruff通过。运行镜像移除不需要的系统pip后重新构建，镜像扫描正在复验。</p>
-<p>Git提交准备扫描发现8个旧Demo硬编码供应商密钥，源码已改为读取DASHSCOPE_API_KEY；原文件备份在库外恢复区，未调用Demo模型。IDE、协作私有记忆、SQLite和日志加入忽略，原文件留在本地。Git全局代理指向失效的本地端口，本轮仅以单次命令清空代理连接GitHub，不改用户全局配置。</p>
-</section><section class="chapter"><h2 id="handoff-3">本轮代码补齐与桌面纠错</h2>
-<ul>
-<li>费用实现位于 tasks/billing.py，复用 TaskEvent 记录预留和结算，不新增表或平行公共层。价格可配置，预留按任务锁串行，跨追问/修正/人工重试累计；账目使用整数百万分之一分，合计后取整。Agent 与分析 RAG embedding 调用前预留、按供应商 token 用量幂等结算；租约失效仍可对已发请求记账，但业务发布继续受 fencing 保护。超预算停止调用/发布，未知用量不清零；输出长度和上下文大小受控，embedding SDK 自动重试关闭。独立知识问答/索引不计入某个分析任务金额预算。真实价格未填写，不冒称完成供应商账单核销。</li>
-<li>对话资料弹窗增加可选费用上限，运行详情显示核算费用或未知，以及含预留金额；旧报告保持原始费用未知，不追填猜测价格。</li>
-<li>executor_cleanup.py 定期检查自有/可识别旧容器并按不可复用容器ID回收超过180秒的孤儿；30秒一轮。鉴权 health 检查 Docker 和清理状态，Compose 增加对应健康检查。真实 Docker 专项创建遗留容器后回收成功，不触碰其他容器。</li>
-<li>app/operations.py 提供只读状态/退出码告警、停写联合快照、清单校验隔离恢复，以及仅接受不可变镜像和兼容数据库版本的发布/回退命令。请求日志新增关联号，不记录请求体或查询参数。未连接实际企业告警渠道，未执行生产发布或回退。</li>
-<li>用户截图的运行页两行工具栏已实际复现：嵌套 flex 表单与 Naive 全宽输入共同挤掉筛选。SearchField 自持宽度，筛选表单统一 toolbar-filters；导航六模块改用不同业务图标。统一外沿24px、分区16px、常规面板20px、列表工具栏36px，取消宽屏内容额外居中导致的顶栏错位。空列表、加载失败、未产出结果、未执行评测分开显示，不用假数据填空。</li>
-<li>真实桌面检查1280/1440/1904：数据集、知识、报告、运行、评测、设置外沿均左侧栏后24px、右24px、顶栏后24px，五个列表工具栏均36px，无横向溢出；运行搜索无结果及清空恢复正常。1280与1904截图已查看；未继续移动端。</li>
-<li>最新前端38项回归、类型、构建及ESLint通过。后端完整190项通过（真实PG与Docker均启用）；随后评测费用展示接通同一任务账本，定向2项数据库回归通过。Ruff与Alembic无差异通过。没有新增付费模型请求，累计仍36/7，上限38/9。</li>
-<li>新联合快照 G:/AIMem-Recovery/20261210-code-completion/joint-snapshot 已实恢复至 datapilot_restore_20261210_2148，4用户/8任务/2报告，迁移f9e50c62d38f；9个应用文件的逐文件SHA-256完全相同。原数据库未覆盖。API恢复父进程6252、/ready成功；执行器父3668、health ready、无活跃容器。通用分析worker未启动，原两条待执行任务保留。</li>
-</ul>
-</section><section class="chapter"><h2 id="handoff-4">已写入的业务能力</h2>
+<p>更新：2026-12-10。本文为当前唯一交接状态；旧阶段记录已合并，完整目标见 <a href="project-overview.md">project-overview.md</a>，桌面规范见 <a href="frontend-design.md">frontend-design.md</a>，运行入口见 <a href="#README">README.md</a>。不以文件数或百分比声称完成，不把受控模型测试称为真实模型验收。</p>
+</section><section class="chapter"><h2 id="handoff-2">当前交付范围</h2>
+<p>用户授权助手完整实现前后端、保留数据与已定技术栈，按中小企业采用简单模块化单体和必要后台进程。停止本轮手写教学；保留六业务模块，不增加平行公共层。用户明确停止移动端工作，当前仅验收桌面。没有服务器，交付项目与本地部署/回退演练，不包含公网生产上线。</p>
+<p>用户进一步授权创建并提交GitHub。私有仓库为 https://github.com/YLJ109/DataPilot，默认分支main，首个提交5d77051；恢复测试独立执行器修复提交5e5220a，GitHub CI第二轮全部通过，地址 https://github.com/YLJ109/DataPilot/actions/runs/48575302471 。后续修复仍需按实际新提交检查CI，不把旧绿灯套用新版本。Git全局代理指向失效本地端口，本轮仅在单次Git命令中清空代理并使用HTTP/1.1，没有修改用户全局设置。</p>
+</section><section class="chapter"><h2 id="handoff-3">已写入能力</h2>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
@@ -1705,85 +1693,79 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 </tr>
 <tr>
 <td>数据集</td>
-<td>归属、列表搜索/分页、版本上传、隔离解析、重试、下载、引用保护及存储配额；画像与分析共用 CSV/XLSX 读取</td>
+<td>归属隔离、搜索/分页、版本上传、隔离解析、重试、下载、引用保护、存储配额、CSV/XLSX画像</td>
 </tr>
 <tr>
 <td>知识库</td>
-<td>版本、审核、有效期、范围过滤、切分、百炼 embedding、pgvector 检索、索引代次切换、搜索、改名、归档/恢复和新版本上传</td>
+<td>版本、审核、有效期、范围、切分、百炼embedding、pgvector检索、索引代次切换、问答、改名、归档/恢复、新版本上传</td>
 </tr>
 <tr>
-<td>分析工作台（智能体对话）</td>
-<td>明确聊天入口、持久消息、多轮澄清/追问；绑定数据/关联表/知识版本、编辑与确认计划；销售额、净额、订单数、客单价、退款额/率，三维分组及日/周/月趋势</td>
+<td>智能体对话</td>
+<td>持久聊天、多轮澄清/追问、绑定数据/关联表/知识版本、计划编辑与确认、历史任务和报告</td>
 </tr>
 <tr>
 <td>运行记录</td>
-<td>数据库任务队列、步骤尝试、事件/SSE、取消、租约接管、失败重试、调用预算、并发配额、阶段时限和 token 用量</td>
+<td>数据库队列、步骤尝试、SSE/事件分页、取消、租约与fencing、重试、并发与调用预算、阶段时限、token与费用</td>
 </tr>
 <tr>
 <td>报告</td>
-<td>程序计算、独立整数分核算、分析/验证 create_agent、定向修正、事务发布、列表/详情和 HTML/CSV/JSON 导出；知识失效状态一致检查</td>
+<td>程序计算、独立整数分核算、分析/验证create_agent、定向修正、事务发布、证据和HTML/CSV/JSON导出</td>
 </tr>
 <tr>
 <td>评测中心</td>
-<td>冻结计划/版本与私有标准，多题累计、JSON 导入导出、单/双 Agent 及可选 RAG 开关对照，数值/引用/禁止结论规则评分</td>
+<td>冻结版本与私有标准、多题JSON导入导出、单/双Agent及RAG开关对照、数值/引用/禁止结论/正确拒绝评分</td>
 </tr>
 </tbody>
 </table></div>
-<p>rag/vector_store.py 仅保留向量写入和相似度查询；片段和索引记录的数据访问在 knowledge/repository.py，索引流程在 services/indexing.py。前端请求处理、分页类型、浏览器下载已经去重。未接入路由的旧 Overview 页面及其3个测试已核实引用并备份后移除，六业务模块保留。</p>
-</section><section class="chapter"><h2 id="handoff-5">本轮修复的关键问题</h2>
+<p>销售支持销售额、净额、订单数、客单价、退款额/率，三维分组和日/周/月趋势。订单跨日期/分组的含糊去重口径会拒绝；退款仍按订单日期归属，不冒充退款发生期分析。</p>
+<p>后端公共设施统一app/core、业务app/modules，前端共用src/shared。knowledge拥有HTTP/权限/版本/业务事务；rag仅管loader/chunker/embeddings/vector_store/chat/errors。vector_store只保留写入和相似度查询，索引业务和片段访问归knowledge。画像与计算共用表格读取；没有新增common或BaseRepository兼容层。</p>
+</section><section class="chapter"><h2 id="handoff-4">本轮实修</h2>
 <ul>
-<li>非法工具 JSON 只纠正一次：同一个 create_agent 临时关闭工具，使用供应商 JSON 对象模式，并继续本地契约验证；不自动补括号或执行损坏参数。该分支与 checkpoint 复用有框架回归，真实规划已成功。</li>
-<li>生成代码的比例保留 Decimal 字符串，增长率分母为基期，分组贡献分母为总变化；不提高数值容差来掩盖计算错误。</li>
-<li>独立核算公开重算的合计、分组、行数与贡献，供验证角色审查，避免只有 passed 布尔值却缺少核算依据。</li>
-<li>修正结果必须再次具有经过核算的执行记录。人工重试只重跑相应代次的角色步骤，不复用旧的拒绝结果；租约恢复继续复用同代 checkpoint。总模型/工具计数不重置。</li>
-<li>PostgreSQL checkpoint 明确允许本项目的结构化结果类型，不开启任意 pickle 反序列化。</li>
-<li>领取任务的测试改为事务内临时 schema，避免接触开发库中的已有待执行任务；事务回滚连同 schema 一起撤销。</li>
-<li>报告列表、详情和导出共用来源有效性规则；资料失效时不会列表仍显示有效、详情却不可导出。</li>
-<li>分析页知识与关联数据选择支持服务端搜索，并保留已选值；手机分析/表单/报告布局可重排，表格在自身区域滚动。</li>
+<li>分析角色未有通过核算的execute_analysis记录时，临时关闭结构化出口并强制执行工具；成功后只允许结构化结论。用实际create_agent框架回归定位并修复ToolStrategy覆盖tool_choice的问题。</li>
+<li>删除重复模型/工具限制中间件，在已有包装器中根据checkpoint消息恢复角色计数；保留总调用预算、工具预算、递归上限和阶段时限，不靠增加轮数掩盖失败。</li>
+<li>完整统计契约与独立重算反馈包括退款、优惠、去重订单、行数、币种和单位。比例保持Decimal字符串，增长率和贡献分母固定；不放宽数值容差。</li>
+<li>SDK异常code为空时补稳定业务错误码，连接故障与限流分开显示。执行器租约预检移到RAG/付费分析之前，避免服务不可用时先消耗模型额度。</li>
+<li>步骤日志关联task_id/revision/step/kind/attempt/fence、状态和耗时，不写原始数据、提示词或密钥；独立worker开启INFO日志。</li>
+<li>任务费用复用TaskEvent预留与结算，整数百万分之一分累计后取整，跨修正/追问/重试保留预算，未知用量保留预留而非记零。原历史报告不补猜测价格。</li>
+<li>执行器定期回收自有超时容器，按不可复用容器ID检查删除；鉴权health校验Docker与清理健康。只执行明确租约内的任务。</li>
+<li>运维入口支持只读状态/退出码、停写联合快照、清单校验隔离恢复，以及校验数据库兼容版本的不可变镜像发布/回退。</li>
+<li>实际发布演练发现Nginx缓存旧API容器地址导致502，已改用Docker DNS动态解析，A→B→A再次核对登录和资料均通过。</li>
+<li>旧Demo的8处硬编码供应商密钥已改读DASHSCOPE_API_KEY，原文件库外备份；没有把密钥提交进任何Git提交。IDE、协作私有记忆、SQLite、环境文件、上传资料、日志及运行产物均不入库。</li>
 </ul>
-</section><section class="chapter"><h2 id="handoff-6">实际验证</h2>
+</section><section class="chapter"><h2 id="handoff-5">桌面界面</h2>
+<p>智能体聊天入口为/analysis，/chat为同一页面别名。对话主区保留聊天和输入，资料选择、可编辑计划和运行详情按需进入弹窗/抽屉；已完成计划用业务摘要，保留旧报告与追问。知识低频操作收进菜单，报告导出合并格式菜单、口径/证据/校验进入抽屉，评测创建/启动/历史/评分详情分开。</p>
+<p>SearchField自持宽度、筛选表单统一toolbar-filters，解决搜索和状态被挤成两行；六模块采用不同图标。统一外沿24px、分区16px、面板20px、列表工具栏36px，取消内容额外居中。加载失败、空列表、搜索无结果、未产出结果分别展示，不填假数据。AppModal统一限高、正文滚动、固定操作区和焦点恢复。</p>
+<p>真实浏览器已检查1280/1440/1904桌面，六页面外沿一致、所查页面无横向溢出；操作过聊天资料、计划、运行事件、报告证据、知识菜单、评测弹窗、搜索清空和设置恢复。原生200%缩放、所有异常组合和普通动画并未穷尽，不冒称用户视觉认可；不继续移动端工作。</p>
+</section><section class="chapter"><h2 id="handoff-6">最新实际检查</h2>
 <ul>
-<li>最新后端：190 passed，真实 PostgreSQL 与真实 Docker 专项均启用；Ruff 通过，聊天和费用账本复用事件表，无新迁移。17条 LangSmith/Python 第三方弃用警告仍在。</li>
-<li>最新前端：38 passed，构建、类型检查、ESLint 通过。包含资料远程搜索、聊天发送/失败重发、运行中禁发、输入标签、计划按需打开/未保存不能执行/已完成计划摘要、知识资料信息弹窗/后端分页/归档恢复位置，以及空数据与加载失败区分回归。</li>
-<li>40个固定合成销售计算验收场景通过：31个成功场景、9个无有效记录应拒绝场景。资产位于 backend/tests/fixtures/evaluations；这是离线程序验收，不是40题真实模型实验或专家语义评分。</li>
-<li>最新 API、Web、executor 镜像已构建；沙箱镜像已构建并用于真实执行。API /ready 实测 ready，Compose Web 等待 API 健康后启动。远端 CI 没有执行。</li>
-<li>浏览器使用独立合成测试账户，已读取真实报告及核对金额、区域变化、结论、证据和导出入口；报告390宽度截图已检查，桌面主流程先前亦已操作。未穷尽所有页面尺寸、键盘和故障组合。</li>
+<li>后端完整193 passed，真实PostgreSQL与Docker均显式启用，Ruff通过；17条LangSmith/Python第三方弃用警告仍在。</li>
+<li>进程强杀恢复：独立临时schema和自启动执行器，真实子进程kill后租约接管，复用计算步骤、分析新尝试、报告只发布一次。角色是受控替身，不是供应商请求强杀后的费用对账证明。云端首轮暴露借用开发执行器的问题，已修复且第二轮CI通过。</li>
+<li>前端38 passed、类型检查、构建、ESLint通过。开发工具安全版本覆盖同步后再次38 passed与构建通过，完整npm audit（含开发依赖）0已知漏洞。pip-audit扫描78个锁定运行依赖0已知漏洞、无跳过。</li>
+<li>Playwright真实API浏览器2项通过：注册登录、数据集创建/刷新持久化、1440/1280桌面对齐、退出与另一账户越权404。使用独立datapilot_browser_20261210与8010/5174，不复用原开发队列。</li>
+<li>40个固定合成程序场景：31成功、9无有效记录应拒绝；这是离线计算验证，不能替代真实模型对照实验或专家语义评价。</li>
+<li>API/执行器/Web/沙箱镜像均已构建；Nginx配置检查通过。镜像与安全版本的最终状态见下面说明，不把镜像构建等同整条业务验收。</li>
 </ul>
-</section><section class="chapter"><h2 id="handoff-7">桌面前端重新整理</h2>
-<p>用户明确要求使用前端技能全面整理，不减功能；随后要求停止移动端工作。本轮最终以桌面为验收对象，不继续移动适配。修改前完整src备份：G:/AIMem-Recovery/20261210-2038-frontend-rewrite。</p>
-<ul>
-<li>对话主区保留聊天和输入，历史可服务端搜索；数据/知识/关联表选择进入 AnalysisContextDialog，需要修改时计划进入可编辑弹窗，已完成计划使用 PlanSummary 业务摘要和可展开规则；运行详情进入抽屉。追问与旧报告功能保留。</li>
-<li>公共 AppModal 统一限宽限高、正文滚动及固定底部操作；修正实际Naive UI内容区类名，解决长计划把底部按钮挤出视口。SearchField 统一内嵌搜索操作；公共工具栏/表格/表单/指标摘要移至 shared/workspace.css，报告专属样式留在报告模块。</li>
-<li>知识库详情条只保留常用操作，改名/归档/重建/撤回收进菜单；资料来源/范围/有效期使用弹窗，撤回需确认；补齐原先没有页面入口的资料分页。原有片段、检索问答、上传和审核均保留。</li>
-<li>报告导出合并为格式菜单，图表与明细使用标签切换，完整口径/证据/校验使用抽屉。运行步骤与事件由 TaskRunDetails 统一展示，原始结果按需弹窗，不再铺满JSON；事件支持继续加载。</li>
-<li>评测创建/导入、启动确认、历史与评分详情分开使用弹窗/抽屉；模型费用确认保留，增加提交中防重入。数据集沿用已完成的列表/预览/上传弹窗，统一共享样式；登录注册功能保留。设置复用统一侧栏偏好，立即生效。</li>
-</ul>
-<p>真实浏览器已操作桌面：数据绑定键盘选择后启用发送、计划与运行抽屉、任务事件加载、报告证据切换、知识菜单/资料信息、评测新建/启动确认/空历史、运行列表真实搜索和清空、1280数据预览、侧栏设置变更及恢复。新建评测Esc关闭后焦点返回“新建题集”。1440聊天与评测弹窗截图已查看，1280/1440所检查页面无横向溢出。未点击付费评测确认、索引重建或新聊天发送，未变更业务数据；本轮没有新增模型请求。完整原生200%缩放、所有弹窗异常状态及每种导出格式未重复全量验收，不冒称用户视觉认可。开启减少动态效果后完成弹窗截图；普通动画模式的自动截图有超时，不能算完整动效验收。</p>
-</section><section class="chapter"><h2 id="handoff-8">智能体聊天入口与本轮验证</h2>
-<p>侧栏“智能体对话”进入 <code>/analysis</code>，<code>/chat</code> 是同一页面的路由别名，不创建第二套 Agent 或任务后端。绑定冻结的数据/知识版本后发起分析；消息包括公开澄清、计划就绪提示和已验证报告结论，不展示内部推理。消息复用 TaskEvent 的 <code>chat_message</code>；历史任务由原问题、澄清和报告补齐公开历史，追问时将历史落盘并传给规划角色。</p>
-<p><code>POST /tasks/{id}/messages</code> 在任务锁内检查归属、revision、消息幂等、运行状态、调用预算和重开对话的队列配额。新一轮清除旧计划授权并重新规划，旧报告保留，总调用计数不重置。取消后须新建对话，累计用户内容限8000字；不会隐式切换绑定的数据版本。</p>
-<p>真实数据库回归覆盖越权、消息重发、过期revision和预算；受控模型两轮回归验证规划读到上轮报告，确认后发布第二份报告，旧报告内容不变。浏览器实际新建、补充发送、刷新恢复、排队禁发及取消均通过，390/1440截图已查看，无页面横向溢出。浏览器测试任务 <code>54734104-4aee-40ab-90a7-70465a75e518</code> 明确标记受控回复、未调用模型，验收后已取消；未改动原待执行任务。旧真实报告能在聊天中显示原结论及链接。</p>
-<p>本轮没有新增付费请求，累计仍36/7、守卫上限38/9。聊天多轮真实模型连续验收尚未进行；通用后台分析worker仍未启动，避免消耗原待处理队列。API已重启加载聊天代码，当前启动父进程6012；前端由原Vite服务热更新。聊天修改前备份位于当前恢复目录的 before-agent-chat。</p>
-</section><section class="chapter"><h2 id="handoff-9">真实百炼结果与调用边界</h2>
-<p>累计实际36次聊天、7次 embedding；最新追加额度实际用了18次聊天、2次 embedding。当前计数守卫上限38/9，尚余2/2，未继续消耗。供应商用量缺失明确标记不完整，价格未配置，费用未知，不记零。</p>
-<ul>
-<li>规划任务：459d35a3-ab9b-4c62-aea6-475790d916c7。真实 RAG 与规划成功并经程序核对、确认；旧版本分析/修正的失败记录保留，不能算单任务整链路成功。</li>
-<li>报告任务：cdc6eeb0-a773-4470-b670-9a5f566dccf3。复用上述已经核对的冻结计划，经确认、真实 RAG、模型生成代码、真实 Docker、独立核算及真实验证角色通过后发布。</li>
-<li>报告：94ac2322-83e4-4713-a0af-cdbec6749e10。基期300.00、对比期200.00、变化-100.00，华东/华西变化-20.00/-80.00；引用证据1条，程序核算和模型复核均通过。HTML/CSV/JSON导出全部200。</li>
-</ul>
-<p>这证明规划和已确认计划的真实报告执行均有成功证据；尚不能宣称“全新问题在同一个任务内从规划到发布一次成功”，也不能据单一样例证明模型总体准确率。此前明确标记模拟模型的报告仍保留，不混入真实结果。</p>
-</section><section class="chapter"><h2 id="handoff-10">数据、备份与本地服务</h2>
-<p>本轮修改前源码和真实数据库快照：G:/AIMem-Recovery/20261210-195634-project-completion。此前重写/SME/去重备份继续保留在 G:/AIMem-Recovery，对应日期见目录名。没有重置工作区或移动原始上传文件。</p>
-<p>当前快照已恢复至同一 PostgreSQL 容器内独立数据库 datapilot_restore_20261210_2004；检查迁移 f9e50c62d38f，以及快照时4个用户、6个任务、1份报告成功。原数据库未被覆盖；这不是异机恢复或数据库与上传文件联合恢复验收。隔离恢复库暂保留用于检查。</p>
-<p>API在8000、Vite在5173、执行器在8090。API已在此前明确授权内重启，/ready成功。未启动通用分析 worker，避免消耗开发库已有待执行任务的模型额度；持续解析和分析启动见 README。浏览器验收仅操作 rewrite-browser-1796896450146@example.com 的合成资料。</p>
-</section><section class="chapter"><h2 id="handoff-11">仍未完成或未验收</h2>
+</section><section class="chapter"><h2 id="handoff-7">真实模型证据及当前中断</h2>
+<p>新任务f7106c71-b7f2-4687-8018-c01de17e0df3连续通过真实规划→确认→RAG→模型生成代码/Docker→独立核算→真实验证角色→报告，基期300.00、对比期200.00核对通过；这条链路新增6聊天/2embedding。</p>
+<p>40题×单/双Agent×RAG开关共160任务，当前128已结束、32未执行。原始规则计数：single:rag 12/32、dual:rag 14/32、single:no-rag 14/32、dual:no-rag 13/32。分母只表示已结束任务，其中包含旧版本故障、执行服务中断、供应商连接失败和应拒绝题；不是模型准确率，也不是完整可比实验。保留全部原始失败与步骤记录，不重置预算或改评分来获得通过。</p>
+<p>供应商连接多次失败，累计221次聊天、73次embedding后熔断停止。守卫上限838/209，真实计数唯一源为G:/AIMem-Recovery/20261210-195634-project-completion/real_acceptance.json，包含失败发送；余量以该文件为准，不自动无限重试。</p>
+<p>使用独立datapilot_acceptance_20261210，结果位于G:/AIMem-Recovery/20261210-final-acceptance/real/results.json；run_id=86dcdf3d-0e3f-454c-badb-6dc2316b7c44，suite_id=52715212-77a8-4e4a-9963-5fa43764030b。STOP保存最新熔断原因；恢复前确认无其他验收进程、服务和供应商连接正常，再显式移走STOP。默认只执行未完成任务，--retry-infrastructure仅重试服务/连接失败；旧数值与结论失败不混作基础设施重试。</p>
+<p>验收进程临时配置公开非思考价：qwen-plus输入0.8/输出2元每百万token，embedding-v4 0.5元每百万token。只作为配置价核算，不代表账户优惠、缓存或真实供应商账单已核销；未修改开发.env价格。</p>
+</section><section class="chapter"><h2 id="handoff-8">镜像安全复核</h2>
+<p>原API镜像扫描的setuptools条目来自系统pip的供应链清单，运行时未安装该库；已移除不需要的系统pip并重新构建，扫描该项消失。剩余Debian Perl告警CVE-2026-148636所涉及CPAN::Meta::YAML模块，在实际最小镜像内导入失败，不将整个Perl源包匹配直接当作可利用模块。</p>
+<p>Web镜像增加apk upgrade后，zlib更新1.4-r0。扫描器仍报告musl/busybox两项，但实装musl 1.2.6-r3、busybox 1.37.0-r32已达到Alpine3.24官方回补修复版本；镜像不含busybox-extras-openrc。保留原始扫描结果和版本证据，不写成扫描0告警，也不全局忽略CVE。官方依据：<a href="https://security.alpinelinux.org/vuln/CVE-2026-107891" rel="noreferrer noopener">musl</a>、<a href="https://security.alpinelinux.org/vuln/CVE-2026-140044" rel="noreferrer noopener">busybox</a>、<a href="https://security-tracker.debian.org/tracker/CVE-2026-148636" rel="noreferrer noopener">Perl</a>。库外SARIF/SBOM在final-acceptance目录，未放入产品资料。</p>
+</section><section class="chapter"><h2 id="handoff-9">数据、恢复与本地发布</h2>
+<p>重写前完整源码备份G:/AIMem-Recovery/20261210-172654-datapilot-rewrite；后续源码与数据库快照位于20261210-195634-project-completion，桌面重构备份20261210-2038-frontend-rewrite。本轮恢复区G:/AIMem-Recovery/20261210-final-acceptance，交接合并前副本handoff-before-consolidation.md、Demo原文件demo-before-secret-removal均在库外。原数据、迁移、Demo、虚拟环境及IDE文件未删除。</p>
+<p>联合快照G:/AIMem-Recovery/20261210-code-completion/joint-snapshot已恢复至独立datapilot_restore_20261210_2148，4用户/8任务/2报告、Alembic f9e50c62d38f；9个应用文件逐文件SHA-256一致。原数据库未覆盖。更早隔离恢复库保留，没有冒称异机加密容灾。</p>
+<p>本地镜像发布/回退使用独立datapilot_release_acceptance_20261210、独立卷与8088，实际调用app.operations.release完成A→B→A，核对镜像摘要、登录和原资料；B仅添加演练版本标签，不冒称跨数据库迁移回退或无停机部署。结果、清单和私有连接配置均保留库外release-drill，不上传。演练服务可停止但不删除数据库/卷。</p>
+<p>开发API8000、Vite5173、执行器8090沿用本地合成资料环境。前端安全依赖同步后本轮自启Vite已重启，PID30096。通用分析worker未启动，原开发库两条待执行任务be6276dc-3207-48db-b984-e0381794314e、950bc37a-b627-4daa-ad38-d86c712dc43c未领取、未清空。</p>
+</section><section class="chapter"><h2 id="handoff-10">仍未完成或未验收</h2>
 <ol>
-<li>全新单任务的规划→确认→报告连续真实验收、多表/RAG冲突完整真实样例、40–60题真实单/双 Agent 与 RAG 对照、重复实验及专家结论质量评定；不能用离线40例冒充这些证据。</li>
-<li>金额预留和按供应商用量对账代码已接通，但需填写实际价格并进行真实供应商用量/账单核验；本轮不新增付费验收，不能将受控回归称为真实账单通过。</li>
-<li>本机数据库与应用文件联合恢复、独立执行器孤儿回收已有实测；异机加密备份恢复、worker外部进程强杀后的整链路恢复、生产容量、告警渠道和实际镜像回退仍需演练。运维检查/备份恢复/镜像兼容检查代码已写入，不等于生产环境已部署。</li>
-<li>公网域名/TLS、远端CI、真实生产部署未运行。项目根目录未初始化Git，没有自动提交或推送。</li>
+<li>剩余32个真实对照任务及基础设施失败恢复、冻结版本的完整可比重复实验、多表/RAG冲突与真实连续追问样例、专家语义质量评定。不能以现有离线或受控测试替代。</li>
+<li>真实供应商账单核销；当前费用为配置价格和返回token核算，未知用量保持未知。</li>
+<li>实际企业容量与外部告警、异机加密备份恢复；已有本机隔离恢复、孤儿回收、强杀恢复和镜像切换实测，不等于这些外部场景完成。</li>
+<li>无服务器，公网域名/TLS和生产上线不在当前交付范围。后续变更需验证最新提交CI，不能宣称整个产品已全部验收完成。</li>
 </ol>
-<p>以上是实际边界，不代表取消目标，也不能把整个项目称为全部交付完成。完整目标仍以 project-overview.md 为准；不恢复旧手写教程作为当前工程进度。</p>
 </section></article><article data-document="01-setup"><section class="chapter"><h1 id="01-setup">第一段：工程与依赖</h1>
 <p><strong>当前进行 1.7：Axios 前端接线与后端基线复查。1.1–1.6 原实现用户反馈通过；本轮调整已写，真实联调与前端构建待验收。</strong> 不写 health 小实验，不提前装完整 AI 技术栈；完整业务范围见 <a href="project-overview.md">项目方案</a>。</p>
 <p>命令供你在 PowerShell 执行；助手没有替你创建 backend/frontend、下载 Python 或安装依赖。</p>
@@ -4799,7 +4781,7 @@ async def upload_version(
 <p>在 POST /api/v1/datasets/{dataset_id}/versions 填入 id 并选择文件，执行两次。Swagger 同源请求带 Origin 时可直接使用；如果写接口报 untrusted_origin，先看 Network 的 Origin，不要删掉来源校验。使用现有前端同源代理调用可保留正常的 Origin。</p>
 <p>预期两次均 201，version_no 分别 1 和 2，status 都为 uploaded，id 不同；storage 中出现两个随机文件名。响应不包含服务器绝对路径。空文件 422，非 csv/xlsx 扩展名 415，超过 10 MiB 的文件 413；这些失败不创建版本。此时尚未解析数字，也没有质量报告或前端上传页面。</p>
 <p>反馈两次成功响应与 alembic check 结果即可；助手随后查看实际保存代码并补测试，验证越权、版本分配和失败回滚。真实并发、请求中断、提交结果不确定和残留清理尚未验收，不要求你现在反复手动造同类案例。</p>
-</section></article><div class="pager"><button id="previous">上一段</button><span id="part-count"></span><button id="next">下一段</button></div><footer>更新：2026-12-10 · Markdown 为维护源 · 内容校验：d69232d734ac305e<br>实际测试与未验收项见当前进度；模拟模型不代表真实模型质量。</footer></main></div><button id="top" aria-label="返回顶部">回到顶部 ↑</button><script>
+</section></article><div class="pager"><button id="previous">上一段</button><span id="part-count"></span><button id="next">下一段</button></div><footer>更新：2026-12-10 · Markdown 为维护源 · 内容校验：5246857f2ab79a15<br>实际测试与未验收项见当前进度；模拟模型不代表真实模型质量。</footer></main></div><button id="top" aria-label="返回顶部">回到顶部 ↑</button><script>
 const search=document.querySelector('#search'),status=document.querySelector('#search-status'),overview=document.querySelector('#project-overview');
 const chapters=[...document.querySelectorAll('.chapter')],articles=[...document.querySelectorAll('article')],links=[...document.querySelectorAll('nav a')];
 const texts=chapters.map(x=>x.textContent.toLowerCase());let current=0;
