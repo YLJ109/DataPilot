@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      ENVIRONMENT: test
+      DATABASE_URL: postgresql+asyncpg://datapilot:ci_password@127.0.0.1:5432/datapilot_test
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg18-trixie
+        env:
+          POSTGRES_DB: datapilot_test
+          POSTGRES_USER: datapilot
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U datapilot -d datapilot_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.8"
+      - run: uv python install 3.14
+      - run: uv sync --locked
+      - run: uv run --locked ruff check app migrations tests scripts executor.py executor_cleanup.py
+      - run: uv run --locked pytest -q
+      - name: Check migrations on disposable database
+        run: |
+          uv run --locked alembic upgrade head
+          uv run --locked alembic check
+
+      - name: Check all database boundaries
+        env:
+          DATAPILOT_TEST_DATABASE: "1"
+        run: uv run --locked pytest -q
+
+      - name: Verify restricted execution
+        env:
+          DATAPILOT_TEST_SANDBOX: "1"
+          DATAPILOT_TEST_DATABASE: "1"
+        run: |
+          docker build -f sandbox.Dockerfile -t datapilot-sandbox:local .
+          uv run --locked pytest -q tests/test_execution_service.py tests/test_executor_cleanup.py tests/test_process_recovery.py
+      - name: Audit locked runtime dependencies
+        run: |
+          uv export --locked --no-dev --no-hashes --no-emit-project --output-file requirements-audit.txt
+          uvx pip-audit==2.10.1 --disable-pip --no-deps -r requirements-audit.txt
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Verify browser and real API
+        working-directory: frontend
+        env:
+          E2E_DATABASE_URL: ${{ env.DATABASE_URL }}
+        run: npm run test:e2e
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm exec -- eslint .
+      - run: npm run test:unit -- --run
+      - run: npm run build
+      - run: npm audit --omit=dev --registry=https://registry.npmjs.org

@@ -1,0 +1,163 @@
+# DataPilot 运行与开发
+
+2026-12-10 用户授权完整前后端重写、保留数据和技术栈，并允许本轮同步依赖。实际结果与未验收项见 [handoff.md](handoff.md)。产品完整目标仍以 [project-overview.md](project-overview.md) 为准；原编号教程保留作学习参考。
+
+## 本地启动
+
+使用现有 `backend/.venv` 和前端环境，不另建一套。以下命令在项目根目录执行；每个长期服务独立终端。根目录 `.env` 保存 PostgreSQL 密码，后端 `backend/.env` 参照 `.env.example` 配置，真实密钥不得提交。
+
+```powershell
+docker compose up -d postgres
+cd backend
+uv sync --locked
+uv run alembic upgrade head
+uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+当前开发数据库端口为 `15432`。不要覆盖已有数据库 URL 或重建数据卷。API 的 `WORKER_ENABLED=false`，API 启动本身不会调用模型。
+
+文件上传后由解析 worker 保存画像，独立终端：
+
+```powershell
+cd backend
+uv run python -m app.modules.datasets.worker
+```
+
+前端：
+
+```powershell
+cd frontend
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+访问 `http://127.0.0.1:5173`。账户、上传和页面浏览不要求运行分析 worker。
+
+侧栏“智能体对话”或 `/chat` 打开分析聊天入口；选择数据版本后发送问题，在同一对话补充和追问。消息与各轮报告持久保存，追问仍须重新确认计划；仅启动API时请求会排队，实际模型回复需要下面的分析worker。
+
+## 分析执行
+
+模型平台沿用已经确定的阿里云百炼，分别配置聊天模型和 embedding。真实模型/索引请求会产生供应商费用；最新累计真实调用36次聊天、7次embedding，当前计数守卫上限38/9；真实规划和已确认计划的报告执行均已取得成功样例，具体任务边界见 handoff。不要启动通用分析 worker 消耗现有队列。
+
+先构建沙箱镜像：
+
+```powershell
+docker build -f backend/sandbox.Dockerfile -t datapilot-sandbox:local backend
+```
+
+为后端与执行器配置相同的随机 `EXECUTION_TOKEN`，至少 32 字符。本轮本地已保存到被忽略的 `backend/.env` 和 `backend/.execution-token`，不需要重新生成。执行器只读取服务密钥文件，不读取包含数据库或模型凭据的后端 `.env`。从 backend 目录启动：
+
+```powershell
+uv run uvicorn executor:app --host 127.0.0.1 --port 8090 --workers 1
+```
+
+确认模型配置和费用授权后，再启动分析 worker：
+
+```powershell
+uv run python -m app.worker
+```
+
+Windows 必须使用这个独立入口：PostgreSQL checkpoint 需要 Selector 事件循环；执行器继续使用默认事件循环以支持子进程。不要在 Windows API 内开启内嵌分析 worker。一个执行器进程管理启动/取消锁；需要扩容时先设计持久执行队列，不直接增加 Uvicorn worker 数。
+
+工作流：选择已解析数据版本、可选关联表与已审核知识 → 提问 → 补充澄清 → 保存并确认指定计划版本 → 计算和复核 → 报告。计划修改未保存时不能确认。报告包含金额、变化分解、引用和验证结果；知识失效后禁止继续导出旧报告。
+
+## 费用与运维
+
+`backend/.env.example` 增加 `CHAT_INPUT_PRICE`、`CHAT_OUTPUT_PRICE`、`EMBEDDING_INPUT_PRICE`，单位人民币/百万token，须按真实模型、区域与档位填写；不内置供应商价格。对话资料弹窗可设置累计金额上限，包含追问与重试。调用前按输入上界及输出上限预留，收到供应商用量后按价格快照结算；缺失用量或模型不匹配时保留预留并显示未知。缓存命中量保留但暂按完整输入价格计算，不冒称供应商发票金额。知识库独立问答与索引不属于某个分析任务的金额预算。
+
+执行器每30秒检查自有容器，绝对寿命超过180秒回收，包括可识别的旧版任务容器；正常执行仍为60秒硬超时。`/health` 需要服务身份，检查 Docker 与清理循环。任务使用量、费用和公开事件在运行详情查看；API 响应包含 `X-Request-ID`，请求日志仅记录路由模板、状态和耗时。
+
+在 backend 目录运行只读检查：
+
+```powershell
+uv run python -m app.operations status
+```
+
+输出队列、超时租约、最近失败、解析/索引状态、文件容量及执行器健康。正常退出0，发现告警退出2；可由企业现有定时任务采集 JSON 与退出码接入告警。本地原有两条排队任务会触发 delayed，不能为清除告警而擅自执行付费任务。
+
+联合快照必须先停止 API、分析和解析 worker，确认没有资料索引请求，再执行；完成后恢复所需服务：
+
+```powershell
+uv run python -m app.operations snapshot --container datapilot-dev-postgres-1 --output G:/Backups/datapilot-20261210 --quiesced
+uv run python -m app.operations restore --container datapilot-dev-postgres-1 --source G:/Backups/datapilot-20261210 --database datapilot_restore_check --storage G:/Restore/datapilot-check
+```
+
+快照包含整个数据库（含 checkpoint）及应用文件，使用 SHA-256 清单验证；失败不会写完整清单。恢复仅允许全新的 `datapilot_restore_` 数据库与文件目录，拒绝覆盖现有数据库或目录。快照含私人数据，应放在企业加密存储，单独控制访问与保留期；不把模型密钥及环境文件混进备份。不要仅凭备份命令成功宣称异机容灾完成。
+
+发布与回退使用同一个运维入口：
+
+```powershell
+uv run python -m app.operations release --manifest G:/Releases/current.json --compose ../compose.yaml --compose ../compose.app.yaml
+```
+
+发布清单包含 `version`、`database_heads`（镜像经验证兼容的 Alembic head 数组）和 `images`，后者必须列出 api/worker/dataset_worker/executor/web 的 `仓库@sha256:摘要`，API 与两个 worker 必须相同。镜像需提前拉取并完成联合备份；命令校验当前数据库版本后仅切换镜像并等待健康，不自动迁移或降级数据库。回退传旧版兼容清单。健康失败返回错误，保留实际状态供排查，不自动猜测旧版本。远端发布、告警渠道与异机恢复仍需在实际环境演练。
+
+## 测试
+
+默认测试不连接真实数据库或 Docker：
+
+```powershell
+cd backend
+uv run ruff check app tests migrations executor.py
+uv run pytest -q
+```
+
+本地集成测试使用事务回滚和临时目录；显式启用数据库与实际 Docker：
+
+```powershell
+$env:DATAPILOT_TEST_DATABASE='1'
+$env:DATAPILOT_TEST_SANDBOX='1'
+uv run pytest -q
+uv run alembic check
+```
+
+前端：`npm run test:unit -- --run`、`npm run build`、`npm exec -- eslint .`。框架测试使用可控模型替身，不计入真实模型质量验证。
+
+## 容器部署
+
+`compose.app.yaml` 与原 `compose.yaml` 叠加，包含 API、分析 worker、文件解析 worker、独立执行器与 Web。先设置 `DEPLOY_DATABASE_URL`（主机名 postgres、端口 5432）、`EXECUTION_TOKEN`，并核对 `backend/.env` 中生产环境和可信域名。TLS 在外部代理终止；生产 Cookie 仅通过 HTTPS 使用。只有 executor 挂载 Docker socket，其主机权限很高，必须部署在专用受控环境。
+
+**已有本地上传文件不会自动进入新的 application_storage 卷。** 使用现有项目数据时，先备份数据库和完整 backend/storage，再将 API、两个 worker 的存储卷统一改为 `./backend/storage:/app/storage`，设置 `STORAGE_DIR=/app/storage`，验证文件归属、数量及哈希；不能只迁数据库。不要执行 `docker compose down -v`。
+
+```powershell
+docker compose -f compose.yaml -f compose.app.yaml build
+docker compose -f compose.yaml -f compose.app.yaml run --rm api alembic upgrade head
+docker compose -f compose.yaml -f compose.app.yaml up -d
+```
+
+新环境在空卷启动前仍需单独构建上述沙箱镜像。Web 默认只绑定 `127.0.0.1:8080`，不自动对公网发布。本轮未执行生产部署。
+
+新增迁移保留原历史，禁止通过 downgrade 删除分析/报告数据。回退应先停止接收新任务并排空运行任务，使用兼容旧字段的应用版本；数据库回退通过隔离恢复备份验证后切换，不能直接覆盖在线数据库。本轮备份位置及是否演练以 handoff 为准。
+
+## 文档维护
+
+- 产品目标：project-overview.md；前端标准：frontend-design.md。
+- 真实进度、测试和限制：handoff.md；授权和偏好：../AGENTS.md、../USERS.md。
+- 01-setup.md、02-identity-data.md 保留学习过程，发生冲突以本页当前运行说明为准。
+- 修改 Markdown 后在 backend 执行 `uv run python ../docs/render_docs.py`，不手改 index.html。
+
+
+## 中小企业运行约束
+
+现有模块化单体继续使用 PostgreSQL、LangChain create_agent 与已定前端栈，不额外引入 Redis 队列或微服务。任务表负责持久队列，执行器独立管理 Docker。
+
+默认 `USER_MAX_OPEN_TASKS=300`、`USER_MAX_RUNNING_TASKS=2`、`GLOBAL_MAX_RUNNING_TASKS=8`、`TASK_RUN_TIMEOUT_SECONDS=900`；未完成任务包含等待确认的任务，取消和幂等重试不绕过服务器状态校验。执行租约接管会清理旧代容器，旧执行代号不能重新启动。
+
+销售计算支持销售额、净销售额、订单数、客单价、退款额与退款率，最多三个维度及日/周/月趋势。订单跨日期或分组时拒绝产生含糊的去重订单口径，需要先调整数据粒度。退款按订单日期归属，未实现退款发生期分析。
+
+知识库支持搜索、重命名、上传新版本、归档及恢复；归档停用索引，恢复后需重新构建。新迁移 `f9e50c62d38f` 只增加归档时间。旧数据画像保留，新的唯一值、重复行及日期范围仅在重新解析后生成；唯一值统计达到内存上限时显示下界而不冒充精确计数。
+
+评测页面支持累计多题、JSON 导入导出和逐项规则评分；标准答案不传给模型。最低引用数、预期数值和禁止结论属于可复查规则，不代表专家语义质量评分已完成。模型用量在供应商返回 token 信息时累计，缺失用量标记不完整，未配置价格时费用保持未知。
+
+画像和分析现共用 CSV/XLSX 读取规则。新画像为 `tabular-v3`：Excel 午夜日期输出纯日期，非午夜保留时间；历史画像不会自动改写。
+
+
+## 本轮验收与健康检查
+
+`GET /health`只表示API进程可响应，`GET /ready`检查数据库且在不可用时返回503，不暴露连接信息。它们不代表模型、沙箱和整条业务链已通过。
+
+程序销售验收资料：`backend/tests/fixtures/evaluations/sales.csv`、`sales_cases.json`，配套执行 `uv run pytest -q tests/test_sales_casebank.py`。40例包含成功和应拒绝的标准，不是绑定实际资源UUID的可直接导入模型题集；模型实验需要先上传数据、冻结实际版本并另行核对题目。不能据此生成假的模型正确率或费用结论。
+
+真实成功报告在测试账户中，报告ID与授权调用记录见handoff。任务worker会处理所有可领取任务并可能产生模型费用；本轮未替用户启动通用分析worker。已有排队任务保留，不能为通过测试清空队列。
+
+本轮数据库快照已经恢复到独立本地恢复库，但上传文件未做异机恢复；生产迁移/回退仍须在目标环境单独验证。当前状态不等于已经上线。

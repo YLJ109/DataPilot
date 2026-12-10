@@ -1,0 +1,353 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import {
+  NAlert,
+  NButton,
+  NDrawer,
+  NDrawerContent,
+  NInput,
+  NModal,
+  NPagination,
+  NTag,
+} from 'naive-ui'
+import WorkspaceLayout from '@/shared/layouts/WorkspaceLayout.vue'
+import AppIcon from '@/shared/ui/AppIcon.vue'
+import AppModal from '@/shared/ui/AppModal.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import { getVersion } from '@/modules/datasets/api'
+import TaskRunDetails from '@/modules/runs/TaskRunDetails.vue'
+import {
+  approveTask,
+  cancelTask,
+  createTask,
+  phaseLabel,
+  retryTask,
+  savePlan,
+  sendMessage,
+  statusLabel,
+} from './api'
+import { useAnalysis } from './useAnalysis'
+import PlanEditor from './PlanEditor.vue'
+import PlanSummary from './PlanSummary.vue'
+import AgentConversation from './AgentConversation.vue'
+import AnalysisContextDialog, { type AnalysisContext } from './AnalysisContextDialog.vue'
+import './analysis.css'
+
+const route = useRoute()
+const {
+  tasks,
+  task,
+  error,
+  busy,
+  loading,
+  page,
+  total,
+  disconnected,
+  refreshList,
+  refreshTask,
+  action,
+  search,
+  applySearch,
+} = useAnalysis()
+const question = ref('')
+const context = ref<AnalysisContext | null>(null)
+const contextOpen = ref(false)
+const planOpen = ref(false)
+const runOpen = ref(false)
+const historyOpen = ref(false)
+const cancelOpen = ref(false)
+const planDirty = ref(false)
+const planKey = ref(0)
+const columns = ref<string[]>([])
+const relatedColumns = ref<Record<string, string[]>>({})
+let key = crypto.randomUUID()
+let versionRequest = 0
+let alive = true
+onBeforeUnmount(() => {
+  alive = false
+  versionRequest++
+})
+const terminal = computed(
+  () => task.value && ['succeeded', 'failed', 'cancelled'].includes(task.value.status),
+)
+const canEditPlan = computed(
+  () =>
+    !!task.value && ['awaiting_approval', 'awaiting_input', 'failed'].includes(task.value.status),
+)
+watch(
+  [question, context],
+  () => {
+    key = crypto.randomUUID()
+  },
+  { deep: true },
+)
+watch(
+  () => route.params.id,
+  () => {
+    historyOpen.value = false
+    planOpen.value = false
+    runOpen.value = false
+    planDirty.value = false
+  },
+)
+watch(planOpen, async (open) => {
+  const current = task.value
+  if (!open || !current) return
+  const serial = ++versionRequest
+  try {
+    const primary = await getVersion(current.dataset_id, current.dataset_version_id)
+    const related = await Promise.all(
+      current.related_inputs.map(
+        async (item) =>
+          [
+            item.version_id,
+            (await getVersion(item.dataset_id, item.version_id)).profile?.columns || [],
+          ] as const,
+      ),
+    )
+    if (alive && serial === versionRequest && task.value?.id === current.id) {
+      columns.value = primary.profile?.columns || []
+      relatedColumns.value = Object.fromEntries(related)
+    }
+  } catch (reason) {
+    if (alive && serial === versionRequest)
+      error.value = reason instanceof Error ? reason.message : '字段加载失败'
+  }
+})
+async function submit() {
+  if (!context.value || !question.value.trim()) return
+  const inputs = context.value
+  const result = await action(() =>
+    createTask(
+      {
+        dataset_id: inputs.dataset_id,
+        dataset_version_id: inputs.dataset_version_id,
+        knowledge_version_ids: inputs.knowledge_version_ids,
+        related_inputs: inputs.related_inputs,
+        budget_cents: inputs.budget_cents,
+        question: question.value,
+      },
+      key,
+    ),
+  )
+  if (result) question.value = ''
+}
+async function send(content: string, clientId: string) {
+  const current = task.value
+  return current
+    ? !!(await action(() => sendMessage(current.id, current.plan_revision, content, clientId)))
+    : false
+}
+async function approve() {
+  const current = task.value
+  if (current && (await action(() => approveTask(current.id, current.plan_revision))))
+    planOpen.value = false
+}
+async function save(plan: Parameters<typeof savePlan>[2]) {
+  const current = task.value
+  if (current && (await action(() => savePlan(current.id, current.plan_revision, plan))))
+    planDirty.value = false
+}
+function discardPlan() {
+  planDirty.value = false
+  planKey.value++
+  planOpen.value = false
+}
+async function cancel() {
+  const current = task.value
+  if (current && (await action(() => cancelTask(current.id)))) cancelOpen.value = false
+  return false
+}
+</script>
+
+<template>
+  <WorkspaceLayout
+    class="chat-layout"
+    section="智能体对话"
+    section-icon="chat"
+    section-path="/analysis"
+    fill
+  >
+    <template #actions
+      ><NButton class="mobile-history-button" @click="historyOpen = true"
+        >对话历史</NButton
+      ></template
+    >
+    <div class="analysis-workspace">
+      <aside class="analysis-history">
+        <div class="history-heading">
+          <RouterLink class="new-analysis" to="/analysis"><AppIcon name="plus" />新对话</RouterLink
+          ><NButton quaternary circle aria-label="刷新对话列表" @click="refreshList"
+            ><AppIcon name="refresh"
+          /></NButton>
+        </div>
+        <SearchField v-model="search" label="搜索对话" @search="applySearch" />
+        <nav aria-label="对话历史">
+          <RouterLink
+            v-for="item in tasks"
+            :key="item.id"
+            :to="`/analysis/${item.id}`"
+            class="task-item"
+            :class="{ selected: route.params.id === item.id }"
+            ><span>{{ item.question.split('\n用户追问：')[0] }}</span
+            ><small>{{ statusLabel[item.status] }}</small></RouterLink
+          >
+        </nav>
+        <p v-if="!tasks.length" class="empty-state">暂无对话</p>
+        <NPagination
+          v-if="total > 20"
+          v-model:page="page"
+          :item-count="total"
+          :page-size="20"
+          simple
+        />
+      </aside>
+      <section class="analysis-content" aria-label="分析内容">
+        <NAlert v-if="error" type="error" role="alert" closable @close="error = ''">{{
+          error
+        }}</NAlert>
+        <NAlert v-if="disconnected" type="warning">连接已断开，正在刷新任务状态。</NAlert>
+        <template v-if="!route.params.id">
+          <div class="chat-welcome">
+            <AppIcon name="sparkle" /><strong>开始一次数据分析</strong>
+            <p>选择数据与业务口径，告诉智能体你想了解的问题。</p>
+          </div>
+          <form class="new-conversation-composer" @submit.prevent="submit">
+            <NInput
+              v-model:value="question"
+              type="textarea"
+              :input-props="{ 'aria-label': '分析问题' }"
+              :autosize="{ minRows: 3, maxRows: 8 }"
+              maxlength="2000"
+              placeholder="例如：比较第二、三季度销售额，找出变化最大的区域。"
+            />
+            <div class="composer-actions">
+              <NButton @click="contextOpen = true"
+                ><template #icon><AppIcon name="database" /></template
+                >{{ context?.label || '选择分析资料' }}</NButton
+              ><span class="grow" /><NButton
+                type="primary"
+                attr-type="submit"
+                :loading="busy"
+                :disabled="!context || !question.trim() || busy"
+                >发送</NButton
+              >
+            </div>
+          </form>
+        </template>
+        <p v-else-if="loading" role="status" class="empty-state">正在加载对话…</p>
+        <template v-else-if="task">
+          <div class="chat-toolbar">
+            <NTag size="small">{{ statusLabel[task.status] }}</NTag
+            ><span class="chat-phase">{{ phaseLabel[task.phase] || task.phase }}</span
+            ><span class="grow" /><NButton v-if="task.plan" size="small" @click="planOpen = true"
+              >分析计划</NButton
+            ><NButton size="small" @click="runOpen = true">运行详情</NButton
+            ><NButton
+              v-if="!terminal && task.status !== 'cancelling'"
+              size="small"
+              quaternary
+              @click="cancelOpen = true"
+              >取消</NButton
+            ><NButton
+              v-if="task.status === 'failed'"
+              size="small"
+              :loading="busy"
+              @click="action(() => retryTask(task!.id))"
+              >重试</NButton
+            >
+          </div>
+          <NAlert v-if="task.error_code" type="error"
+            >任务未完成：{{ task.error_code }}。可在运行详情查看原因。</NAlert
+          >
+          <div v-if="task.status === 'awaiting_approval'" class="plan-callout">
+            <AppIcon name="check" />
+            <div>
+              <strong>分析计划待确认</strong
+              ><span>{{ task.plan?.metric }} · 计划 v{{ task.plan_revision }}</span>
+            </div>
+            <span class="grow" /><NButton type="primary" size="small" @click="planOpen = true"
+              >查看并确认</NButton
+            >
+          </div>
+          <AgentConversation :task="task" :busy="busy" :send="send" />
+        </template>
+      </section>
+    </div>
+    <AnalysisContextDialog v-model:show="contextOpen" @confirm="context = $event" />
+    <AppModal
+      :show="planOpen"
+      title="分析计划"
+      :width="canEditPlan ? 900 : 720"
+      :busy="busy || planDirty"
+      @update:show="planOpen = $event"
+    >
+      <NAlert v-if="error" type="error">{{ error }}</NAlert>
+      <PlanEditor
+        v-if="task?.plan && canEditPlan"
+        :key="`${task.id}-${planKey}`"
+        :plan="task.plan"
+        :columns="columns"
+        :related-columns="relatedColumns"
+        :busy="busy"
+        @dirty="planDirty = $event"
+        @save="save"
+      />
+      <PlanSummary v-else-if="task?.plan" :plan="task.plan" />
+      <template #footer
+        ><span v-if="planDirty" class="modal-hint">修改尚未保存</span><span class="grow" /><NButton
+          v-if="planDirty"
+          :disabled="busy"
+          @click="discardPlan"
+          >放弃修改</NButton
+        ><NButton v-else @click="planOpen = false">关闭</NButton
+        ><NButton
+          v-if="task?.status === 'awaiting_approval'"
+          type="primary"
+          :loading="busy"
+          :disabled="planDirty"
+          @click="approve"
+          >确认并执行</NButton
+        ></template
+      >
+    </AppModal>
+    <NDrawer v-model:show="runOpen" width="min(760px, 100vw)"
+      ><NDrawerContent title="运行详情" closable
+        ><TaskRunDetails v-if="task" :task="task" /><template #footer
+          ><RouterLink v-if="task" :to="`/runs/${task.id}`">打开完整运行记录</RouterLink
+          ><NButton :loading="busy" @click="refreshTask">刷新</NButton></template
+        ></NDrawerContent
+      ></NDrawer
+    >
+    <NDrawer v-model:show="historyOpen" placement="left" width="min(320px, 100vw)"
+      ><NDrawerContent title="对话历史" closable
+        ><RouterLink class="new-analysis" to="/analysis" @click="historyOpen = false"
+          >新对话</RouterLink
+        ><SearchField v-model="search" label="搜索对话" @search="applySearch" /><RouterLink
+          v-for="item in tasks"
+          :key="item.id"
+          :to="`/analysis/${item.id}`"
+          class="task-item"
+          @click="historyOpen = false"
+          ><span>{{ item.question.split('\n用户追问：')[0] }}</span
+          ><small>{{ statusLabel[item.status] }}</small></RouterLink
+        ><NPagination
+          v-if="total > 20"
+          v-model:page="page"
+          :item-count="total"
+          :page-size="20"
+          simple /></NDrawerContent
+    ></NDrawer>
+    <NModal
+      v-model:show="cancelOpen"
+      preset="dialog"
+      title="取消当前任务？"
+      positive-text="取消任务"
+      negative-text="继续等待"
+      :loading="busy"
+      @positive-click="cancel"
+      >已完成的消息和报告会保留。</NModal
+    >
+  </WorkspaceLayout>
+</template>

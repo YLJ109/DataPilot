@@ -1,0 +1,73 @@
+import { http, responseData as data } from '@/shared/http'
+import type { Page } from '@/shared/types'
+import type { Plan } from '@/modules/analysis/api'
+export interface Suite {
+  id: string
+  name: string
+  job_count: number
+  case_count: number
+  created_at: string
+}
+export interface EvaluationCase {
+  question: string
+  dataset_id: string
+  dataset_version_id: string
+  knowledge_version_ids: string[]
+  related_inputs?: { dataset_id: string; version_id: string }[]
+  compare_rag?: boolean
+  plan: Plan
+  expected_baseline: string | null
+  expected_comparison: string | null
+  expected_error_code?: string | null
+  expected_error_message?: string | null
+  expected_results?: Record<string, string | number | null>
+  min_cited_sources?: number
+  forbidden_claims?: string[]
+}
+export interface Score {
+  case_index: number
+  rag: boolean
+  mode: string
+  task_id: string
+  status: string
+  correct: boolean | null
+  checks: {
+    numeric_passed: boolean
+    evidence_passed: boolean
+    claim_rules_passed: boolean
+    different_fields: string[]
+  }
+  model_calls: number
+  tool_calls: number
+  seconds: number | null
+  cost_cents: number | null
+}
+export interface EvaluationResult {
+  id: string
+  suite_id: string
+  request_key: string
+  suite_name: string
+  scores: Score[]
+  expected_jobs: number
+  summary: Record<string, { total: number; correct: number; finished: number }>
+  configurations: Record<string, { total: number; correct: number; finished: number }>
+}
+export const readSuite = (id: string) =>
+  data(http.get<{ name: string; cases: EvaluationCase[] }>(`/evaluations/${id}`))
+
+export const listSuites = (page = 1) =>
+  data(http.get<Page<Suite>>('/evaluations', { params: { page } }))
+
+export const createSuite = (name: string, cases: EvaluationCase[]) =>
+  data(http.post<Suite>('/evaluations', { name, cases }))
+
+export const startEvaluation = (id: string, key: string) =>
+  data(http.post<{ id: string }>(`/evaluations/${id}/runs`, {}, {
+    headers: { 'Idempotency-Key': key },
+  }))
+
+export const getEvaluation = (id: string) =>
+  data(http.get<EvaluationResult>(`/evaluations/runs/${id}`))
+
+export const listEvaluations = (id: string) =>
+  data(http.get<{ id: string; created_at: string }[]>(`/evaluations/${id}/runs`))

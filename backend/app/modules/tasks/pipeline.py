@@ -1,0 +1,503 @@
+import asyncio
+from datetime import datetime, timezone
+from uuid import UUID
+
+from app.modules.agents.contracts import (
+    AnalysisPlan,
+    AnalysisResult,
+    Proposal,
+    VerificationResult,
+)
+from app.modules.agents.runtime import run_role
+from app.modules.artifacts.service import get_file_source
+from app.modules.datasets.analysis import analysis_version, read_analysis_rows
+from app.modules.execution.client import claim_execution_lease, execute
+from app.modules.knowledge.services.analysis import (
+    analysis_evidence,
+    check_analysis_sources,
+)
+from app.modules.reports.service import publish_report
+from app.modules.tasks.billing import reserve, settle
+from app.modules.tasks.conversation import append_message, conversation_messages
+from app.modules.tasks.errors import LeaseLost, StepFailed
+from app.modules.tasks.models import AnalysisTask
+from app.modules.tasks.repository import (
+    fail_step,
+    finish_step,
+    insert_event,
+    list_succeeded_steps,
+    lock_fenced_task,
+    retry_generation,
+    start_step,
+    summarize_usage,
+)
+from app.modules.validation.checks import (
+    check_claims,
+    has_verified_execution,
+    independent_check,
+    render_claims,
+)
+
+
+async def execute_pipeline(session_factory, settings, claim, checkpointer):
+    async with session_factory() as session:
+        task = await session.get(AnalysisTask, claim.id)
+        if task.dataset_version_id is None:
+            raise StepFailed(
+                "legacy_task", "旧任务没有冻结数据版本，请保留记录并新建分析"
+            )
+        version = await analysis_version(
+            session, claim.owner_id, task.dataset_id, task.dataset_version_id
+        )
+        profile = version.profile
+        related_profiles, related_sources = {}, {}
+        for item in task.related_inputs:
+            related = await analysis_version(
+                session,
+                claim.owner_id,
+                UUID(item["dataset_id"]),
+                UUID(item["version_id"]),
+            )
+            related_profiles[item["version_id"]] = related.profile
+            related_sources[item["version_id"]] = await get_file_source(
+                session, claim.owner_id, related.artifact_id, settings.storage_dir
+            )
+        related_inputs = list(task.related_inputs)
+        source = await get_file_source(
+            session, claim.owner_id, version.artifact_id, settings.storage_dir
+        )
+        revision, approved, plan = task.plan_revision, task.approved_revision, task.plan
+        review_mode = task.review_mode
+        version_id, knowledge_ids = (
+            task.dataset_version_id,
+            list(task.knowledge_version_ids),
+        )
+        done = await list_succeeded_steps(session, claim.id)
+        retry_no = await retry_generation(session, claim.id)
+        conversation = await conversation_messages(session, task)
+        done = {
+            number: saved
+            for number, saved in done.items()
+            if saved.kind not in {"analysis", "verification", "repair"}
+            or (saved.input_payload or {}).get("retry_generation", 0) == retry_no
+        }
+    offset = revision * 100
+
+    async def step(number, kind, operation):
+        number += offset
+        if number in done:
+            return done[number].output_payload
+        async with session_factory() as session:
+            await start_step(
+                session,
+                claim.id,
+                claim.fencing_token,
+                step_no=number,
+                kind=kind,
+                input_payload={
+                    "revision": revision,
+                    "dataset_version_id": str(version_id),
+                    "retry_generation": retry_no,
+                },
+            )
+        try:
+            result = await operation()
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            code = getattr(error, "code", None) or "step_failed"
+            message = getattr(error, "message", "步骤执行失败，请查看服务日志")
+            async with session_factory() as session:
+                await fail_step(
+                    session,
+                    claim.id,
+                    claim.fencing_token,
+                    step_no=number,
+                    error_code=code,
+                    error_message=message,
+                )
+            raise
+        async with session_factory() as session:
+            await finish_step(
+                session,
+                claim.id,
+                claim.fencing_token,
+                step_no=number,
+                output_payload=result,
+            )
+        return result
+
+    async def role(name, schema, payload, attempt=1):
+        # 人工重试开启新角色线程；租约恢复仍复用原线程，总调用预算不重置。
+        attempt += retry_no * 2
+
+        async def reserve_call(kind):
+            async with session_factory() as session, session.begin():
+                current = await lock_fenced_task(session, claim.id, claim.fencing_token)
+                if current is None:
+                    raise LeaseLost
+                field = "model_call_count" if kind == "model" else "tool_call_count"
+                limit = (
+                    settings.task_max_model_calls
+                    if kind == "model"
+                    else settings.task_max_tool_calls
+                )
+                if getattr(current, field) >= limit:
+                    raise StepFailed("call_budget_exceeded", "任务调用预算已用完")
+                reservation = (
+                    await reserve(
+                        session, current, settings, role=name, revision=revision
+                    )
+                    if kind == "model"
+                    else None
+                )
+                setattr(current, field, getattr(current, field) + 1)
+                return reservation
+
+        async def record_usage(data):
+            async with session_factory() as session, session.begin():
+                # 已发出的供应商请求即使丢失租约，仍需要对账；业务发布另受 fencing 约束。
+                await session.get(AnalysisTask, claim.id, with_for_update=True)
+                await settle(
+                    session,
+                    claim.id,
+                    data.get("reservation_id"),
+                    data.get("usage"),
+                    data.get("model"),
+                )
+                await insert_event(
+                    session,
+                    claim.id,
+                    "model_usage",
+                    {**data, "role": name, "revision": revision, "attempt": attempt},
+                )
+
+        return await run_role(
+            settings,
+            session_factory,
+            checkpointer,
+            task_id=claim.id,
+            owner_id=claim.owner_id,
+            dataset_id=claim.dataset_id,
+            dataset_version_id=version_id,
+            role=name,
+            revision=revision,
+            attempt=attempt,
+            payload=payload,
+            schema=schema,
+            reserve_call=reserve_call,
+            execute_code=execute_code if name == "analyst" else None,
+            record_usage=record_usage,
+        )
+
+    async def execute_code(code):
+        from hashlib import sha256
+
+        identifier = f"{claim.id.hex}-r{revision}-f{claim.fencing_token}-c{sha256(code.encode()).hexdigest()[:16]}"
+        try:
+            result = await execute(settings, identifier, rows, plan, code=code)
+            checks = await asyncio.to_thread(independent_check, rows, plan, result)
+            if not checks["passed"]:
+                return {"error": "计算与独立核算不一致", "checks": checks}
+            return {
+                "verified": True,
+                "execution_id": identifier,
+                "calculation": result,
+                "validation": checks,
+            }
+        except (ValueError, KeyError, TypeError, ArithmeticError, StepFailed) as error:
+            return {"error": getattr(error, "message", "计算结果格式或内容无效")}
+
+    async def retrieve():
+        from app.modules.rag.embeddings import track_embedding_usage
+
+        async def reserve_embedding(input_tokens):
+            async with session_factory() as session, session.begin():
+                current = await lock_fenced_task(session, claim.id, claim.fencing_token)
+                if current is None:
+                    raise LeaseLost
+                return await reserve(
+                    session,
+                    current,
+                    settings,
+                    role="retrieval",
+                    revision=revision,
+                    embeddings=True,
+                    input_tokens=input_tokens,
+                )
+
+        async def settle_embedding(identifier, usage):
+            async with session_factory() as session, session.begin():
+                await session.get(AnalysisTask, claim.id, with_for_update=True)
+                await settle(
+                    session,
+                    claim.id,
+                    identifier,
+                    usage,
+                    settings.bailian_embedding_model,
+                )
+
+        with track_embedding_usage(reserve_embedding, settle_embedding):
+            items = await analysis_evidence(
+                session_factory,
+                settings,
+                claim.owner_id,
+                claim.dataset_id,
+                knowledge_ids,
+                claim.question,
+            )
+        return {"items": items}
+
+    if approved == revision:
+        # 执行器不可用时先停止，不先支付检索/模型费用。
+        await claim_execution_lease(settings, claim.id.hex, claim.fencing_token)
+    evidence = (await step(1, "retrieval", retrieve))["items"]
+    if approved != revision:
+        proposal = await step(
+            2,
+            "planning",
+            lambda: role(
+                "planner",
+                Proposal,
+                {
+                    "question": claim.question,
+                    "conversation": conversation,
+                    "profile": profile,
+                    "related_profiles": related_profiles,
+                    "evidence": evidence,
+                },
+            ),
+        )
+        data = proposal["data"]
+        if data["plan"]:
+            parsed = AnalysisPlan.model_validate(data["plan"])
+            from app.modules.validation.plan import validate_plan_columns
+
+            try:
+                validate_plan_columns(parsed, profile, related_profiles)
+            except ValueError as error:
+                raise StepFailed("invalid_plan", str(error)) from None
+            if not set(parsed.evidence_ids) <= {item["id"] for item in evidence}:
+                raise StepFailed("invalid_plan", "模型计划引用了不存在的知识证据")
+        async with session_factory() as session, session.begin():
+            current = await lock_fenced_task(session, claim.id, claim.fencing_token)
+            if current is None:
+                raise LeaseLost
+            current.plan = data["plan"]
+            current.result = {
+                "questions": data["questions"],
+                "conflicts": data.get("conflicts", []),
+                "evidence": evidence,
+            }
+            current.status = (
+                "awaiting_approval" if data["status"] == "ready" else "awaiting_input"
+            )
+            current.phase = "approval" if data["status"] == "ready" else "clarification"
+            current.lease_owner = None
+            current.lease_expires_at = None
+            await insert_event(
+                session, claim.id, current.status, {"revision": revision}
+            )
+            if data["status"] != "ready":
+                await append_message(
+                    session,
+                    claim.id,
+                    "assistant",
+                    "\n".join(
+                        [
+                            *(
+                                "口径冲突：" + item
+                                for item in data.get("conflicts", [])
+                            ),
+                            *data["questions"],
+                        ]
+                    ),
+                    revision,
+                )
+            else:
+                await append_message(
+                    session,
+                    claim.id,
+                    "system",
+                    "分析计划已生成，请核对并确认执行。",
+                    revision,
+                    plan=data["plan"],
+                )
+        return
+
+    parsed = AnalysisPlan.model_validate(plan)
+    rows = await asyncio.to_thread(read_analysis_rows, source)
+    from app.modules.execution.joins import prepare_rows
+
+    related_rows = {
+        identifier: await asyncio.to_thread(read_analysis_rows, value)
+        for identifier, value in related_sources.items()
+    }
+    rows, join_validation = await asyncio.to_thread(
+        prepare_rows, rows, related_rows, plan.get("joins", [])
+    )
+    execution_id = f"{claim.id.hex}-r{revision}-f{claim.fencing_token}"
+    calculation = await step(
+        3, "calculation", lambda: execute(settings, execution_id, rows, plan)
+    )
+
+    async def validate():
+        result = await asyncio.to_thread(independent_check, rows, plan, calculation)
+        if not result["passed"]:
+            raise StepFailed("validation_failed", "独立数值核算不一致，报告未发布")
+        return result
+
+    validation = await step(4, "validation", validate)
+    if "recomputed" not in validation:
+        # 旧步骤仍保留；为旧任务补充新版公开核算证据，不覆盖历史记录。
+        validation = await validate()
+    payload = {
+        "question": claim.question,
+        "plan": plan,
+        "calculation": calculation,
+        "join_validation": join_validation,
+        "evidence": evidence,
+        "result_contract": {
+            "statistics_instructions": "statistics必须按计划字段计算全部八项：sales金额列求和，refunds为refund_column求和，deductions为subtract_columns求和，net_sales=sales-refunds-deductions，orders按order_column去重，row_count为行数，average_order=net_sales/orders并保留两位，refund_rate=refunds/sales保留Decimal除法精度。即使当前metric_kind=sales，也必须读取计划明确指定的退款/优惠字段，不能把它们设成零；未配置订单字段时orders=0、average_order=null。先执行完整过滤再计算，所有统计必须来自rows。顶层baseline_count/comparison_count始终是各期行数，不是当前指标值；currency始终为plan.currency，unit才在orders时为笔、refund_rate时为比例，其他指标为plan.currency。",
+            "instructions": "执行工具必须根据stdin的rows和plan完整计算，stdout输出result对象，形状与calculation一致。统计指标见plan.metric_kind。delta=对比期-基期；growth_rate=delta/基期；分组contribution=该组delta/总delta，绝不能除以基期金额。非可加指标average_order/refund_rate的贡献率为null。使用Decimal；金额保留两位，增长率/退款率/贡献率保留Decimal除法精度并用str序列化，严禁转float或预先round。比例是小数比值，不乘100。零分母返回null；不要直接复制已知合计作为执行结果。"
+        },
+    }
+    candidate = await step(
+        5, "analysis", lambda: role("analyst", AnalysisResult, payload)
+    )
+    if not has_verified_execution(candidate):
+        raise StepFailed(
+            "analysis_not_executed", "分析 Agent 未提交经过独立核算的执行结果"
+        )
+    if review_mode == "single":
+        if check_claims(candidate["data"], calculation, evidence):
+            raise StepFailed("claim_validation_failed", "单 Agent 结果引用校验未通过")
+        async with session_factory() as session, session.begin():
+            current = await lock_fenced_task(session, claim.id, claim.fencing_token)
+            if current is None:
+                raise LeaseLost
+            current.result = {
+                "experimental": True,
+                "calculation": calculation,
+                "analysis": render_claims(candidate["data"], calculation),
+                "evidence": evidence,
+                "validation": validation,
+            }
+            current.status = "succeeded"
+            current.phase = "completed"
+            current.finished_at = datetime.now(timezone.utc)
+            current.lease_owner = None
+            current.lease_expires_at = None
+            await insert_event(session, claim.id, "experiment_completed", {})
+        return
+    verification = None
+    for repair in range(2):
+        issues = check_claims(candidate["data"], calculation, evidence)
+        verification = await step(
+            6 + repair * 2,
+            "verification",
+            lambda: role(
+                "verifier",
+                VerificationResult,
+                {
+                    **payload,
+                    "candidate": candidate["data"],
+                    "independent_validation": validation,
+                    "program_issues": issues,
+                },
+                repair + 1,
+            ),
+        )
+        if verification["data"]["status"] == "passed" and not issues:
+            break
+        if repair == 1:
+            raise StepFailed(
+                "verification_failed", "独立复核未通过；保留问题和候选结果，未发布报告"
+            )
+        candidate = await step(
+            7,
+            "repair",
+            lambda: role(
+                "analyst",
+                AnalysisResult,
+                {
+                    **payload,
+                    "previous": candidate["data"],
+                    "previous_tool_calls": candidate.get("tool_calls", []),
+                    "issues": verification["data"]["issues"],
+                    "program_issues": issues,
+                },
+                2,
+            ),
+        )
+        if not has_verified_execution(candidate):
+            raise StepFailed(
+                "repair_not_executed", "修正结果未经独立执行核算，报告未发布"
+            )
+
+    content = {
+        "dataset_id": str(claim.dataset_id),
+        "dataset_version_id": str(version_id),
+        "source_sha256": source.sha256,
+        "related_inputs": related_inputs,
+        "related_sha256": {
+            identifier: value.sha256 for identifier, value in related_sources.items()
+        },
+        "join_validation": join_validation,
+        "knowledge_version_ids": knowledge_ids,
+        "question": claim.question,
+        "plan": plan,
+        "calculation": calculation,
+        "validation": validation,
+        "verification": verification["data"],
+        "analysis": render_claims(candidate["data"], calculation),
+        "evidence": evidence,
+        "model": candidate["model"],
+        "cost_cents": None,
+    }
+    async with session_factory() as session, session.begin():
+        current = await lock_fenced_task(session, claim.id, claim.fencing_token)
+        if (
+            current is None
+            or current.approved_revision != revision
+            or current.plan_revision != revision
+        ):
+            raise LeaseLost
+        await check_analysis_sources(
+            session, claim.owner_id, claim.dataset_id, knowledge_ids, for_update=True
+        )
+        content["usage"] = await summarize_usage(
+            session, claim.id, current.model_call_count
+        )
+        content["cost_cents"] = content["usage"]["cost_cents"]
+        if (
+            current.budget_cents
+            and content["usage"]["reserved_cost_cents"] > current.budget_cents
+        ):
+            raise StepFailed(
+                "cost_budget_exceeded", "供应商回传用量超过预留，已停止报告发布"
+            )
+        report = await publish_report(
+            session,
+            owner_id=claim.owner_id,
+            task_id=claim.id,
+            revision=revision,
+            content=content,
+        )
+        current.result = {"report_id": str(report.id)}
+        current.status = "succeeded"
+        current.phase = "completed"
+        current.finished_at = datetime.now(timezone.utc)
+        current.lease_owner = None
+        current.lease_expires_at = None
+        await insert_event(
+            session, claim.id, "report_ready", {"report_id": str(report.id)}
+        )
+        await append_message(
+            session,
+            claim.id,
+            "assistant",
+            "\n".join(item["text"] for item in content["analysis"]["claims"]),
+            revision,
+            report_id=str(report.id),
+        )

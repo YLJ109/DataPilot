@@ -1,0 +1,389 @@
+import hashlib
+import json
+from datetime import datetime, timezone
+from uuid import UUID
+
+from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exception_handlers import ApiError
+from app.modules.datasets.analysis import analysis_version
+from app.modules.knowledge.repository import find_owned_version
+from app.modules.tasks.conversation import append_message, conversation_messages
+from app.modules.tasks.models import AnalysisTask, TaskEvent
+from app.modules.tasks.repository import (
+    find_by_idempotency_key,
+    find_owned_task,
+    insert_event,
+)
+from app.modules.tasks.schemas import PlanUpdate, TaskCreate, TaskOutput
+
+
+async def create_task(
+    session: AsyncSession,
+    owner_id: UUID,
+    data: TaskCreate,
+    idempotency_key: str,
+    *,
+    evaluation_plan=None,
+    max_open_tasks=300,
+    settings=None,
+) -> tuple[TaskOutput, bool]:
+    from app.modules.tasks.billing import priced
+
+    payload = data.model_dump(mode="json")
+    fingerprint = hashlib.sha256(
+        json.dumps(payload, sort_keys=True).encode()
+    ).hexdigest()
+    async with session.begin():
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"task:{owner_id}:{idempotency_key}"},
+        )
+        existing = await find_by_idempotency_key(session, owner_id, idempotency_key)
+        if existing is not None:
+            if existing.request_hash != fingerprint:
+                raise ApiError(
+                    409, "idempotency_conflict", "同一请求标识不能提交不同内容"
+                )
+            return TaskOutput.model_validate(existing), False
+        if data.budget_cents and (
+            settings is None
+            or not priced(settings)
+            or (data.knowledge_version_ids and not priced(settings, embeddings=True))
+        ):
+            raise ApiError(
+                422,
+                "pricing_unavailable",
+                "当前供应商价格未配置，暂不接受金额预算；任务使用调用次数与输出长度上限",
+            )
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"task-owner:{owner_id}"},
+        )
+        open_tasks = await session.scalar(
+            select(func.count())
+            .select_from(AnalysisTask)
+            .where(
+                AnalysisTask.owner_id == owner_id,
+                AnalysisTask.status.in_(
+                    [
+                        "pending",
+                        "running",
+                        "awaiting_input",
+                        "awaiting_approval",
+                        "cancelling",
+                    ]
+                ),
+            )
+        )
+        if open_tasks >= max_open_tasks:
+            raise ApiError(
+                429,
+                "task_queue_full",
+                "未结束任务数量已达到上限，请先完成或取消已有任务",
+            )
+        version = await analysis_version(
+            session, owner_id, data.dataset_id, data.dataset_version_id
+        )
+        for related in data.related_inputs:
+            await analysis_version(
+                session, owner_id, related.dataset_id, related.version_id
+            )
+        for identifier in data.knowledge_version_ids:
+            if await find_owned_version(session, owner_id, identifier) is None:
+                raise ApiError(404, "knowledge_not_found", "知识版本不存在")
+        task = AnalysisTask(
+            owner_id=owner_id,
+            dataset_id=data.dataset_id,
+            dataset_version_id=version.id,
+            related_inputs=[
+                item.model_dump(mode="json") for item in data.related_inputs
+            ],
+            knowledge_version_ids=[
+                str(item) for item in dict.fromkeys(data.knowledge_version_ids)
+            ],
+            question=data.question,
+            status="awaiting_approval" if evaluation_plan is not None else "pending",
+            phase="planning",
+            idempotency_key=idempotency_key,
+            request_hash=fingerprint,
+            budget_cents=data.budget_cents,
+            review_mode=data.review_mode,
+            plan=evaluation_plan.model_dump(mode="json")
+            if evaluation_plan is not None
+            else None,
+        )
+        session.add(task)
+        await session.flush()
+        await session.refresh(task)
+        await insert_event(
+            session, task.id, "task_created", {"dataset_version_id": str(version.id)}
+        )
+        await append_message(session, task.id, "user", data.question, 1)
+        return TaskOutput.model_validate(task), True
+
+
+async def owned_command(session, owner_id, task_id):
+    task = await find_owned_task(session, owner_id, task_id, for_update=True)
+    if task is None:
+        raise ApiError(404, "task_not_found", "任务不存在")
+    return task
+
+
+def check_revision(task, revision):
+    if task.plan_revision != revision:
+        raise ApiError(409, "revision_conflict", "计划已变更，请刷新后重试")
+
+
+async def update_plan(
+    session: AsyncSession, owner_id: UUID, task_id: UUID, data: PlanUpdate
+) -> TaskOutput:
+    async with session.begin():
+        task = await owned_command(session, owner_id, task_id)
+        check_revision(task, data.revision)
+        if task.status not in {"awaiting_input", "awaiting_approval", "failed"}:
+            raise ApiError(409, "task_not_editable", "当前任务不能修改计划")
+        version = await analysis_version(
+            session, owner_id, task.dataset_id, task.dataset_version_id
+        )
+        from app.modules.validation.plan import validate_plan_columns
+
+        profiles = {}
+        for item in task.related_inputs:
+            related = await analysis_version(
+                session, owner_id, UUID(item["dataset_id"]), UUID(item["version_id"])
+            )
+            profiles[item["version_id"]] = related.profile
+        try:
+            validate_plan_columns(data.plan, version.profile, profiles)
+        except ValueError as error:
+            raise ApiError(422, "invalid_columns", str(error)) from None
+        task.plan = data.plan.model_dump(mode="json")
+        task.plan_revision += 1
+        task.approved_revision = None
+        task.status = "awaiting_approval"
+        task.result = None
+        task.error_code = None
+        task.finished_at = None
+        task.phase = "approval"
+        await insert_event(
+            session, task.id, "plan_updated", {"revision": task.plan_revision}
+        )
+        await session.flush()
+        return TaskOutput.model_validate(task)
+
+
+async def approve_task(session, owner_id, task_id, revision):
+    async with session.begin():
+        task = await owned_command(session, owner_id, task_id)
+        check_revision(task, revision)
+        if task.approved_revision == revision:
+            return TaskOutput.model_validate(task)
+        if task.status != "awaiting_approval" or task.plan is None:
+            raise ApiError(409, "approval_unavailable", "当前任务没有待确认计划")
+        task.approved_revision = revision
+        task.status = "pending"
+        task.phase = "execution"
+        await insert_event(session, task.id, "plan_approved", {"revision": revision})
+        await session.flush()
+        return TaskOutput.model_validate(task)
+
+
+async def supplement_task(session, owner_id, task_id, revision, answer):
+    async with session.begin():
+        task = await owned_command(session, owner_id, task_id)
+        check_revision(task, revision)
+        if task.status != "awaiting_input":
+            raise ApiError(409, "input_unavailable", "任务当前不等待补充")
+        await _continue_conversation(session, task, answer.strip())
+        await session.flush()
+        return TaskOutput.model_validate(task)
+
+
+async def _continue_conversation(session, task, content, client_id=None):
+    if not content or "\x00" in content or len(task.question) + len(content) + 7 > 8000:
+        raise ApiError(
+            422, "invalid_message", "消息为空、含非法字符或累计对话超过8000字"
+        )
+    history = await conversation_messages(session, task)
+    for message in history:
+        if message["id"] <= 0:
+            await append_message(
+                session,
+                task.id,
+                message["role"],
+                message["content"],
+                message["revision"],
+                **{
+                    key: message[key] for key in ("plan", "report_id") if key in message
+                },
+            )
+    task.question += "\n用户追问：" + content
+    task.plan_revision += 1
+    task.approved_revision = None
+    task.plan = None
+    task.status = "pending"
+    task.phase = "planning"
+    task.result = None
+    task.error_code = None
+    task.finished_at = None
+    await append_message(
+        session,
+        task.id,
+        "user",
+        content,
+        task.plan_revision,
+        client_id=str(client_id) if client_id else None,
+    )
+    await insert_event(
+        session, task.id, "input_received", {"revision": task.plan_revision}
+    )
+
+
+async def send_message(session, owner_id, task_id, data, settings):
+    async with session.begin():
+        # 与创建任务使用同一个用户配额锁，避免已完成对话重开绕过队列上限。
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"task-owner:{owner_id}"},
+        )
+        task = await owned_command(session, owner_id, task_id)
+        previous = await session.scalar(
+            select(TaskEvent).where(
+                TaskEvent.task_id == task_id,
+                TaskEvent.type == "chat_message",
+                TaskEvent.payload["client_id"].astext == str(data.client_id),
+            )
+        )
+        if previous:
+            if previous.payload["content"] != data.content:
+                raise ApiError(
+                    409, "idempotency_conflict", "同一消息标识不能发送不同内容"
+                )
+            return TaskOutput.model_validate(task)
+        check_revision(task, data.revision)
+        if task.status not in {
+            "awaiting_input",
+            "awaiting_approval",
+            "succeeded",
+            "failed",
+        }:
+            raise ApiError(
+                409, "conversation_busy", "请等待当前回复完成；已取消对话请新建"
+            )
+        if (
+            task.model_call_count >= settings.task_max_model_calls
+            or task.tool_call_count >= settings.task_max_tool_calls
+        ):
+            raise ApiError(
+                409, "call_budget_exceeded", "本次对话调用额度已用完，请新建对话"
+            )
+        if task.status in {"succeeded", "failed"}:
+            count = await session.scalar(
+                select(func.count())
+                .select_from(AnalysisTask)
+                .where(
+                    AnalysisTask.owner_id == owner_id,
+                    AnalysisTask.status.in_(
+                        [
+                            "pending",
+                            "running",
+                            "awaiting_input",
+                            "awaiting_approval",
+                            "cancelling",
+                        ]
+                    ),
+                )
+            )
+            if count >= settings.user_max_open_tasks:
+                raise ApiError(429, "task_queue_full", "未结束任务数量已达到上限")
+        await _continue_conversation(session, task, data.content, data.client_id)
+        await session.flush()
+        return TaskOutput.model_validate(task)
+
+
+async def retry_task(session, owner_id, task_id):
+    async with session.begin():
+        task = await owned_command(session, owner_id, task_id)
+        if task.status != "failed":
+            raise ApiError(409, "retry_unavailable", "只能重试失败任务")
+        task.status = "pending"
+        task.error_code = None
+        task.finished_at = None
+        await insert_event(session, task.id, "task_retried", {})
+        await session.flush()
+        return TaskOutput.model_validate(task)
+
+
+async def cancel_task(
+    session: AsyncSession, owner_id: UUID, task_id: UUID
+) -> TaskOutput | None:
+    async with session.begin():
+        task = await find_owned_task(session, owner_id, task_id, for_update=True)
+        if task is None:
+            return None
+        if task.status in {"cancelled", "cancelling"}:
+            return TaskOutput.model_validate(task)
+        if task.status not in {
+            "pending",
+            "running",
+            "awaiting_input",
+            "awaiting_approval",
+        }:
+            raise ValueError(task.status)
+        if task.status == "running":
+            task.status = "cancelling"
+        else:
+            task.status = "cancelled"
+            task.finished_at = datetime.now(timezone.utc)
+        await insert_event(session, task.id, "cancel_requested", {})
+        await session.flush()
+        return TaskOutput.model_validate(task)
+
+
+async def prepare_evaluation_task(session, owner_id, task_id, plan):
+    async with session.begin():
+        task = await owned_command(session, owner_id, task_id)
+        if task.approved_revision is not None:
+            return
+        if task.status != "awaiting_approval":
+            raise ApiError(409, "evaluation_task_started", "评测任务不处于待确认状态")
+        task.plan = plan.model_dump(mode="json")
+        task.approved_revision = task.plan_revision
+        task.status = "pending"
+        task.phase = "execution"
+        await insert_event(session, task.id, "evaluation_plan_approved", {})
+
+
+async def scoring_result(session, owner_id, task_id):
+    from app.modules.reports.service import report_content
+
+    task = await find_owned_task(session, owner_id, task_id)
+    if task is None:
+        raise ApiError(404, "task_not_found", "任务不存在")
+    result = task.result or {}
+    if result.get("report_id"):
+        result = await report_content(session, owner_id, UUID(result["report_id"]))
+    return task, result or {}
+
+
+async def references_dataset(session, owner_id, dataset_id):
+    from sqlalchemy import or_, select
+
+    return (
+        await session.scalar(
+            select(AnalysisTask.id)
+            .where(
+                AnalysisTask.owner_id == owner_id,
+                or_(
+                    AnalysisTask.dataset_id == dataset_id,
+                    AnalysisTask.related_inputs.contains(
+                        [{"dataset_id": str(dataset_id)}]
+                    ),
+                ),
+            )
+            .limit(1)
+        )
+        is not None
+    )

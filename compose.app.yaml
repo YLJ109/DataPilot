@@ -1,0 +1,83 @@
+# 与 compose.yaml 一起使用。生产由外部 TLS 代理接入，实际域名必须配置 trusted_origins。
+services:
+  api:
+    build:
+      context: ./backend
+      target: app
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: ${DEPLOY_DATABASE_URL:?设置容器网络使用的数据库连接地址}
+      WORKER_ENABLED: "false"
+      EXECUTION_URL: http://executor:8090
+      EXECUTION_TOKEN: ${EXECUTION_TOKEN:?配置至少32字符服务密钥}
+    volumes:
+      - application_storage:/app/storage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  worker:
+    build:
+      context: ./backend
+      target: app
+    command: ["python", "-m", "app.worker"]
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: ${DEPLOY_DATABASE_URL:?设置容器网络使用的数据库连接地址}
+      EXECUTION_URL: http://executor:8090
+      EXECUTION_TOKEN: ${EXECUTION_TOKEN:?配置至少32字符服务密钥}
+    volumes:
+      - application_storage:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  dataset_worker:
+    build:
+      context: ./backend
+      target: app
+    command: ["python", "-m", "app.modules.datasets.worker"]
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: ${DEPLOY_DATABASE_URL:?设置容器网络使用的数据库连接地址}
+    volumes:
+      - application_storage:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  executor:
+    build:
+      context: ./backend
+      target: executor
+    environment:
+      EXECUTION_TOKEN: ${EXECUTION_TOKEN:?配置至少32字符服务密钥}
+      EXECUTION_IMAGE: datapilot-sandbox:local
+      EXECUTION_RESULTS_DIR: /execution-results
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - execution_results:/execution-results
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; r=urllib.request.Request('http://127.0.0.1:8090/health',headers={'Authorization':'Bearer '+os.environ['EXECUTION_TOKEN']}); urllib.request.urlopen(r,timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  application_storage:
+  execution_results:

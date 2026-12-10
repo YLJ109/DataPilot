@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { createPinia } from 'pinia'
+import { NButton } from 'naive-ui'
+import { getTask, listTasks, approveTask, type Task } from './api'
+import { getVersion } from '@/modules/datasets/api'
+import AnalysisView from './AnalysisView.vue'
+import PlanEditor from './PlanEditor.vue'
+import TaskRunDetails from '@/modules/runs/TaskRunDetails.vue'
+import AppModal from '@/shared/ui/AppModal.vue'
+import PlanSummary from './PlanSummary.vue'
+
+vi.mock('./api', async (load) => ({
+  ...(await load<typeof import('./api')>()),
+  getTask: vi.fn(),
+  listTasks: vi.fn(),
+  approveTask: vi.fn(),
+}))
+vi.mock('@/modules/datasets/api', async (load) => ({
+  ...(await load<typeof import('@/modules/datasets/api')>()),
+  getVersion: vi.fn(),
+}))
+const task = {
+  id: 'task-1',
+  question: '比较销售额',
+  status: 'awaiting_approval',
+  phase: 'approval',
+  plan_revision: 1,
+  dataset_id: 'data-1',
+  dataset_version_id: 'version-1',
+  related_inputs: [],
+  created_at: '2026-12-10T10:00:00Z',
+  knowledge_version_ids: [],
+  approved_revision: null,
+  result: null,
+  error_code: null,
+  plan: {
+    metric: '销售额',
+    definition: '实收销售额',
+    currency: 'CNY',
+    date_column: '日期',
+    amount_column: '金额',
+    dimension_column: null,
+    baseline: { start: '2026-04-01', end: '2026-06-30' },
+    comparison: { start: '2026-07-01', end: '2026-09-30' },
+    filters: {},
+    evidence_ids: [],
+    limitations: [],
+  },
+} as Task
+let wrapper: VueWrapper
+beforeEach(() => {
+  vi.mocked(getTask).mockResolvedValue(task)
+  vi.mocked(listTasks).mockResolvedValue({ items: [task], total: 1, page: 1, page_size: 20 })
+  vi.mocked(getVersion).mockResolvedValue({ profile: { columns: ['日期', '金额'] } } as Awaited<
+    ReturnType<typeof getVersion>
+  >)
+  vi.stubGlobal(
+    'EventSource',
+    class {
+      close() {}
+      addEventListener() {}
+    },
+  )
+})
+afterEach(() => {
+  wrapper?.unmount()
+  vi.resetAllMocks()
+  vi.unstubAllGlobals()
+})
+async function page() {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/analysis/:id?', component: AnalysisView }],
+  })
+  await router.push('/analysis/task-1')
+  wrapper = mount(AnalysisView, { global: { plugins: [router, createPinia()] } })
+  await flushPromises()
+  return wrapper
+}
+it('正文保留聊天，完整计划和执行详情按需打开', async () => {
+  await page()
+  expect(
+    wrapper
+      .findAllComponents(AppModal)
+      .find((item) => item.props('title') === '分析计划')!
+      .props('show'),
+  ).toBe(false)
+  expect(wrapper.findComponent(TaskRunDetails).exists()).toBe(false)
+  await wrapper
+    .findAllComponents(NButton)
+    .find((item) => item.text() === '分析计划')!
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.findComponent(PlanEditor).exists()).toBe(true)
+  expect(approveTask).not.toHaveBeenCalled()
+})
+it('完成后的计划显示业务摘要，不显示一屏禁用表单', async () => {
+  vi.mocked(getTask).mockResolvedValue({ ...task, status: 'succeeded' })
+  await page()
+  await wrapper
+    .findAllComponents(NButton)
+    .find((item) => item.text() === '分析计划')!
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.findComponent(PlanEditor).exists()).toBe(false)
+  expect(wrapper.findComponent(PlanSummary).exists()).toBe(true)
+})
+it('未保存计划不能确认执行，放弃后回到对话', async () => {
+  await page()
+  await wrapper
+    .findAllComponents(NButton)
+    .find((item) => item.text() === '查看并确认')!
+    .trigger('click')
+  await flushPromises()
+  wrapper.getComponent(PlanEditor).vm.$emit('dirty', true)
+  await flushPromises()
+  expect(
+    wrapper
+      .findAllComponents(NButton)
+      .find((item) => item.text() === '确认并执行')!
+      .props('disabled'),
+  ).toBe(true)
+  expect(approveTask).not.toHaveBeenCalled()
+  await wrapper
+    .findAllComponents(NButton)
+    .find((item) => item.text() === '放弃修改')!
+    .trigger('click')
+  await flushPromises()
+  expect(
+    wrapper
+      .findAllComponents(AppModal)
+      .find((item) => item.props('title') === '分析计划')!
+      .props('show'),
+  ).toBe(false)
+})

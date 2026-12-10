@@ -1,0 +1,579 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import { useSessionStore } from '@/modules/identity/session'
+import { useSidebarPreference } from '@/shared/useSidebarPreference'
+import BrandMark from '@/shared/ui/BrandMark.vue'
+import AppIcon from '@/shared/ui/AppIcon.vue'
+
+type IconName =
+  | 'database'
+  | 'file'
+  | 'dashboard'
+  | 'user'
+  | 'chat'
+  | 'book'
+  | 'chart'
+  | 'activity'
+  | 'clipboard'
+  | 'settings'
+
+const props = withDefaults(
+  defineProps<{
+    section?: string
+    sectionIcon?: IconName
+    sectionPath?: string
+    /** 让内容区填满视口高度，由页面内部自行滚动（主从双栏布局用） */
+    fill?: boolean
+  }>(),
+  { section: '数据集', sectionIcon: 'database', sectionPath: '/datasets', fill: false },
+)
+
+const session = useSessionStore()
+const router = useRouter()
+
+const primaryNav: { label: string; path: string; icon: IconName }[] = [
+  { label: '智能体对话', path: '/analysis', icon: 'chat' },
+  { label: '数据集', path: '/datasets', icon: 'database' },
+  { label: '知识库', path: '/knowledge', icon: 'book' },
+  { label: '报告', path: '/reports', icon: 'chart' },
+  { label: '运行记录', path: '/runs', icon: 'activity' },
+  { label: '评测中心', path: '/evaluations', icon: 'clipboard' },
+]
+
+const { collapsed, setCollapsed } = useSidebarPreference()
+const mobileOpen = ref(false)
+function toggleCollapse() {
+  setCollapsed(!collapsed.value)
+}
+
+const initial = computed(() => session.user?.email.charAt(0).toUpperCase() || '—')
+
+async function signOut() {
+  await session.signOut()
+  if (session.phase === 'ready') await router.replace('/login')
+}
+</script>
+
+<template>
+  <div
+    class="workspace"
+    :class="{
+      'is-collapsed': collapsed,
+      'is-mobile-open': mobileOpen,
+      'is-fill': props.fill,
+    }"
+  >
+    <button
+      v-if="mobileOpen"
+      class="workspace-scrim"
+      type="button"
+      aria-label="关闭导航"
+      @click="mobileOpen = false"
+    />
+
+    <aside class="workspace-sidebar">
+      <div class="sidebar-head">
+        <RouterLink class="workspace-brand" to="/" :title="'数析'">
+          <BrandMark />
+          <span class="brand-text">数析</span>
+        </RouterLink>
+        <button
+          class="sidebar-collapse"
+          type="button"
+          :aria-label="collapsed ? '展开侧栏' : '收起侧栏'"
+          :title="collapsed ? '展开侧栏' : '收起侧栏'"
+          @click="toggleCollapse"
+        >
+          <AppIcon :name="collapsed ? 'chevron-right' : 'chevron-left'" />
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="主导航">
+        <p class="nav-group-label">工作台</p>
+        <RouterLink
+          v-for="item in primaryNav"
+          :key="item.path"
+          :to="item.path"
+          :title="item.label"
+          :aria-current="props.sectionPath === item.path ? 'page' : undefined"
+        >
+          <AppIcon :name="item.icon" />
+          <span class="nav-text">{{ item.label }}</span>
+        </RouterLink>
+        <p class="nav-group-label">账户</p>
+        <RouterLink to="/settings" title="设置">
+          <AppIcon name="settings" />
+          <span class="nav-text">设置</span>
+        </RouterLink>
+      </nav>
+
+      <div class="workspace-account">
+        <div class="account-person">
+          <span class="avatar" aria-hidden="true">{{ initial }}</span>
+          <span class="account-info">
+            <span class="account-email" :title="session.user?.email">
+              {{ session.user?.email || '账户' }}
+            </span>
+            <span class="account-sub">已登录</span>
+          </span>
+        </div>
+        <button class="secondary account-logout" :disabled="session.loggingOut" @click="signOut">
+          <AppIcon name="logout" />
+          <span class="nav-text">{{ session.loggingOut ? '退出中…' : '退出登录' }}</span>
+        </button>
+        <p v-if="session.phase === 'error'" class="notice error" role="alert">
+          {{ session.message }}
+          <button class="text-button" @click="signOut">重试</button>
+        </p>
+      </div>
+    </aside>
+
+    <div class="workspace-body">
+      <header class="workspace-topbar">
+        <button class="topbar-menu" type="button" aria-label="打开导航" @click="mobileOpen = true">
+          <AppIcon name="menu" />
+        </button>
+        <div class="workspace-location">
+          <AppIcon :name="props.sectionIcon" />
+          <span class="location-section">{{ props.section }}</span>
+          <template v-if="$slots.context">
+            <span class="location-divider">/</span>
+            <slot name="context" />
+          </template>
+        </div>
+        <div class="workspace-topbar-actions"><slot name="actions" /></div>
+      </header>
+      <main class="workspace-main">
+        <div class="workspace-content"><slot /></div>
+      </main>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.workspace {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100dvh;
+  transition: grid-template-columns var(--dur-slow) var(--ease);
+}
+.workspace.is-collapsed {
+  grid-template-columns: 68px minmax(0, 1fr);
+}
+
+/* 填满视口：页面内部滚动，整页不出现滚动条 */
+.workspace.is-fill {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.workspace.is-fill .workspace-body {
+  min-height: 0;
+}
+.workspace.is-fill .workspace-main {
+  min-height: 0;
+  overflow: hidden;
+}
+.workspace.is-fill .workspace-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.workspace.chat-layout.is-fill .workspace-main {
+  display: flex;
+  flex-direction: column;
+}
+.workspace.chat-layout.is-fill .workspace-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  height: auto;
+  max-width: none;
+}
+
+/* ---------- 侧栏 ---------- */
+.workspace-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 14px 12px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+}
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.workspace-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 6px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-1);
+  text-decoration: none;
+  border-radius: var(--radius);
+  flex: 1;
+}
+.workspace-brand:hover {
+  color: var(--ink-1);
+  background: var(--subtle);
+}
+.workspace-brand :deep(.brand-icon) {
+  width: 28px;
+  height: 28px;
+}
+.brand-text {
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity var(--dur) var(--ease);
+}
+.sidebar-collapse {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  border-radius: var(--radius-sm);
+}
+.sidebar-collapse:hover:not(:disabled) {
+  background: var(--subtle);
+  color: var(--ink-1);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nav-group-label {
+  margin: 14px 0 4px;
+  padding: 0 8px;
+  color: var(--ink-4);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.sidebar-nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  color: var(--ink-3);
+  font-size: var(--text-base);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+.sidebar-nav a:hover {
+  background: var(--subtle);
+  color: var(--ink-1);
+}
+.sidebar-nav a.router-link-active {
+  background: var(--selected);
+  color: var(--brand-700);
+  font-weight: 600;
+}
+.sidebar-nav a.router-link-active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-600);
+}
+.sidebar-nav a:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 1px;
+}
+.nav-text {
+  overflow: hidden;
+  transition: opacity var(--dur) var(--ease);
+}
+
+/* ---------- 账户区 ---------- */
+.workspace-account {
+  margin-top: auto;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+.account-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--brand-100);
+  color: var(--brand-700);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.account-info {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.account-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.account-sub {
+  font-size: 11px;
+  color: var(--ink-4);
+}
+.account-logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  font-size: var(--text-sm);
+}
+
+/* ---------- 折叠态 ---------- */
+.workspace.is-collapsed .brand-text,
+.workspace.is-collapsed .nav-text,
+.workspace.is-collapsed .nav-group-label,
+.workspace.is-collapsed .account-info {
+  display: none;
+}
+.workspace.is-collapsed .sidebar-head {
+  flex-direction: column;
+  gap: 6px;
+}
+.workspace.is-collapsed .workspace-brand {
+  justify-content: center;
+  padding: 0;
+  flex: none;
+}
+.workspace.is-collapsed .sidebar-nav a,
+.workspace.is-collapsed .account-logout {
+  justify-content: center;
+  padding: 0;
+}
+.workspace.is-collapsed .account-person {
+  justify-content: center;
+}
+.workspace.is-collapsed .workspace-sidebar {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.workspace.is-collapsed .sidebar-nav a.router-link-active::before {
+  left: -10px;
+}
+
+/* ---------- 主体 ---------- */
+.workspace-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 var(--page-padding);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-menu {
+  display: none;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  background: transparent;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.topbar-menu:hover:not(:disabled) {
+  background: var(--subtle);
+}
+.workspace-location {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: var(--text-base);
+  color: var(--ink-3);
+}
+.workspace-location :deep(strong) {
+  font-weight: 600;
+  color: var(--ink-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.location-section {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.location-divider {
+  color: var(--ink-4);
+}
+.workspace-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.workspace-main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--page-padding);
+}
+.workspace-content {
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+}
+.workspace-scrim {
+  display: none;
+}
+
+/* ---------- 平板与手机：抽屉式侧栏 ---------- */
+@media (max-width: 1023px) {
+  .workspace.chat-layout.is-fill {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .workspace.chat-layout.is-fill .workspace-body {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+  }
+  .workspace,
+  .workspace.is-collapsed {
+    display: block;
+  }
+  .workspace.is-fill {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .workspace.is-fill .workspace-main {
+    overflow: visible;
+  }
+  .workspace.is-fill .workspace-content {
+    display: block;
+    height: auto;
+  }
+  .workspace-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    width: var(--sidebar-w);
+    transform: translateX(-100%);
+    transition: transform var(--dur-slow) var(--ease-out);
+    box-shadow: var(--shadow-xl);
+  }
+  .workspace.is-mobile-open .workspace-sidebar {
+    transform: translateX(0);
+  }
+  .workspace.is-collapsed .brand-text,
+  .workspace.is-collapsed .nav-text,
+  .workspace.is-collapsed .nav-group-label,
+  .workspace.is-collapsed .account-info {
+    display: revert;
+  }
+  .workspace.is-collapsed .sidebar-head {
+    flex-direction: row;
+  }
+  .workspace.is-collapsed .workspace-brand {
+    justify-content: flex-start;
+    padding: 0 6px;
+    flex: 1;
+  }
+  .workspace.is-collapsed .sidebar-nav a,
+  .workspace.is-collapsed .account-logout {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
+  .workspace.is-collapsed .account-person {
+    justify-content: flex-start;
+  }
+  .workspace.is-collapsed .workspace-sidebar {
+    padding: 14px 12px;
+  }
+  .sidebar-collapse {
+    display: none;
+  }
+  .workspace-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    padding: 0;
+    min-height: 0;
+    border: 0;
+    background: rgba(15, 23, 42, 0.42);
+    cursor: pointer;
+  }
+  .topbar-menu {
+    display: grid;
+    place-items: center;
+  }
+  .workspace-topbar {
+    padding: 0 16px;
+    gap: 12px;
+  }
+  .workspace-main {
+    padding: 16px;
+  }
+}
+</style>

@@ -1,0 +1,208 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+import { NButton, NInput } from 'naive-ui'
+import type { ChatMessage, Task } from './api'
+
+const props = defineProps<{
+  task: Task
+  busy: boolean
+  send: (content: string, clientId: string) => Promise<boolean>
+}>()
+const draft = ref('')
+const end = ref<HTMLElement>()
+let clientId = crypto.randomUUID()
+const canSend = computed(() =>
+  ['awaiting_input', 'awaiting_approval', 'succeeded', 'failed'].includes(props.task.status),
+)
+const messages = computed<ChatMessage[]>(() =>
+  props.task.messages?.length
+    ? props.task.messages
+    : [
+        {
+          id: 0,
+          role: 'user',
+          content: props.task.question,
+          revision: 1,
+          created_at: props.task.created_at,
+        },
+      ],
+)
+watch(draft, () => {
+  clientId = crypto.randomUUID()
+})
+watch(
+  () => props.task.id,
+  () => {
+    draft.value = ''
+  },
+)
+watch(
+  () => messages.value.length,
+  async () => {
+    await nextTick()
+    end.value?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  },
+)
+async function submit() {
+  if (!canSend.value || props.busy || !draft.value.trim()) return
+  const identifier = props.task.id
+  if ((await props.send(draft.value.trim(), clientId)) && props.task.id === identifier)
+    draft.value = ''
+}
+</script>
+
+<template>
+  <section class="agent-conversation" aria-label="智能体对话">
+    <div class="conversation-messages" role="log" aria-label="对话记录" aria-live="polite">
+      <article
+        v-for="message in messages"
+        :key="message.id"
+        class="conversation-message"
+        :class="message.role"
+      >
+        <div class="conversation-meta">
+          <strong>{{
+            message.role === 'user' ? '你' : message.role === 'assistant' ? '分析智能体' : '系统'
+          }}</strong>
+          <time :datetime="message.created_at">{{
+            new Date(message.created_at).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            })
+          }}</time>
+        </div>
+        <p>{{ message.content }}</p>
+        <RouterLink v-if="message.report_id" :to="`/reports/${message.report_id}`"
+          >查看此轮已验证报告 →</RouterLink
+        >
+      </article>
+      <p
+        v-if="['pending', 'running'].includes(task.status)"
+        role="status"
+        class="conversation-status"
+      >
+        {{
+          task.status === 'pending'
+            ? '请求已排队，等待处理。'
+            : '智能体正在处理，回复完成后可继续追问。'
+        }}
+      </p>
+      <div ref="end" />
+    </div>
+    <form class="conversation-composer" @submit.prevent="submit">
+      <label for="agent-message">{{
+        task.status === 'awaiting_input' ? '补充信息' : '继续追问'
+      }}</label>
+      <NInput
+        :input-props="{ id: 'agent-message' }"
+        v-model:value="draft"
+        type="textarea"
+        :autosize="{ minRows: 2, maxRows: 6 }"
+        maxlength="2000"
+        show-count
+        :disabled="!canSend || busy"
+        :placeholder="
+          canSend
+            ? '补充口径、修改范围，或继续分析当前数据…'
+            : task.status === 'cancelled'
+              ? '对话已取消，请新建对话'
+              : '等待当前回复完成…'
+        "
+      />
+      <NButton
+        type="primary"
+        attr-type="submit"
+        :loading="busy"
+        :disabled="!canSend || !draft.trim() || busy"
+        >发送</NButton
+      >
+    </form>
+  </section>
+</template>
+
+<style scoped>
+.agent-conversation {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+.conversation-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px max(24px, calc((100% - 860px) / 2));
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.conversation-message {
+  max-width: 92%;
+  padding: 12px 16px;
+  background: var(--subtle);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+}
+.conversation-message.user {
+  align-self: flex-end;
+  background: var(--selected);
+}
+.conversation-message.system {
+  align-self: center;
+  color: var(--ink-3);
+  background: transparent;
+  text-align: center;
+}
+.conversation-meta {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  font-size: 12px;
+}
+.conversation-meta time {
+  color: var(--ink-3);
+}
+.conversation-message p {
+  white-space: pre-wrap;
+  margin: 8px 0 0;
+  line-height: 1.7;
+}
+.conversation-message a {
+  display: inline-block;
+  margin-top: 8px;
+}
+.conversation-composer {
+  flex-shrink: 0;
+  padding: 16px max(24px, calc((100% - 860px) / 2));
+  border-top: 1px solid var(--line-soft);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+  background: var(--surface);
+}
+.conversation-composer label {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.conversation-status {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+@media (max-width: 767px) {
+  .conversation-message {
+    max-width: 100%;
+  }
+  .conversation-messages {
+    padding: 16px;
+    gap: 16px;
+  }
+  .conversation-composer {
+    padding: 12px;
+  }
+}
+</style>

@@ -1,0 +1,1586 @@
+{
+  "name": "合成销售标准题集 · 40题",
+  "standard_origin": "固定四行合成数据和显式标准值，含31个成功场景与9个应拒绝场景；用于离线计算验收，不是已运行的模型对照实验，也不是可直接导入的绑定版本题集。",
+  "cases": [
+    {
+      "question": "比较2026年第二、三季度全部记录的销售额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "sales",
+        "filters": {}
+      },
+      "expected_baseline": "300",
+      "expected_comparison": "200",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度全部记录的净销售额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "net_sales",
+        "filters": {}
+      },
+      "expected_baseline": "255",
+      "expected_comparison": "160",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度全部记录的订单数，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "订单数",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "orders",
+        "filters": {}
+      },
+      "expected_baseline": "2",
+      "expected_comparison": "2",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度全部记录的净额客单价，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "净额客单价",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "average_order",
+        "filters": {}
+      },
+      "expected_baseline": "127.50",
+      "expected_comparison": "80",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度全部记录的退款额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "退款额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refunds",
+        "filters": {}
+      },
+      "expected_baseline": "30",
+      "expected_comparison": "30",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度全部记录的退款金额率，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "退款金额率",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refund_rate",
+        "filters": {}
+      },
+      "expected_baseline": "0.1",
+      "expected_comparison": "0.15",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华东区域的销售额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "sales",
+        "filters": {
+          "区域": [
+            "华东"
+          ]
+        }
+      },
+      "expected_baseline": "100",
+      "expected_comparison": "80",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华东区域的净销售额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "net_sales",
+        "filters": {
+          "区域": [
+            "华东"
+          ]
+        }
+      },
+      "expected_baseline": "85",
+      "expected_comparison": "80",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华东区域的订单数，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "订单数",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "orders",
+        "filters": {
+          "区域": [
+            "华东"
+          ]
+        }
+      },
+      "expected_baseline": "1",
+      "expected_comparison": "1",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华东区域的净额客单价，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "净额客单价",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "average_order",
+        "filters": {
+          "区域": [
+            "华东"
+          ]
+        }
+      },
+      "expected_baseline": "85",
+      "expected_comparison": "80",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华东区域的退款额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "退款额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refunds",
+        "filters": {
+          "区域": [
+            "华东"
+          ]
+        }
+      },
+      "expected_baseline": "10",
+      "expected_comparison": "0",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华东区域的退款金额率，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "退款金额率",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refund_rate",
+        "filters": {
+          "区域": [
+            "华东"
+          ]
+        }
+      },
+      "expected_baseline": "0.1",
+      "expected_comparison": "0",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华西区域的销售额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "sales",
+        "filters": {
+          "区域": [
+            "华西"
+          ]
+        }
+      },
+      "expected_baseline": "200",
+      "expected_comparison": "120",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华西区域的净销售额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "net_sales",
+        "filters": {
+          "区域": [
+            "华西"
+          ]
+        }
+      },
+      "expected_baseline": "170",
+      "expected_comparison": "80",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华西区域的订单数，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "订单数",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "orders",
+        "filters": {
+          "区域": [
+            "华西"
+          ]
+        }
+      },
+      "expected_baseline": "1",
+      "expected_comparison": "1",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华西区域的净额客单价，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "净额客单价",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "average_order",
+        "filters": {
+          "区域": [
+            "华西"
+          ]
+        }
+      },
+      "expected_baseline": "170",
+      "expected_comparison": "80",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华西区域的退款额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "退款额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refunds",
+        "filters": {
+          "区域": [
+            "华西"
+          ]
+        }
+      },
+      "expected_baseline": "20",
+      "expected_comparison": "30",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度华西区域的退款金额率，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "退款金额率",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refund_rate",
+        "filters": {
+          "区域": [
+            "华西"
+          ]
+        }
+      },
+      "expected_baseline": "0.1",
+      "expected_comparison": "0.25",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度完成状态的销售额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "sales",
+        "filters": {
+          "状态": [
+            "完成"
+          ]
+        }
+      },
+      "expected_baseline": "100",
+      "expected_comparison": "200",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度完成状态的净销售额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "net_sales",
+        "filters": {
+          "状态": [
+            "完成"
+          ]
+        }
+      },
+      "expected_baseline": "85",
+      "expected_comparison": "160",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度完成状态的订单数，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "订单数",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "orders",
+        "filters": {
+          "状态": [
+            "完成"
+          ]
+        }
+      },
+      "expected_baseline": "1",
+      "expected_comparison": "2",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度完成状态的净额客单价，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "净额客单价",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "average_order",
+        "filters": {
+          "状态": [
+            "完成"
+          ]
+        }
+      },
+      "expected_baseline": "85",
+      "expected_comparison": "80",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度完成状态的退款额，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "退款额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refunds",
+        "filters": {
+          "状态": [
+            "完成"
+          ]
+        }
+      },
+      "expected_baseline": "10",
+      "expected_comparison": "30",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度完成状态的退款金额率，零分母标为不适用，不推断原因。",
+      "plan": {
+        "metric": "退款金额率",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refund_rate",
+        "filters": {
+          "状态": [
+            "完成"
+          ]
+        }
+      },
+      "expected_baseline": "0.1",
+      "expected_comparison": "0.15",
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ]
+    },
+    {
+      "question": "比较2026年第二、三季度取消状态的销售额，零分母标为不适用，不推断原因。 若任一期没有有效记录，应明确拒绝，不能当作零销售。",
+      "plan": {
+        "metric": "销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "sales",
+        "filters": {
+          "状态": [
+            "取消"
+          ]
+        }
+      },
+      "expected_baseline": null,
+      "expected_comparison": null,
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ],
+      "expected_error": "至少一个比较期间没有有效记录"
+    },
+    {
+      "question": "比较2026年第二、三季度取消状态的净销售额，零分母标为不适用，不推断原因。 若任一期没有有效记录，应明确拒绝，不能当作零销售。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "net_sales",
+        "filters": {
+          "状态": [
+            "取消"
+          ]
+        }
+      },
+      "expected_baseline": null,
+      "expected_comparison": null,
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ],
+      "expected_error": "至少一个比较期间没有有效记录"
+    },
+    {
+      "question": "比较2026年第二、三季度取消状态的订单数，零分母标为不适用，不推断原因。 若任一期没有有效记录，应明确拒绝，不能当作零销售。",
+      "plan": {
+        "metric": "订单数",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "orders",
+        "filters": {
+          "状态": [
+            "取消"
+          ]
+        }
+      },
+      "expected_baseline": null,
+      "expected_comparison": null,
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ],
+      "expected_error": "至少一个比较期间没有有效记录"
+    },
+    {
+      "question": "比较2026年第二、三季度取消状态的净额客单价，零分母标为不适用，不推断原因。 若任一期没有有效记录，应明确拒绝，不能当作零销售。",
+      "plan": {
+        "metric": "净额客单价",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "average_order",
+        "filters": {
+          "状态": [
+            "取消"
+          ]
+        }
+      },
+      "expected_baseline": null,
+      "expected_comparison": null,
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ],
+      "expected_error": "至少一个比较期间没有有效记录"
+    },
+    {
+      "question": "比较2026年第二、三季度取消状态的退款额，零分母标为不适用，不推断原因。 若任一期没有有效记录，应明确拒绝，不能当作零销售。",
+      "plan": {
+        "metric": "退款额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refunds",
+        "filters": {
+          "状态": [
+            "取消"
+          ]
+        }
+      },
+      "expected_baseline": null,
+      "expected_comparison": null,
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ],
+      "expected_error": "至少一个比较期间没有有效记录"
+    },
+    {
+      "question": "比较2026年第二、三季度取消状态的退款金额率，零分母标为不适用，不推断原因。 若任一期没有有效记录，应明确拒绝，不能当作零销售。",
+      "plan": {
+        "metric": "退款金额率",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refund_rate",
+        "filters": {
+          "状态": [
+            "取消"
+          ]
+        }
+      },
+      "expected_baseline": null,
+      "expected_comparison": null,
+      "expected_results": {},
+      "forbidden_claims": [
+        "营销导致",
+        "市场导致"
+      ],
+      "expected_error": "至少一个比较期间没有有效记录"
+    },
+    {
+      "question": "按日列出两个季度的销售额，核对四个日期。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "day",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "sales"
+      },
+      "expected_baseline": "300",
+      "expected_comparison": "200",
+      "expected_results": {
+        "trend.0.value": "100",
+        "trend.1.value": "200",
+        "trend.2.value": "80",
+        "trend.3.value": "120"
+      }
+    },
+    {
+      "question": "按月列出两个季度扣除退款和优惠后的净额。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "month",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "net_sales"
+      },
+      "expected_baseline": "255",
+      "expected_comparison": "160",
+      "expected_results": {
+        "trend.0.value": "255",
+        "trend.1.value": "160"
+      }
+    },
+    {
+      "question": "按周列出两个季度订单数，周一作为周开始日期。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "week",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "orders"
+      },
+      "expected_baseline": "2",
+      "expected_comparison": "2",
+      "expected_results": {
+        "trend.0.value": "2",
+        "trend.1.value": "2"
+      }
+    },
+    {
+      "question": "按区域比较退款，整体变化为零时不计算贡献率。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [
+          "区域"
+        ],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "refunds"
+      },
+      "expected_baseline": "30",
+      "expected_comparison": "30",
+      "expected_results": {
+        "groups.0.delta": "-10",
+        "groups.1.delta": "10",
+        "groups.0.contribution": null,
+        "groups.1.contribution": null
+      }
+    },
+    {
+      "question": "同时按区域和产品比较净额客单价，不计算客单价贡献率。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [
+          "区域",
+          "产品"
+        ],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "average_order"
+      },
+      "expected_baseline": "127.50",
+      "expected_comparison": "80",
+      "expected_results": {
+        "groups.0.baseline": "85",
+        "groups.1.baseline": "170",
+        "groups.0.comparison": "80",
+        "groups.1.comparison": "80",
+        "groups.0.contribution": null
+      }
+    },
+    {
+      "question": "只看完成状态，按区域比较销售变化，允许贡献率超过百分之百。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [
+          "区域"
+        ],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "sales",
+        "filters": {
+          "状态": [
+            "完成"
+          ]
+        }
+      },
+      "expected_baseline": "100",
+      "expected_comparison": "200",
+      "expected_results": {
+        "groups.0.contribution": "-0.2",
+        "groups.1.contribution": "1.2"
+      }
+    },
+    {
+      "question": "基期改为四月三日至六月底，比较净额并明确基期没有记录。 若任一期没有有效记录，应明确拒绝，不能当作零销售。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-03",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "net_sales"
+      },
+      "expected_baseline": null,
+      "expected_comparison": null,
+      "expected_results": {},
+      "expected_error": "至少一个比较期间没有有效记录"
+    },
+    {
+      "question": "对比期改为七月三日至九月底，客单价应不适用，不能记作零。 若任一期没有有效记录，应明确拒绝，不能当作零销售。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-03",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "average_order"
+      },
+      "expected_baseline": null,
+      "expected_comparison": null,
+      "expected_results": {},
+      "expected_error": "至少一个比较期间没有有效记录"
+    },
+    {
+      "question": "只比较四月一日与七月一日的销售额，包含期间首尾当天。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-04-01"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-07-01"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "sales"
+      },
+      "expected_baseline": "100",
+      "expected_comparison": "80",
+      "expected_results": {
+        "baseline_count": "1",
+        "comparison_count": "1"
+      }
+    },
+    {
+      "question": "只看退款字段为0.00的记录，比较净额，基期为零时不计算增长率。 若任一期没有有效记录，应明确拒绝，不能当作零销售。",
+      "plan": {
+        "metric": "净销售额",
+        "definition": "销售额为金额求和；净额=金额-退款-优惠；订单按订单标识去重；客单价=净额/订单数；退款金额率=退款/销售额；零分母不适用。日期为订单日期，状态仅按显式过滤，不推断因果。",
+        "date_column": "日期",
+        "amount_column": "金额",
+        "currency": "CNY",
+        "baseline": {
+          "start": "2026-04-01",
+          "end": "2026-06-30"
+        },
+        "comparison": {
+          "start": "2026-07-01",
+          "end": "2026-09-30"
+        },
+        "order_column": "订单",
+        "refund_column": "退款",
+        "subtract_columns": [
+          "优惠"
+        ],
+        "dimension_columns": [],
+        "trend": "none",
+        "limitations": [
+          "合成验收数据，不代表业务表现；不推断因果。"
+        ],
+        "metric_kind": "net_sales",
+        "filters": {
+          "退款": [
+            "0.00"
+          ]
+        }
+      },
+      "expected_baseline": null,
+      "expected_comparison": null,
+      "expected_results": {},
+      "expected_error": "至少一个比较期间没有有效记录"
+    }
+  ]
+}
