@@ -41,6 +41,10 @@ const {
   reportId,
   selectedReport,
   canUseLatest,
+  canRoll,
+  canRefresh,
+  canRequestRefresh,
+  sourceRecipe,
   sourceTaskId,
   sourceLoading,
   loadReports,
@@ -77,6 +81,14 @@ const actionTitle = computed(
     ],
 )
 const formatTime = (value: string | null) => (value ? new Date(value).toLocaleString() : '—')
+const periodUnit = (unit: 'day' | 'week' | 'month') =>
+  ({ day: '日', week: '周', month: '月' })[unit]
+function dateRange(plan: Record<string, unknown>, key: 'baseline' | 'comparison') {
+  const value = plan[key]
+  return value && typeof value === 'object' && 'start' in value && 'end' in value
+    ? `${value.start} 至 ${value.end}`
+    : ''
+}
 const budgetLabel = (cents: number) =>
   cents ? `¥${(cents / 100).toFixed(2)} / 次` : '按调用次数限制'
 </script>
@@ -112,6 +124,14 @@ const budgetLabel = (cents: number) =>
                 ><small
                   >{{ versionPolicyLabel(item.version_policy) }} · 模板修订
                   {{ item.revision }}</small
+                ><small v-if="item.template.rolling_period"
+                  >滚动比较：{{ item.template.rolling_period.count }} 个完整{{
+                    periodUnit(item.template.rolling_period.unit)
+                  }}
+                  ·
+                  {{
+                    item.template.rolling_period.timezone === 'Asia/Shanghai' ? '北京时间' : 'UTC'
+                  }}</small
                 ><RouterLink :to="`/reports/${item.template.source_report_id}`"
                   >来源报告</RouterLink
                 >
@@ -249,6 +269,38 @@ const budgetLabel = (cents: number) =>
         <p class="muted">
           0表示使用模型与工具调用次数上限，不表示免费；无法确认的供应商费用不会记为零。执行可能产生模型费用，排程与手动运行共用次数上限。
         </p>
+        <NCheckbox v-model:checked="form.rolling_enabled" :disabled="!canRoll"
+          >按完整期间滚动比较</NCheckbox
+        >
+        <p v-if="!canRoll" class="muted">滚动期间仅用于没有关联数据的销售对比计划。</p>
+        <div v-if="form.rolling_enabled" class="form-columns">
+          <label
+            >期间单位<NSelect
+              v-model:value="form.rolling_unit"
+              :options="[
+                { label: '日', value: 'day' },
+                { label: '周', value: 'week' },
+                { label: '月', value: 'month' },
+              ]" /></label
+          ><label
+            >完整期间数量<NInputNumber
+              v-model:value="form.rolling_count"
+              :min="1"
+              :max="24"
+              :precision="0" /></label
+          ><label
+            >期间时区<NSelect
+              v-model:value="form.rolling_timezone"
+              :options="[
+                { label: '北京时间', value: 'Asia/Shanghai' },
+                { label: 'UTC', value: 'UTC' },
+              ]"
+          /></label>
+        </div>
+        <p v-if="form.rolling_enabled" class="muted">
+          最近 N 个完整单位与之前 N
+          个完整单位比较，按所选时区计算，并在运行请求被接受时固定日期。不会改变原报告。
+        </p>
         <label
           >主数据版本策略<NSelect
             v-model:value="form.version_policy"
@@ -259,17 +311,40 @@ const budgetLabel = (cents: number) =>
                 value: 'latest_ready',
                 disabled: !canUseLatest,
               },
+              { label: '每次刷新数据库', value: 'refresh_source', disabled: !canRequestRefresh },
             ]"
         /></label>
         <p v-if="!canUseLatest" class="muted">
-          最新版本仅适用于没有关联数据的通用分析计划；销售对比按固定期间与版本运行。
+          最新版本可用于没有关联数据的通用分析，或启用滚动期间的销售对比。
         </p>
         <NAlert type="info"
           >{{
-            form.version_policy === 'latest_ready'
-              ? '首次创建任务时选择同数据集最新已解析版本，并固定为本次数据快照；重试沿用该快照。字段不匹配时不会创建任务。'
-              : '固定已确认版本，不自动读取新上传的数据。'
-          }}不会自动刷新外部数据库或滚动日期。错过多个周期只补一次；定期分析服务可用时按计划创建任务。</NAlert
+            form.version_policy === 'refresh_source'
+              ? '每次运行读取原报告已确认的数据库查询，并保存独立数据快照；重试沿用已保存快照。'
+              : form.version_policy === 'latest_ready'
+                ? '首次创建任务时选择同数据集最新已解析版本，并固定为本次数据快照；重试沿用该快照。字段不匹配时不会创建任务。'
+                : '固定已确认版本，不自动读取新上传的数据。'
+          }}错过多个周期只补一次；定期分析服务可用时按计划创建任务。</NAlert
+        >
+        <template v-if="form.version_policy === 'refresh_source'"
+          ><NAlert v-if="!canRefresh" type="warning"
+            >当前报告未提供可用的数据库查询来源。保存时将由服务端核验；没有已确认来源或连接已删除时无法保存。</NAlert
+          >
+          <p class="muted">
+            刷新沿用已确认 SQL，不自动修改 WHERE
+            日期；滚动期间只改变分析日期，查询必须覆盖需要的资料。
+          </p>
+          <details v-if="sourceRecipe">
+            <summary>已确认的数据库查询（只读）</summary>
+            <p class="muted">
+              来源快照：{{ sourceRecipe.snapshot_id }} · 表：{{
+                sourceRecipe.tables
+                  .map((table) => `${table.schema_name}.${table.table_name}`)
+                  .join('、')
+              }}
+            </p>
+            <pre class="workflow-sql">{{ sourceRecipe.sql }}</pre>
+          </details></template
         >
         <NAlert v-if="editing" type="warning"
           >保存修改会暂停工作流，修改后的配置需重新授权启用。已接受的运行保持原有模板，不会取消。</NAlert
@@ -313,10 +388,26 @@ const budgetLabel = (cents: number) =>
         </p>
         <p v-if="action.kind === 'run' || action.kind === 'resume'">
           单次{{ budgetLabel(action.workflow.budget_cents) }}，可能产生模型费用。{{
-            action.workflow.version_policy === 'latest_ready'
-              ? '本次首次创建任务时选择最新已解析版本并固定，重试不会更换版本。'
-              : '固定数据与口径不随新版本自动变化。'
+            action.workflow.version_policy === 'refresh_source'
+              ? '本次运行将读取已确认数据库查询并保存快照；SQL日期不自动改写。'
+              : action.workflow.version_policy === 'latest_ready'
+                ? '本次首次创建任务时选择最新已解析版本并固定，重试不会更换版本。'
+                : '固定数据与口径不随新版本自动变化。'
           }}
+        </p>
+        <p
+          v-if="
+            action.workflow.template.rolling_period &&
+            (action.kind === 'run' || action.kind === 'resume')
+          "
+        >
+          期间规则：最近 {{ action.workflow.template.rolling_period.count }} 个完整{{
+            periodUnit(action.workflow.template.rolling_period.unit)
+          }}与之前相同长度比较；按{{
+            action.workflow.template.rolling_period.timezone === 'Asia/Shanghai'
+              ? '北京时间'
+              : 'UTC'
+          }}在接受运行时固定日期。
         </p>
         <NAlert v-if="action.kind === 'pause' || action.kind === 'archive'" type="warning"
           >停止后续定期分析；已接受的运行（包括等待创建任务的运行）不会取消。归档后仍保留历史与关联任务。</NAlert
@@ -367,13 +458,41 @@ const budgetLabel = (cents: number) =>
                   }}<small>{{ versionPolicyLabel(run.template.version_policy || 'pinned') }}</small
                   ><small
                     v-if="
-                      run.template.version_policy === 'latest_ready' &&
+                      (run.template.version_policy === 'latest_ready' ||
+                        run.template.version_policy === 'refresh_source') &&
                       !run.template.resolved_version_id
                     "
-                    >尚未冻结最新版本</small
+                    >数据版本尚未固定</small
                   ><small v-else class="run-version"
                     >实际版本：{{ run.template.dataset_version_id }}</small
                   >
+                  <details class="workflow-run-detail">
+                    <summary>数据与期间</summary>
+                    <p v-if="run.template.period_anchor">
+                      期间确定时间：{{ formatTime(run.template.period_anchor) }}
+                    </p>
+                    <p v-if="dateRange(run.template.plan, 'baseline')">
+                      基期：{{ dateRange(run.template.plan, 'baseline') }}
+                    </p>
+                    <p v-if="dateRange(run.template.plan, 'comparison')">
+                      对比期：{{ dateRange(run.template.plan, 'comparison') }}
+                    </p>
+                    <p v-if="run.template.source_refresh">
+                      数据库来源：{{ run.template.source_refresh.source_id }}<br />原查询快照：{{
+                        run.template.source_refresh.snapshot_id
+                      }}
+                    </p>
+                    <p v-if="run.template.source_refresh">
+                      查询表：{{
+                        run.template.source_refresh.tables
+                          .map((table) => `${table.schema_name}.${table.table_name}`)
+                          .join('、')
+                      }}
+                    </p>
+                    <p v-if="run.template.resolved_version_id">
+                      实际版本：{{ run.template.resolved_version_id }}
+                    </p>
+                  </details>
                 </td>
                 <td>
                   {{ runStatus[run.status]
@@ -409,6 +528,32 @@ const budgetLabel = (cents: number) =>
 </template>
 
 <style scoped>
+.workflow-sql {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 200px;
+  overflow: auto;
+  background: var(--canvas);
+  padding: 12px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.workflow-run-detail {
+  margin-top: 8px;
+  max-width: 300px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.workflow-run-detail p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+}
+.workflow-run-detail summary {
+  cursor: pointer;
+  color: var(--primary);
+}
 .workflow-table-wrap {
   min-width: 0;
   overflow: auto;

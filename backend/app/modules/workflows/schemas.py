@@ -5,11 +5,19 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
+class RollingPeriod(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    unit: Literal["day", "week", "month"]
+    count: int = Field(ge=1, le=24, strict=True)
+    timezone: Literal["UTC", "Asia/Shanghai"] = "Asia/Shanghai"
+
+
 class WorkflowCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=120)
     source_task_id: UUID
-    version_policy: Literal["pinned", "latest_ready"] = "pinned"
+    version_policy: Literal["pinned", "latest_ready", "refresh_source"] = "pinned"
+    rolling_period: RollingPeriod | None = None
     interval_minutes: int = Field(ge=15, le=43200)
     max_runs: int = Field(ge=1, le=1000)
     budget_cents: int = Field(default=0, ge=0, le=100000)
@@ -22,7 +30,8 @@ class WorkflowUpdate(BaseModel):
     interval_minutes: int | None = Field(default=None, ge=15, le=43200)
     max_runs: int | None = Field(default=None, ge=1, le=1000)
     budget_cents: int | None = Field(default=None, ge=0, le=100000)
-    version_policy: Literal["pinned", "latest_ready"] | None = None
+    version_policy: Literal["pinned", "latest_ready", "refresh_source"] | None = None
+    rolling_period: RollingPeriod | None = None
 
 
 class ExecutionAuthorization(BaseModel):
@@ -45,7 +54,7 @@ class WorkflowOutput(BaseModel):
     source_plan_revision: int
     template: dict
     revision: int
-    version_policy: Literal["pinned", "latest_ready"]
+    version_policy: Literal["pinned", "latest_ready", "refresh_source"]
     interval_minutes: int
     max_runs: int
     budget_cents: int

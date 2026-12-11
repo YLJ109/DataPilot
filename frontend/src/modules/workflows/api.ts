@@ -1,5 +1,18 @@
 import { http, responseData as data } from '@/shared/http'
 
+export type VersionPolicy = 'pinned' | 'latest_ready' | 'refresh_source'
+export interface RollingPeriod {
+  unit: 'day' | 'week' | 'month'
+  count: number
+  timezone: 'UTC' | 'Asia/Shanghai'
+}
+export interface SourceRefresh {
+  source_id: string
+  snapshot_id: string
+  sql: string
+  tables: { schema_name: string; table_name: string }[]
+  created_at: string
+}
 export interface Workflow {
   id: string
   name: string
@@ -7,7 +20,10 @@ export interface Workflow {
   source_plan_revision: number
   template: {
     related_inputs?: { dataset_id: string; version_id: string }[]
-    version_policy?: 'pinned' | 'latest_ready'
+    version_policy?: VersionPolicy
+    rolling_period?: RollingPeriod | null
+    source_refresh?: SourceRefresh
+    period_anchor?: string
     resolved_version_id?: string
     source_report_id: string
     dataset_version_id: string
@@ -15,7 +31,7 @@ export interface Workflow {
     plan: Record<string, unknown>
   }
   revision: number
-  version_policy: 'pinned' | 'latest_ready'
+  version_policy: VersionPolicy
   interval_minutes: number
   max_runs: number
   budget_cents: number
@@ -40,7 +56,8 @@ export interface WorkflowRun {
 }
 
 export interface WorkflowInput {
-  version_policy?: 'pinned' | 'latest_ready'
+  rolling_period?: RollingPeriod | null
+  version_policy?: VersionPolicy
   name: string
   source_task_id: string
   interval_minutes: number
@@ -64,7 +81,10 @@ export const runStatus = {
 export function dispatchError(code: string) {
   const messages: Record<string, string> = {
     workflow_columns_changed: '最新版本字段与已确认计划不匹配，未创建分析任务',
-    workflow_version_policy_unsupported: '此计划不支持最新版本策略',
+    workflow_version_policy_unsupported: '此计划不支持所选数据策略',
+    workflow_period_invalid: '期间配置无效，未创建分析任务',
+    workflow_rolling_period_unsupported: '滚动期间仅适用于没有关联数据的销售对比计划',
+    workflow_source_refresh_unavailable: '已确认的数据源查询不可用，请核对连接与来源快照',
     task_queue_full: '未结束任务已达到上限',
     dataset_unavailable: '固定数据版本已不可用',
     knowledge_not_found: '固定知识版本不存在',
@@ -109,14 +129,42 @@ export const getWorkflowSource = (id: string) =>
     }>(`/tasks/${id}`),
   )
 
-export function supportsLatestReady(plan: object | null, related: unknown[] | undefined) {
+function hasNoRelated(related: unknown[] | undefined) {
+  return Array.isArray(related) && related.length === 0
+}
+export function supportsRolling(plan: object | null, related: unknown[] | undefined) {
   return (
     !!plan &&
-    'analysis_kind' in plan &&
-    plan.analysis_kind === 'analytics' &&
-    Array.isArray(related) &&
-    related.length === 0
+    hasNoRelated(related) &&
+    (!('analysis_kind' in plan) || plan.analysis_kind === 'sales') &&
+    'baseline' in plan &&
+    'comparison' in plan
   )
 }
-export const versionPolicyLabel = (policy: 'pinned' | 'latest_ready') =>
-  policy === 'latest_ready' ? '最新可用版本' : '固定版本'
+export function supportsLatestReady(
+  plan: object | null,
+  related: unknown[] | undefined,
+  rolling = false,
+) {
+  return (
+    !!plan &&
+    hasNoRelated(related) &&
+    (('analysis_kind' in plan && plan.analysis_kind === 'analytics') ||
+      (rolling && supportsRolling(plan, related)))
+  )
+}
+export function supportsSourceRefresh(
+  plan: object | null,
+  related: unknown[] | undefined,
+  recipe: { source_id: string | null } | undefined,
+) {
+  return (
+    !!plan &&
+    hasNoRelated(related) &&
+    !!recipe?.source_id &&
+    (('analysis_kind' in plan && plan.analysis_kind === 'analytics') ||
+      supportsRolling(plan, related))
+  )
+}
+export const versionPolicyLabel = (policy: VersionPolicy) =>
+  ({ pinned: '固定版本', latest_ready: '最新可用版本', refresh_source: '每次刷新数据库' })[policy]

@@ -80,18 +80,18 @@ test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调
   await dialog.locator('.n-base-selection').nth(0).click()
   await page.locator('.n-base-select-option').filter({ hasText: '受控UI夹具-sales' }).click()
   await expect(dialog.getByText(/来源已核验/)).toBeVisible()
-  await dialog.locator('.n-base-selection').nth(1).click()
+  const policy = () =>
+    dialog.locator('label').filter({ hasText: '主数据版本策略' }).locator('.n-base-selection')
+  await policy().click()
   await expect(
     page.locator('.n-base-select-option').filter({ hasText: '同数据集最新可用版本' }),
   ).toHaveClass(/disabled/)
   await dialog.getByText('主数据版本策略', { exact: false }).first().click()
-  await dialog.locator('.n-base-selection').nth(0).click()
-  await page.locator('.n-base-select-option').filter({ hasText: '受控UI夹具-analytics' }).click()
-  await expect(dialog.getByText(/来源已核验/)).toBeVisible()
-  await dialog.locator('.n-base-selection').nth(1).click()
+  await dialog.getByRole('checkbox', { name: '按完整期间滚动比较', exact: true }).check()
+  await policy().click()
   await page.locator('.n-base-select-option').filter({ hasText: '同数据集最新可用版本' }).click()
-  await dialog.getByRole('textbox', { name: /工作流名称/ }).fill('受控通用最新版本工作流')
-  await expect(dialog.getByRole('checkbox')).not.toBeChecked()
+  await dialog.getByRole('textbox', { name: /工作流名称/ }).fill('受控销售滚动比较工作流')
+  await expect(dialog.getByRole('checkbox', { name: /^我同意/ })).not.toBeChecked()
   const created = page.waitForResponse(
     (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/v1/workflows',
   )
@@ -102,9 +102,44 @@ test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调
   expect(workflow.status).toBe('paused')
   expect(workflow.version_policy).toBe('latest_ready')
   expect(workflow.run_count).toBe(0)
+  expect(workflow.template.rolling_period).toEqual({
+    unit: 'month',
+    count: 1,
+    timezone: 'Asia/Shanghai',
+  })
   await expect(dialog).toBeHidden()
   await page.reload()
   await expect(page.getByText('已暂停', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
+  dialog = page.getByRole('dialog', { name: '编辑工作流', exact: true })
+  await expect(
+    dialog.getByRole('checkbox', { name: '按完整期间滚动比较', exact: true }),
+  ).toBeChecked()
+  await dialog.locator('label').filter({ hasText: '完整期间数量' }).locator('input').fill('2')
+  await dialog.locator('label').filter({ hasText: '完整期间数量' }).locator('input').press('Tab')
+  await dialog.locator('label').filter({ hasText: '期间时区' }).locator('.n-base-selection').click()
+  await page.locator('.n-base-select-option').filter({ hasText: 'UTC' }).click()
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.waitForTimeout(400)
+    await expect(dialog.getByRole('button', { name: '保存并暂停', exact: true })).toBeInViewport()
+    await page.screenshot({ path: testInfo.outputPath(`workflow-rolling-editor-${width}.png`) })
+  }
+  const updated = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'PATCH' &&
+      new URL(r.url()).pathname === `/api/v1/workflows/${workflow.id}`,
+  )
+  await dialog.getByRole('button', { name: '保存并暂停', exact: true }).click()
+  const update = await updated
+  expect(update.status()).toBe(200)
+  const changed = await update.json()
+  expect(changed.status).toBe('paused')
+  expect(changed.template.rolling_period).toEqual({ unit: 'month', count: 2, timezone: 'UTC' })
+  expect(changed.execution_authorized).toBe(false)
+  await expect(dialog).toBeHidden()
+  await page.reload()
+  await expect(page.getByText(/滚动比较：2 个完整月/)).toBeVisible()
   await page.getByRole('button', { name: '历史', exact: true }).click()
   await expect(page.getByText('尚无已接受运行。', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')

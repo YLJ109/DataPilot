@@ -1,7 +1,10 @@
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { watch, computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { getReport, listReports, type Report } from '@/modules/reports/api'
 import {
   supportsLatestReady,
+  supportsRolling,
+  supportsSourceRefresh,
+  type VersionPolicy,
   archiveWorkflow,
   createWorkflow,
   getWorkflowSource,
@@ -29,7 +32,11 @@ export function useWorkflows() {
   const editorBusy = ref(false)
   const editorError = ref('')
   const form = reactive({
-    version_policy: 'pinned' as 'pinned' | 'latest_ready',
+    version_policy: 'pinned' as VersionPolicy,
+    rolling_enabled: false,
+    rolling_unit: 'month' as 'day' | 'week' | 'month',
+    rolling_count: 1 as number | null,
+    rolling_timezone: 'Asia/Shanghai' as 'UTC' | 'Asia/Shanghai',
     name: '',
     interval_minutes: 60 as number | null,
     max_runs: 10 as number | null,
@@ -45,12 +52,37 @@ export function useWorkflows() {
   const reportId = ref<string | null>(null)
   const selectedReport = ref<Report | null>(null)
   const sourceTaskId = ref<string | null>(null)
-  const selectedSupportsLatest = ref(false)
-  const canUseLatest = computed(() =>
-    editing.value
-      ? supportsLatestReady(editing.value.template.plan, editing.value.template.related_inputs)
-      : selectedSupportsLatest.value,
+  const selectedPlan = ref<object | null>(null)
+  const selectedRelated = ref<unknown[] | undefined>()
+  const currentPlan = computed(() => editing.value?.template.plan || selectedPlan.value)
+  const currentRelated = computed(() =>
+    editing.value ? editing.value.template.related_inputs : selectedRelated.value,
   )
+  const sourceRecipe = computed(() =>
+    editing.value
+      ? editing.value.template.source_refresh
+      : selectedReport.value?.content?.source_query,
+  )
+  const canRoll = computed(() => supportsRolling(currentPlan.value, currentRelated.value))
+  const canUseLatest = computed(() =>
+    supportsLatestReady(currentPlan.value, currentRelated.value, form.rolling_enabled),
+  )
+  const canRequestRefresh = computed(
+    () => supportsLatestReady(currentPlan.value, currentRelated.value) || canRoll.value,
+  )
+  const canRefresh = computed(() =>
+    supportsSourceRefresh(currentPlan.value, currentRelated.value, sourceRecipe.value),
+  )
+  watch(canRoll, (allowed) => {
+    if (!allowed) form.rolling_enabled = false
+  })
+  watch([canUseLatest, canRequestRefresh], ([latest, refresh]) => {
+    if (
+      (form.version_policy === 'latest_ready' && !latest) ||
+      (form.version_policy === 'refresh_source' && !refresh)
+    )
+      form.version_policy = 'pinned'
+  })
   const sourceLoading = ref(false)
   const action = ref<{ kind: Action; workflow: Workflow } | null>(null)
   const actionAuthorized = ref(false)
@@ -102,9 +134,14 @@ export function useWorkflows() {
   }
   function openCreate() {
     editing.value = null
-    selectedSupportsLatest.value = false
+    selectedPlan.value = null
+    selectedRelated.value = undefined
     Object.assign(form, {
       version_policy: 'pinned',
+      rolling_enabled: false,
+      rolling_unit: 'month',
+      rolling_count: 1,
+      rolling_timezone: 'Asia/Shanghai',
       name: '',
       interval_minutes: 60,
       max_runs: 10,
@@ -126,6 +163,10 @@ export function useWorkflows() {
     editing.value = workflow
     Object.assign(form, {
       version_policy: workflow.version_policy,
+      rolling_enabled: !!workflow.template.rolling_period,
+      rolling_unit: workflow.template.rolling_period?.unit || 'month',
+      rolling_count: workflow.template.rolling_period?.count || 1,
+      rolling_timezone: workflow.template.rolling_period?.timezone || 'Asia/Shanghai',
       name: workflow.name,
       interval_minutes: workflow.interval_minutes,
       max_runs: workflow.max_runs,
@@ -138,8 +179,10 @@ export function useWorkflows() {
   async function selectReport(id: string | null) {
     reportId.value = id
     sourceTaskId.value = null
-    selectedSupportsLatest.value = false
+    selectedPlan.value = null
+    selectedRelated.value = undefined
     form.version_policy = 'pinned'
+    form.rolling_enabled = false
     selectedReport.value = null
     const serial = ++sourceSerial
     if (!id) {
@@ -161,7 +204,8 @@ export function useWorkflows() {
         task.result?.report_id !== report.id
       )
         throw new Error('请选择当前任务已成功发布的双Agent报告；旧修订或未确认计划不能作为模板')
-      selectedSupportsLatest.value = supportsLatestReady(task.plan, task.related_inputs)
+      selectedPlan.value = task.plan
+      selectedRelated.value = task.related_inputs
       selectedReport.value = report
       sourceTaskId.value = task.id
       if (!form.name.trim()) form.name = report.title.slice(0, 120)
@@ -199,7 +243,22 @@ export function useWorkflows() {
       return
     }
     if (form.version_policy === 'latest_ready' && !canUseLatest.value) {
-      editorError.value = '最新版本仅适用于没有关联数据的通用分析计划'
+      editorError.value = '最新版本仅适用于没有关联数据的通用分析或滚动销售对比计划'
+      return
+    }
+    if (form.version_policy === 'refresh_source' && !canRequestRefresh.value) {
+      editorError.value = '刷新数据库仅适用于没有关联数据的通用分析或销售对比计划'
+      return
+    }
+    if (
+      form.rolling_enabled &&
+      (!canRoll.value ||
+        form.rolling_count === null ||
+        !Number.isInteger(form.rolling_count) ||
+        form.rolling_count < 1 ||
+        form.rolling_count > 24)
+    ) {
+      editorError.value = '滚动期间仅适用于没有关联数据的销售对比，数量须为1至24'
       return
     }
     editorBusy.value = true
@@ -207,6 +266,9 @@ export function useWorkflows() {
     try {
       const body = {
         version_policy: form.version_policy,
+        rolling_period: form.rolling_enabled
+          ? { unit: form.rolling_unit, count: form.rolling_count!, timezone: form.rolling_timezone }
+          : null,
         name: form.name.trim(),
         interval_minutes: interval,
         max_runs: maxRuns,
@@ -324,6 +386,10 @@ export function useWorkflows() {
     reportId,
     selectedReport,
     canUseLatest,
+    canRoll,
+    canRefresh,
+    canRequestRefresh,
+    sourceRecipe,
     sourceTaskId,
     sourceLoading,
     loadReports,

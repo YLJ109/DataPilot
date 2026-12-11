@@ -209,9 +209,38 @@ async def update_plan(
         return TaskOutput.model_validate(task)
 
 
-async def approve_task(session, owner_id, task_id, revision):
+async def approve_task(
+    session,
+    owner_id,
+    task_id,
+    revision,
+    *,
+    expected_plan=None,
+    expected_input: TaskCreate | None = None,
+):
     async with session.begin():
         task = await owned_command(session, owner_id, task_id)
+        # 自动派发的授权绑定冻结内容，必须在同一行锁内验证，不能批准人工后改的计划。
+        if expected_plan is not None or expected_input is not None:
+            actual = TaskOutput.model_validate(task).model_dump(mode="json")
+            expected = (
+                expected_input.model_dump(mode="json")
+                if expected_input is not None
+                else {}
+            )
+            if (
+                task.plan_revision != revision
+                or (
+                    expected_plan is not None
+                    and task.plan != expected_plan.model_dump(mode="json")
+                )
+                or any(actual[key] != value for key, value in expected.items())
+            ):
+                raise ApiError(
+                    409,
+                    "task_approval_changed",
+                    "任务计划或数据绑定已改变，原自动授权不再适用",
+                )
         check_revision(task, revision)
         if task.approved_revision == revision:
             return TaskOutput.model_validate(task)

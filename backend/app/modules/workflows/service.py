@@ -8,10 +8,13 @@ from sqlalchemy import func, or_, select, text
 from app.core.exception_handlers import ApiError
 from app.modules.agents.contracts import parse_plan
 from app.modules.datasets.analysis import analysis_version
+from app.modules.sources import query as source_query
+from app.modules.sources import service as source_service
 from app.modules.tasks.schemas import TaskCreate
 from app.modules.tasks.service import approve_task, create_task, scoring_result
 from app.modules.validation.plan import validate_plan_columns
 from app.modules.workflows.models import AnalysisWorkflow, WorkflowRun
+from app.modules.workflows.periods import freeze_periods
 from app.modules.workflows.schemas import WorkflowOutput, WorkflowRunOutput
 
 
@@ -27,14 +30,50 @@ async def owned(session, owner_id, workflow_id, *, lock=False):
 
 def validate_version_policy(template, policy):
     if policy == "latest_ready" and (
-        template["plan"].get("analysis_kind") != "analytics"
+        (
+            template["plan"].get("analysis_kind") != "analytics"
+            and not template.get("rolling_period")
+        )
         or template.get("related_inputs")
     ):
         raise ApiError(
             422,
             "workflow_version_policy_unsupported",
-            "最新版本策略仅支持无关联表的通用分析，销售固定期间分析请使用固定版本",
+            "最新版本策略仅支持无关联表的通用分析或滚动期间销售分析",
         )
+    if policy == "refresh_source" and template.get("related_inputs"):
+        raise ApiError(
+            422, "workflow_version_policy_unsupported", "来源刷新暂不支持关联表"
+        )
+    try:
+        freeze_periods(template, datetime.now(UTC))
+    except ValueError as error:
+        raise ApiError(422, "workflow_period_invalid", str(error)) from None
+
+
+async def refresh_recipe(session, owner_id, template, policy):
+    template = dict(template)
+    if policy != "refresh_source":
+        template.pop("source_refresh", None)
+        return template
+    recipe = await source_query.snapshot_for_version(
+        session, owner_id, UUID(template["dataset_version_id"])
+    )
+    if not recipe or not recipe.get("source_id"):
+        raise ApiError(
+            422,
+            "workflow_source_refresh_unavailable",
+            "来源版本没有可用且已确认的数据库查询快照",
+        )
+    source = await source_service.owned(session, owner_id, UUID(recipe["source_id"]))
+    checked = source_query.validate_sql(recipe["sql"], source.allowed_tables)
+    if set(checked.tables) != {
+        (item["schema_name"], item["table_name"]) for item in recipe["tables"]
+    }:
+        raise ApiError(
+            422, "workflow_source_refresh_unavailable", "查询快照与授权表不一致"
+        )
+    return {**template, "source_refresh": recipe}
 
 
 async def create(session, owner_id, data):
@@ -83,9 +122,15 @@ async def create(session, owner_id, data):
             "knowledge_version_ids": source.knowledge_version_ids,
             "related_inputs": source.related_inputs,
             "plan": source.plan,
+            "rolling_period": data.rolling_period.model_dump()
+            if data.rolling_period
+            else None,
         }
         parse_plan(template["plan"])
         validate_version_policy(template, data.version_policy)
+        template = await refresh_recipe(
+            session, owner_id, template, data.version_policy
+        )
         row = AnalysisWorkflow(
             owner_id=owner_id,
             name=data.name,
@@ -129,15 +174,20 @@ async def update(session, owner_id, workflow_id, data):
         if row.status == "archived":
             raise ApiError(409, "workflow_archived", "工作流已归档")
         values = data.model_dump(exclude_unset=True)
-        if not values or any(value is None for value in values.values()):
+        if not values or any(
+            value is None for key, value in values.items() if key != "rolling_period"
+        ):
             raise ApiError(422, "invalid_workflow_update", "请指定有效的更新字段")
         if values.get("max_runs", row.max_runs) < row.run_count:
             raise ApiError(
                 409, "workflow_run_limit", "运行上限不能小于已接受的运行次数"
             )
-        validate_version_policy(
-            row.template, values.get("version_policy", row.version_policy)
-        )
+        template = dict(row.template)
+        if "rolling_period" in values:
+            template["rolling_period"] = values.pop("rolling_period")
+        policy = values.get("version_policy", row.version_policy)
+        validate_version_policy(template, policy)
+        row.template = await refresh_recipe(session, owner_id, template, policy)
         for key, value in values.items():
             setattr(row, key, value)
         row.revision += 1
@@ -172,7 +222,7 @@ def enqueue(session, row, trigger_key, due_at, now):
         workflow_id=row.id,
         workflow_revision=row.revision,
         template={
-            **row.template,
+            **freeze_periods(row.template, now),
             "budget_cents": row.budget_cents,
             "version_policy": row.version_policy,
             "execution_authorized": True,
@@ -315,38 +365,9 @@ async def claim_dispatch(factory, worker_id, now):
 
 
 async def dispatch(factory, settings, claim):
-    task_id, error_code = None, None
-    try:
-        template = claim["template"]
-        if template.get("execution_authorized") is not True:
-            raise ApiError(409, "workflow_not_authorized", "运行没有执行授权")
-        data = TaskCreate(
-            question=template["question"],
-            dataset_id=template["dataset_id"],
-            dataset_version_id=template["dataset_version_id"],
-            knowledge_version_ids=template["knowledge_version_ids"],
-            related_inputs=template["related_inputs"],
-            budget_cents=template["budget_cents"],
-            review_mode="dual",
-        )
-        async with factory() as session:
-            task, _ = await create_task(
-                session,
-                claim["owner_id"],
-                data,
-                "workflow-" + claim["id"].hex,
-                evaluation_plan=parse_plan(template["plan"]),
-                max_open_tasks=settings.user_max_open_tasks,
-                settings=settings,
-            )
-            task_id = task.id
-            await approve_task(session, claim["owner_id"], task.id, task.plan_revision)
-    except ApiError as error:
-        error_code = error.code
-    except Exception:
-        error_code = "workflow_dispatch_failed"
-    async with factory() as session, session.begin():
-        row = await session.scalar(
+    # 整次派发持有此run行锁；即使外部刷新超过lease，SKIP LOCKED也不能接管并双派发。
+    async with factory() as fence, fence.begin():
+        row = await fence.scalar(
             select(WorkflowRun)
             .where(
                 WorkflowRun.id == claim["id"],
@@ -355,13 +376,90 @@ async def dispatch(factory, settings, claim):
             )
             .with_for_update()
         )
-        if row is not None:
-            row.status, row.task_id, row.error_code = (
-                "failed" if error_code else "dispatched",
-                task_id,
-                error_code,
+        if row is None:
+            return
+        workflow = await fence.get(AnalysisWorkflow, row.workflow_id)
+        task_id, error_code = None, None
+        try:
+            template = dict(row.template)
+            if template.get("execution_authorized") is not True:
+                raise ApiError(409, "workflow_not_authorized", "运行没有执行授权")
+            if template.get("version_policy") == "refresh_source":
+                recipe = template.get("source_refresh") or {}
+                if not recipe.get("source_id"):
+                    raise ApiError(
+                        422, "workflow_source_refresh_unavailable", "来源刷新配置已失效"
+                    )
+                async with factory() as source_session:
+                    version = await source_query.freeze_query(
+                        source_session,
+                        workflow.owner_id,
+                        UUID(recipe["source_id"]),
+                        UUID(template["dataset_id"]),
+                        recipe["sql"],
+                        recipe["tables"],
+                        settings,
+                        idempotency_key="workflow-source-" + row.id.hex,
+                    )
+                template = {
+                    **template,
+                    "dataset_version_id": str(version.id),
+                    "resolved_version_id": str(version.id),
+                }
+                row.template = template
+                try:
+                    validate_plan_columns(
+                        parse_plan(template["plan"]), version.profile, {}
+                    )
+                except ValueError, TypeError, KeyError:
+                    raise ApiError(
+                        422,
+                        "workflow_columns_changed",
+                        "来源刷新后的字段与已确认分析计划不匹配",
+                    ) from None
+            data = TaskCreate(
+                question=template["question"],
+                dataset_id=template["dataset_id"],
+                dataset_version_id=template["dataset_version_id"],
+                knowledge_version_ids=template["knowledge_version_ids"],
+                related_inputs=template["related_inputs"],
+                budget_cents=template["budget_cents"],
+                review_mode="dual",
             )
-            row.lease_owner = row.lease_expires_at = None
+            async with factory() as session:
+                frozen_plan = parse_plan(template["plan"])
+                task, _ = await create_task(
+                    session,
+                    workflow.owner_id,
+                    data,
+                    "workflow-" + row.id.hex,
+                    evaluation_plan=frozen_plan,
+                    max_open_tasks=settings.user_max_open_tasks,
+                    settings=settings,
+                )
+                task_id = task.id
+                await approve_task(
+                    session,
+                    workflow.owner_id,
+                    task.id,
+                    1,
+                    expected_plan=frozen_plan,
+                    expected_input=data,
+                )
+        except ApiError as error:
+            error_code = (
+                "workflow_task_changed"
+                if error.code == "task_approval_changed"
+                else error.code
+            )
+        except Exception:
+            error_code = "workflow_dispatch_failed"
+        row.status, row.task_id, row.error_code = (
+            "failed" if error_code else "dispatched",
+            task_id,
+            error_code,
+        )
+        row.lease_owner = row.lease_expires_at = None
 
 
 async def run_once(factory, settings, worker_id, now=None):

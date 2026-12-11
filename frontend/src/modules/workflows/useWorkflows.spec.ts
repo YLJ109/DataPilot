@@ -217,3 +217,110 @@ it('最新可用版本只对无关联的通用计划开放，切换来源恢复�
   expect(createWorkflow).not.toHaveBeenCalled()
   expect(state.editorError.value).toContain('没有关联数据')
 })
+
+const rollingSales = {
+  baseline: { start: '2026-01-01', end: '2026-01-31' },
+  comparison: { start: '2026-02-01', end: '2026-02-28' },
+}
+const verifiedSource = (plan: object) => ({
+  id: 'task',
+  status: 'succeeded',
+  review_mode: 'dual',
+  plan_revision: 1,
+  approved_revision: 1,
+  result: { report_id: report.id },
+  plan,
+  related_inputs: [],
+})
+it('无关联销售仅开启滚动后支持最新版本，保存正确期间且编辑仍需重新授权', async () => {
+  vi.mocked(getReport).mockResolvedValue(report)
+  vi.mocked(getWorkflowSource).mockResolvedValue(verifiedSource(rollingSales))
+  await state.selectReport(report.id)
+  expect(state.canRoll.value).toBe(true)
+  expect(state.canUseLatest.value).toBe(false)
+  state.form.rolling_enabled = true
+  state.form.rolling_unit = 'week'
+  state.form.rolling_count = 2
+  state.form.rolling_timezone = 'UTC'
+  expect(state.canUseLatest.value).toBe(true)
+  state.form.version_policy = 'latest_ready'
+  state.form.name = '受控滚动销售'
+  vi.mocked(createWorkflow).mockResolvedValue(workflow)
+  await state.save()
+  expect(createWorkflow).toHaveBeenCalledWith(
+    expect.objectContaining({
+      version_policy: 'latest_ready',
+      rolling_period: { unit: 'week', count: 2, timezone: 'UTC' },
+      execution_authorized: false,
+    }),
+  )
+  state.form.rolling_enabled = false
+  await flushPromises()
+  expect(state.form.version_policy).toBe('pinned')
+  state.openEdit({
+    ...workflow,
+    status: 'active',
+    template: {
+      ...workflow.template,
+      plan: rollingSales,
+      related_inputs: [],
+      rolling_period: { unit: 'month', count: 3, timezone: 'Asia/Shanghai' },
+    },
+    version_policy: 'latest_ready',
+  })
+  expect(state.form.rolling_count).toBe(3)
+  expect(state.form.execution_authorized).toBe(false)
+})
+it('刷新来源已知时只提交策略，不从客户端提交SQL；来源未知允许后端明确拒绝', async () => {
+  vi.mocked(getWorkflowSource).mockResolvedValue(verifiedSource({ analysis_kind: 'analytics' }))
+  vi.mocked(getReport).mockResolvedValue(report)
+  await state.selectReport(report.id)
+  expect(state.canRequestRefresh.value).toBe(true)
+  expect(state.canRefresh.value).toBe(false)
+  state.form.version_policy = 'refresh_source'
+  state.form.name = '受控刷新'
+  vi.mocked(createWorkflow).mockRejectedValueOnce(new Error('来源报告没有已确认的数据库查询快照'))
+  await state.save()
+  expect(createWorkflow).toHaveBeenCalledWith(
+    expect.objectContaining({ version_policy: 'refresh_source', rolling_period: null }),
+  )
+  expect(state.editorError.value).toContain('没有已确认')
+  const query = {
+    source_id: 'source',
+    snapshot_id: 'snapshot',
+    sql: 'SELECT date,amount FROM business.sales',
+    tables: [{ schema_name: 'business', table_name: 'sales' }],
+    created_at: '2026-12-11T00:00:00Z',
+  }
+  vi.mocked(getReport).mockResolvedValue({
+    ...report,
+    content: { source_query: query },
+  } as unknown as Report)
+  await state.selectReport(report.id)
+  expect(state.canRefresh.value).toBe(true)
+  expect(state.sourceRecipe.value?.sql).toBe(query.sql)
+  state.form.version_policy = 'refresh_source'
+  vi.mocked(createWorkflow).mockResolvedValue(workflow)
+  await state.save()
+  const submitted = vi.mocked(createWorkflow).mock.calls.at(-1)?.[0]
+  expect(submitted?.version_policy).toBe('refresh_source')
+  expect(submitted).not.toHaveProperty('source_refresh')
+  expect(submitted).not.toHaveProperty('sql')
+})
+it('通用计划不可开启滚动期间，期间数量越界不会提交', async () => {
+  vi.mocked(getReport).mockResolvedValue(report)
+  vi.mocked(getWorkflowSource).mockResolvedValue(verifiedSource({ analysis_kind: 'analytics' }))
+  await state.selectReport(report.id)
+  state.form.name = '受控非法期间'
+  state.form.rolling_enabled = true
+  await state.save()
+  expect(createWorkflow).not.toHaveBeenCalled()
+  expect(state.editorError.value).toContain('仅适用于')
+  vi.mocked(getWorkflowSource).mockResolvedValue(verifiedSource(rollingSales))
+  await state.selectReport(report.id)
+  state.form.rolling_enabled = true
+  state.form.rolling_count = 25
+  await state.save()
+  expect(createWorkflow).not.toHaveBeenCalled()
+  expect(state.editorError.value).toContain('1至24')
+})
