@@ -1924,6 +1924,7 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 <p>用户授权助手完整实现前后端、保留数据与已定技术栈。最新定位为 <strong>DataPilot · 数智领航：基于大语言模型与智能体的企业级数据分析与智能决策辅助平台</strong>，范围包含数据源、质量与清洗、通用分析、异常、预测、看板及分析自动化；销售是现有纵向案例，不能代替完整范围。采用简单模块化单体和必要后台进程，停止本轮手写教学，不增加平行公共层。用户明确停止移动端工作，当前仅验收桌面。没有服务器，不包含公网生产上线。</p>
 <h3 id="handoff-3">2026-12-11 当前整合</h3>
 <p>以下为本轮整合证据，新提交不借用旧版本CI结果；当前提交及远端检查以GitHub main对应记录为准。用户要求多智能体分工：后端分析与审查、来源与自动化、前端与真实浏览器由三个代理分别负责，主代理整合、复核与文档交付。</p>
+<p>本轮业务代码基线 <strong>33a208de5a3c1d4b019b3b600ac468a7d2f58d08</strong> 已通过全部云端CI：<a href="https://github.com/YLJ109/DataPilot/actions/runs/48712571294" rel="noreferrer noopener">运行48712571294</a>，前后端、数据库、沙箱、锁定依赖审计及7条真实HTTP浏览器流程均成功。GitHub MCP实际查询确认，不使用此前版本代替；后续本节补录只改变交付文档。</p>
 <ul>
 <li>已写入清洗预览/幂等确认生成新版本，PostgreSQL加密来源与只读导入，描述统计/Pearson/IQR/带时间留出和基线的线性预测，通用DataAgent计划/真实程序工具/有限不变量检查/报告导出，看板固定报告快照，以及显式授权的固定版本定时工作流。</li>
 <li>工作进程登记真实数据库心跳，聊天显示离线状态，避免仅展示无解释的排队；隔离验收worker可按创建时间过滤，但不豁免并发与调用预算。</li>
@@ -1938,7 +1939,7 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 <p>本轮启动时Docker未运行，原开发/验收卷未出现在实际引擎中；没有删除旧卷，也不能声称其完整数据仍可读取。新启动的本地PostgreSQL原目标库为空。已校验并把已有联合快照恢复到独立 <code>datapilot_restore_20261211_recovery</code>，恢复4用户/8任务/2报告/4资料记录及9个哈希一致的存储文件，再逐步升级迁移。后端被忽略的.env现指向该恢复库及库外restored-storage；原.env已保存在 <code>G:/AIMem-Recovery/20261211-platform-completion</code>，不提交Git。</p>
 <p>API8000、Vite5173和执行器8090已重新启动；进程号是临时运行事实，不作为恢复指令。原快照两条待执行任务保持pending，未领取或清空。新的模型验收仅用独立合成账号和创建时间过滤，工作流调度器未在开发库全局启动。</p>
 <p>简单SDK与LangChain纯文本请求成功，小型强制工具调用成功；完整Proposal/规划调用仍出现60秒ReadTimeout，缩小输出上限的独立探测也未解决。已明确非思考模式，并提供仅供应商客户端可选X25519配置，始终保持证书及主机名验证；没有全局关闭TLS检查或提高超时来宣称成功。当前“你好”和通用预测任务未取得完整报告，不能列为已通过。累计守卫当前快照为261聊天/108embedding（上限838/209），包含失败，不重置预算；后续仍以原文件为准。自动审批拒绝“记录请求正文后重启验收”及随后“启动限定验收进程并确认合成任务”的操作，未给具体原因，已停止对应路径，未通过换工具绕过。分析worker未恢复启动，界面应显示真实离线；API、解析worker、Vite与执行器运行。旧160任务评测数据库当前不可用，保留旧原始结果；恢复前不能直接按22个剩余任务续跑。</p>
-<p>用户授权创建、提交并公开GitHub仓库：https://github.com/YLJ109/DataPilot，默认分支main。本轮GitHub MCP再次确认public。此前代码提交049bcf0的CI结果见下方历史记录；首个提交5d77051，恢复测试独立执行器修复提交5e5220a。旧成功CI只证明对应版本，不套用到当前整合。Git全局代理指向失效本地端口，推送仅在单次命令中清空代理并使用HTTP/1.1，不修改全局设置。密钥、环境文件、数据库和上传资料不随公开仓库发布。</p>
+<p>用户授权创建、提交并公开GitHub仓库：https://github.com/YLJ109/DataPilot，默认分支main。本轮GitHub MCP再次确认public。此前代码提交049bcf0的CI结果见下方历史记录；首个提交5d77051，恢复测试独立执行器修复提交5e5220a。旧成功CI不套用到当前整合。本轮普通Git连接遇TLS握手失败，在不修改全局代理或关闭证书验证的前提下，改用GitHub MCP创建已审查Git对象并按预期父提交更新main；远端完整文件树哈希与本地一致，随后验证远端原始提交对象SHA并同步本地引用，工作区干净、与origin/main无分歧。密钥、环境文件、数据库和上传资料不随公开仓库发布；提交前对153个变更路径的密钥模式及禁止资料类型检查无发现。</p>
 <p>历史提交 <code>049bcf0</code> 的 GitHub CI 成功：<a href="https://github.com/YLJ109/DataPilot/actions/runs/48591428717" rel="noreferrer noopener">运行48591428717</a>。该次MCP传输失败后用已有本机Git凭据只读查询GitHub API确认；它不覆盖本轮新增功能。</p>
 </section><section class="chapter"><h2 id="handoff-5">已写入能力</h2>
 <div class="table-wrap" tabindex="0"><table>
@@ -2088,7 +2089,7 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 <p>2026-12-10服务进程已失效，2026-12-11恢复环境见本文顶部，不能按旧PID操作。恢复库两条原待执行任务be6276dc-3207-48db-b984-e0381794314e、950bc37a-b627-4daa-ad38-d86c712dc43c仍未领取、未清空。</p>
 </section><section class="chapter"><h2 id="handoff-14">仍未完成或未验收</h2>
 <ol>
-<li>新完整方案中Text-to-SQL及通用DataAgent的真实供应商规划到报告，以及当前提交的远端CI。当前看板绑定固定报告，自动化支持pinned及受限latest_ready，尚不支持自动刷新外部来源或滚动期间。模型执行的自动审批阻断与供应商超时需分别解决，不能用测试替身替代。</li>
+<li>新完整方案中Text-to-SQL及通用DataAgent的真实供应商规划到报告。当前看板绑定固定报告，自动化支持pinned及受限latest_ready，尚不支持自动刷新外部来源或滚动期间。模型执行的自动审批阻断与供应商超时需分别解决，不能用测试替身替代。</li>
 <li>历史22个未执行对照任务的数据库恢复，或新建冻结版本的完整可比实验；多表/RAG冲突与真实连续追问样例、专家语义质量评定。不能以现有离线或受控测试替代。</li>
 <li>真实供应商账单核销；当前费用为配置价格和返回token核算，未知用量保持未知。</li>
 <li>实际企业容量与外部告警、异机加密备份恢复；已有本机隔离恢复、孤儿回收、强杀恢复和镜像切换实测，不等于这些外部场景完成。</li>
@@ -5109,7 +5110,7 @@ async def upload_version(
 <p>在 POST /api/v1/datasets/{dataset_id}/versions 填入 id 并选择文件，执行两次。Swagger 同源请求带 Origin 时可直接使用；如果写接口报 untrusted_origin，先看 Network 的 Origin，不要删掉来源校验。使用现有前端同源代理调用可保留正常的 Origin。</p>
 <p>预期两次均 201，version_no 分别 1 和 2，status 都为 uploaded，id 不同；storage 中出现两个随机文件名。响应不包含服务器绝对路径。空文件 422，非 csv/xlsx 扩展名 415，超过 10 MiB 的文件 413；这些失败不创建版本。此时尚未解析数字，也没有质量报告或前端上传页面。</p>
 <p>反馈两次成功响应与 alembic check 结果即可；助手随后查看实际保存代码并补测试，验证越权、版本分配和失败回滚。真实并发、请求中断、提交结果不确定和残留清理尚未验收，不要求你现在反复手动造同类案例。</p>
-</section></article><div class="pager"><button id="previous">上一段</button><span id="part-count"></span><button id="next">下一段</button></div><footer>更新：2026-12-10 · Markdown 为维护源 · 内容校验：71db34de748ee4e8<br>实际测试与未验收项见当前进度；模拟模型不代表真实模型质量。</footer></main></div><button id="top" aria-label="返回顶部">回到顶部 ↑</button><script>
+</section></article><div class="pager"><button id="previous">上一段</button><span id="part-count"></span><button id="next">下一段</button></div><footer>更新：2026-12-10 · Markdown 为维护源 · 内容校验：d0c832556e9eccd4<br>实际测试与未验收项见当前进度；模拟模型不代表真实模型质量。</footer></main></div><button id="top" aria-label="返回顶部">回到顶部 ↑</button><script>
 const search=document.querySelector('#search'),status=document.querySelector('#search-status'),overview=document.querySelector('#project-overview');
 const chapters=[...document.querySelectorAll('.chapter')],articles=[...document.querySelectorAll('article')],links=[...document.querySelectorAll('nav a')];
 const texts=chapters.map(x=>x.textContent.toLowerCase());let current=0;
