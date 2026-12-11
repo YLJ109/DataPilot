@@ -26,6 +26,7 @@ from app.core.config import Settings
 from app.core.database import create_db_engine
 from app.main import create_app
 from app.modules.datasets.worker import run_batch
+from app.modules.evaluations.scoring import INFRASTRUCTURE_ERRORS
 from app.modules.knowledge.services.indexing import build_index
 from app.modules.tasks.models import AnalysisTask
 from app.modules.tasks.repository import ClaimedTask
@@ -38,16 +39,79 @@ def write_json(path, data):
     temporary.replace(path)
 
 
+def is_infrastructure_failure(error_code):
+    return error_code in INFRASTRUCTURE_ERRORS
+
+
+async def run_jobs(coroutines):
+    running_jobs = [asyncio.create_task(job) for job in coroutines]
+    try:
+        await asyncio.gather(*running_jobs)
+    finally:
+        # gather首个异常不会自动等待其余任务；放锁前必须结束所有发送者。
+        for running_job in running_jobs:
+            if not running_job.done():
+                running_job.cancel()
+        await asyncio.gather(*running_jobs, return_exceptions=True)
+
+
 class ProviderGuard:
     def __init__(self, path, host):
-        self.path, self.host = path, host
-        self.state = json.loads(path.read_text(encoding="utf-8"))
+        self.path, self.host = path.resolve(strict=True), host
+        self._lock_file = self.path.with_name(self.path.name + ".lock").open("a+b")
+        self._locked = False
+        try:
+            self._lock_file.seek(0, 2)
+            if not self._lock_file.tell():
+                self._lock_file.write(b"\0")
+                self._lock_file.flush()
+            self._lock_file.seek(0)
+            if sys.platform == "win32":
+                import msvcrt
+                msvcrt.locking(self._lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self._locked = True
+        except OSError:
+            self._lock_file.close()
+            raise RuntimeError("ACCEPTANCE_GUARD_IN_USE: 同一授权文件已有验收进程，禁止并发") from None
+        try:
+            self.state = json.loads(self.path.read_text(encoding="utf-8"))
+        except BaseException:
+            self.close()
+            raise
         self.lock = asyncio.Lock()
+
+    def close(self):
+        handle = getattr(self, "_lock_file", None)
+        if handle is None or handle.closed:
+            return
+        try:
+            if self._locked:
+                handle.seek(0)
+                if sys.platform == "win32":
+                    import msvcrt
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        finally:
+            self._locked = False
+            handle.close()
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
 
     def wrap(self, original):
         async def send(client, request, *args, **kwargs):
             if request.url.host != self.host:
                 return await original(client, request, *args, **kwargs)
+            if not self._locked:
+                raise RuntimeError("ACCEPTANCE_GUARD_CLOSED")
             if request.url.path.endswith("/embeddings"):
                 kind = "embedding"
             elif request.url.path.endswith("/chat/completions"):
@@ -74,7 +138,9 @@ class ProviderGuard:
                 entry["error_type"] = type(error).__name__
                 raise
             finally:
-                write_json(self.path, self.state)
+                # close后锁可能已由另一进程取得；预留计数已持久，不回写旧快照。
+                if self._locked:
+                    write_json(self.path, self.state)
         return send
 
 
@@ -95,7 +161,11 @@ async def main(args):
     factory = async_sessionmaker(engine, expire_on_commit=False)
     app = create_app(settings)
     app.state.session_factory = factory
-    guard = ProviderGuard(args.guard, urlparse(settings.bailian_base_url).hostname)
+    try:
+        guard = ProviderGuard(args.guard, urlparse(settings.bailian_base_url).hostname)
+    except BaseException:
+        await engine.dispose()
+        raise
 
     async def request(client, method, path, **kwargs):
         response = await client.request(method, "/api/v1" + path, **kwargs)
@@ -221,10 +291,7 @@ async def main(args):
                             if (args.state / "STOP").exists():
                                 return
                             current = await request(client, "GET", "/tasks/" + item["task_id"])
-                            infrastructure_failure = current["error_code"] in {
-                                None, "task_failed", "execution_lease_failed", "execution_unavailable",
-                                "model_unavailable", "model_rate_limited", "model_provider_error",
-                            }
+                            infrastructure_failure = is_infrastructure_failure(current["error_code"])
                             retry = args.retry_failed or (args.retry_infrastructure and infrastructure_failure)
                             if current["status"] == "failed" and retry and current["model_call_count"] < settings.task_max_model_calls:
                                 await request(client, "POST", f"/tasks/{item['task_id']}/retry")
@@ -233,10 +300,8 @@ async def main(args):
                             status = await execute_target(item["task_id"], saver)
                             if status == "failed":
                                 current = await request(client, "GET", "/tasks/" + item["task_id"])
-                                if current["error_code"] in {"analysis_not_executed", "model_input_limit",
-                                        "pricing_unavailable", "structured_response_missing",
-                                        "model_unavailable", "model_rate_limited", "model_provider_error",
-                                        "execution_lease_failed", "execution_unavailable"}:
+                                if current["error_code"] in INFRASTRUCTURE_ERRORS | {"analysis_not_executed", "model_input_limit",
+                                        "pricing_unavailable", "structured_response_missing"}:
                                     (args.state / "STOP").write_text(current["error_code"], encoding="utf-8")
                             print(json.dumps({**item, "status": status, "calls": guard.state["calls"]}), flush=True)
                     selected_jobs = run["jobs"][:args.max_jobs] if args.max_jobs else run["jobs"]
@@ -244,15 +309,18 @@ async def main(args):
                         if not set(args.task_id) <= {item["task_id"] for item in run["jobs"]}:
                             raise ValueError("仅允许选择当前验收题集内的任务")
                         selected_jobs = [item for item in selected_jobs if item["task_id"] in args.task_id]
-                    await asyncio.gather(*(job(item) for item in selected_jobs))
+                    await run_jobs(job(item) for item in selected_jobs)
                     state["matrix"] = await request(client, "GET", "/evaluations/runs/" + run["id"])
                     write_json(result_path, state)
     finally:
-        state["calls"] = guard.state["calls"]
-        write_json(result_path, state)
-        await engine.dispose()
-        print(json.dumps({"calls": state["calls"], "e2e": state.get("e2e", {}).get("status"),
-                          "run_id": state.get("run_id")}), flush=True)
+        try:
+            state["calls"] = guard.state["calls"]
+            write_json(result_path, state)
+            await engine.dispose()
+            print(json.dumps({"calls": state["calls"], "e2e": state.get("e2e", {}).get("status"),
+                              "run_id": state.get("run_id")}), flush=True)
+        finally:
+            guard.close()
 
 
 if __name__ == "__main__":

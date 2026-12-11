@@ -131,7 +131,8 @@ def test_retry_preserves_initial_rejection_and_separates_unknown_from_errors():
     assert summary["all_execution_history"]["repair_outcomes"]["published"] == 1
 
 
-def test_pairing_matches_case_and_rag_excludes_failures_and_separates_retry_timing():
+@pytest.mark.parametrize("infrastructure_error", ["model_unavailable", "model_timeout"])
+def test_pairing_matches_case_and_rag_excludes_failures_and_separates_retry_timing(infrastructure_error):
     rows = [
         score("single", active_seconds=10),
         score("dual", active_seconds=15, calls=5, tools=3, seconds=120),
@@ -139,7 +140,7 @@ def test_pairing_matches_case_and_rag_excludes_failures_and_separates_retry_timi
         score("dual", case=1, active_seconds=30),
         score("single", case=2),
         score("dual", case=2, rag=False),
-        score("dual", case=3, status="failed", error="model_unavailable"),
+        score("dual", case=3, status="failed", error=infrastructure_error),
     ]
     result = collaboration_summary(rows)
     clean = result["paired_without_retries"]

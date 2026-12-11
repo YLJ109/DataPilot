@@ -82,7 +82,11 @@ async def main(args):
     factory = async_sessionmaker(engine, expire_on_commit=False)
     app = create_app(settings)
     app.state.session_factory = factory
-    guard = ProviderGuard(args.guard, urlparse(settings.bailian_base_url).hostname)
+    try:
+        guard = ProviderGuard(args.guard, urlparse(settings.bailian_base_url).hostname)
+    except BaseException:
+        await engine.dispose()
+        raise
 
     async def request(client, method, path, **kwargs):
         response = await client.request(method, "/api/v1" + path, **kwargs)
@@ -169,11 +173,14 @@ async def main(args):
                 }
                 state["completed"] = len(state["queries"]) == len(fixture["queries"])
     finally:
-        state["calls"] = guard.state["calls"]
-        write_json(state_path, state)
-        await engine.dispose()
-        print(json.dumps({"completed": state.get("completed", False), "calls": state["calls"],
-                          "summary": state.get("summary")}), flush=True)
+        try:
+            state["calls"] = guard.state["calls"]
+            write_json(state_path, state)
+            await engine.dispose()
+            print(json.dumps({"completed": state.get("completed", False), "calls": state["calls"],
+                              "summary": state.get("summary")}), flush=True)
+        finally:
+            guard.close()
 
 
 if __name__ == "__main__":

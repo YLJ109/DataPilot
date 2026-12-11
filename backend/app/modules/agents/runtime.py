@@ -222,8 +222,12 @@ async def run_role(
         try:
             response = await handler(request)
         except Exception as error:
-            from openai import APIConnectionError, APIStatusError
+            from openai import APIConnectionError, APIStatusError, APITimeoutError
+            if isinstance(error, APITimeoutError):
+                logger.warning("模型供应商请求失败 type=%s cause_type=%s", type(error).__name__, type(error.__cause__).__name__)
+                raise AgentFailed("model_timeout", "模型服务响应超时，请稍后重试") from None
             if isinstance(error, APIConnectionError):
+                logger.warning("模型供应商请求失败 type=%s", type(error).__name__)
                 raise AgentFailed("model_unavailable", "模型服务连接失败，请稍后重试") from None
             if isinstance(error, APIStatusError):
                 code = "model_rate_limited" if error.status_code == 429 else "model_provider_error"

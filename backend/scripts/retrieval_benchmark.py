@@ -52,13 +52,16 @@ async def run(args):
         texts = [d["content"] for d in data["documents"]] + [
             q["question"] for q in data["queries"]
         ]
-        with patch.object(
-            httpx2.AsyncClient, "send", guard.wrap(httpx2.AsyncClient.send)
-        ):
-            vectors = await embed_texts(settings, texts)
-        cache.write_text(
-            json.dumps({"identity": identity, "vectors": vectors}), encoding="utf-8"
-        )
+        try:
+            with patch.object(
+                httpx2.AsyncClient, "send", guard.wrap(httpx2.AsyncClient.send)
+            ):
+                vectors = await embed_texts(settings, texts)
+            cache.write_text(
+                json.dumps({"identity": identity, "vectors": vectors}), encoding="utf-8"
+            )
+        finally:
+            guard.close()
     count = len(data["documents"])
     results = []
     for question, vector in zip(data["queries"], vectors[count:], strict=True):
