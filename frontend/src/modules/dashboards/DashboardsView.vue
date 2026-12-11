@@ -8,6 +8,12 @@ import DashboardWidget from './DashboardWidget.vue'
 import { useDashboards } from './useDashboards'
 
 const {
+  workflowsLoading,
+  workflowsError,
+  workflowOptions,
+  loadWorkflows,
+  changeReport,
+  changePolicy,
   page,
   search,
   total,
@@ -49,6 +55,13 @@ const spans = [
   { label: '半宽', value: 1 },
   { label: '整行', value: 2 },
 ]
+const unavailableText = (reason?: string | null) =>
+  ({
+    workflow_no_success: '此工作流尚无成功报告。',
+    report_unavailable: '最新成功报告已不可用，当前不展示历史结果。',
+    dashboard_trend_unavailable: '最新报告没有可展示的趋势结果。',
+    workflow_unavailable: '关联工作流不可用。',
+  })[reason || ''] || '来源报告已不可用，请编辑看板移除或替换该组件。'
 const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { hour12: false })
 </script>
 
@@ -75,7 +88,7 @@ const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { ho
           <div>
             <h1>{{ detail.name }}</h1>
             <p>
-              固定报告快照 · 布局版本 {{ detail.revision }} · 更新于
+              报告组件 · 布局版本 {{ detail.revision }} · 更新于
               {{ dateText(detail.updated_at) }}
             </p>
           </div>
@@ -96,13 +109,52 @@ const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { ho
                 kinds.find((item) => item.value === widget.kind)?.label
               }}</span>
             </header>
+            <p class="muted">
+              {{
+                widget.report_policy === 'workflow_latest'
+                  ? `跟随工作流：${widget.workflow_name || '工作流不可用'}`
+                  : '固定报告'
+              }}<template v-if="widget.report">
+                · 报告生成于 {{ dateText(widget.report.created_at) }}</template
+              >
+            </p>
+            <p
+              v-if="
+                widget.report_policy === 'workflow_latest' &&
+                widget.status === 'ready' &&
+                [
+                  'failed',
+                  'cancelled',
+                  'pending',
+                  'running',
+                  'awaiting_approval',
+                  'queued',
+                  'dispatching',
+                  'dispatched',
+                ].includes(widget.latest_run_status || '')
+              "
+              class="muted"
+            >
+              最近运行尚未产生可用报告，当前显示上次成功报告。
+            </p>
+            <details v-if="widget.report_policy === 'workflow_latest'" class="muted">
+              <summary>历史来源</summary>
+              <RouterLink :to="`/reports/${widget.report_id}`">最初选择的报告</RouterLink>
+              <p v-if="widget.workflow_run_id">
+                运行记录：{{ widget.workflow_run_id }} · 配置版本 {{ widget.workflow_revision }}
+              </p>
+              <RouterLink v-if="widget.workflow_id" to="/workflows">查看工作流历史</RouterLink>
+              <p v-if="widget.resolved_report_id && !widget.report">
+                实际报告标识：{{ widget.resolved_report_id }}
+              </p>
+            </details>
             <DashboardWidget
               v-if="widget.status === 'ready' && widget.report"
               :report="widget.report"
               :kind="widget.kind"
             />
             <p v-else class="widget-unavailable" role="status">
-              来源报告已不可用，请编辑看板移除或替换该组件。
+              {{ unavailableText(widget.reason) }}
             </p>
           </section>
         </div>
@@ -176,6 +228,12 @@ const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { ho
         <NAlert v-if="reportsError" type="error" role="alert"
           >{{ reportsError }}<NButton size="small" @click="loadReports()">重试</NButton></NAlert
         >
+        <NAlert v-if="workflowsError" type="error" role="alert"
+          >{{ workflowsError }}<NButton size="small" @click="loadWorkflows">重试</NButton></NAlert
+        >
+        <p class="muted">
+          固定报告不会改变；跟随工作流时仅显示已成功并通过验证的报告。刷新看板不会运行分析。
+        </p>
         <p v-if="!draft.widgets.length" class="muted">可先保存空看板，再逐步添加报告组件。</p>
         <fieldset
           v-for="(widget, index) in draft.widgets"
@@ -187,7 +245,8 @@ const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { ho
           <div class="widget-fields">
             <label
               >来源报告<NSelect
-                v-model:value="widget.report_id"
+                :value="widget.report_id"
+                @update:value="(value) => changeReport(index, value)"
                 :disabled="busy"
                 :aria-label="`组件${index + 1}引用报告`"
                 filterable
@@ -196,6 +255,24 @@ const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { ho
                 :options="reportOptions"
                 placeholder="搜索并选择已发布报告"
                 @search="(value) => loadReports(true, value)"
+            /></label>
+            <label
+              >报告更新方式<NSelect
+                :disabled="busy"
+                :value="widget.report_policy || 'pinned'"
+                :options="[
+                  { label: '固定报告', value: 'pinned' },
+                  { label: '跟随工作流最新成功报告', value: 'workflow_latest' },
+                ]"
+                @update:value="(value) => changePolicy(index, value)"
+            /></label>
+            <label v-if="widget.report_policy === 'workflow_latest'"
+              >关联工作流<NSelect
+                :disabled="busy"
+                v-model:value="widget.workflow_id"
+                :options="workflowOptions(widget.report_id)"
+                :loading="workflowsLoading"
+                placeholder="选择由此报告创建的工作流"
             /></label>
             <label
               >显示标题<NInput

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { defineComponent, h } from 'vue'
+import { listWorkflows, type Workflow } from '@/modules/workflows/api'
 import { ApiError } from '@/shared/errors'
 import { listReports } from '@/modules/reports/api'
 import {
@@ -21,6 +22,7 @@ vi.mock('./api', () => ({
   listDashboards: vi.fn<typeof listDashboards>(),
   updateDashboard: vi.fn<typeof updateDashboard>(),
 }))
+vi.mock('@/modules/workflows/api', () => ({ listWorkflows: vi.fn<typeof listWorkflows>() }))
 vi.mock('@/modules/reports/api', () => ({ listReports: vi.fn<typeof listReports>() }))
 let wrapper: VueWrapper
 let state: ReturnType<typeof useDashboards>
@@ -37,6 +39,7 @@ const dashboard = (): DashboardDetail => ({
   resolved_widgets: [],
 })
 beforeEach(() => {
+  vi.mocked(listWorkflows).mockResolvedValue([])
   vi.mocked(listDashboards).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
   vi.mocked(getDashboard).mockResolvedValue(dashboard())
   vi.mocked(listReports).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
@@ -193,4 +196,59 @@ it('看板搜索和报告选择分页均调用服务端，快速搜索不回填�
   state.reportPage.value = 2
   await state.loadReports()
   expect(listReports).toHaveBeenLastCalledWith(2, '新搜索', expect.any(AbortSignal))
+})
+
+it('组件默认固定，跟随必须选择工作流，切换报告清除关联', async () => {
+  await setup()
+  state.openEditor()
+  state.addWidget()
+  const widget = state.draft.value.widgets[0]!
+  expect(widget.report_policy).toBe('pinned')
+  state.draft.value.name = '真实来源'
+  state.changeReport(0, 'report-1')
+  state.changePolicy(0, 'workflow_latest')
+  expect(state.validDraft.value).toBe(false)
+  await state.save()
+  expect(createDashboard).not.toHaveBeenCalled()
+  widget.workflow_id = 'workflow-1'
+  expect(state.validDraft.value).toBe(true)
+  vi.mocked(createDashboard).mockResolvedValue(dashboard())
+  await state.save()
+  expect(createDashboard).toHaveBeenCalledWith(
+    expect.objectContaining({
+      widgets: [
+        expect.objectContaining({
+          report_id: 'report-1',
+          workflow_id: 'workflow-1',
+          report_policy: 'workflow_latest',
+        }),
+      ],
+    }),
+  )
+  state.changeReport(0, 'report-2')
+  expect(widget.report_policy).toBe('pinned')
+  expect(widget.workflow_id).toBeNull()
+})
+it('工作流选项仅包含同一锚点且未归档记录，接口失败显示明确错误', async () => {
+  await setup()
+  vi.mocked(listWorkflows).mockResolvedValue([
+    {
+      id: 'same',
+      name: '本报告工作流',
+      status: 'paused',
+      template: { source_report_id: 'report-1' },
+    },
+    { id: 'other', name: '他报告', status: 'active', template: { source_report_id: 'report-2' } },
+    {
+      id: 'archived',
+      name: '已归档',
+      status: 'archived',
+      template: { source_report_id: 'report-1' },
+    },
+  ] as Workflow[])
+  await state.loadWorkflows()
+  expect(state.workflowOptions('report-1')).toEqual([{ label: '本报告工作流', value: 'same' }])
+  vi.mocked(listWorkflows).mockRejectedValue(new Error('工作流服务不可用'))
+  await state.loadWorkflows()
+  expect(state.workflowsError.value).toBe('工作流服务不可用')
 })

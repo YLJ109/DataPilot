@@ -18,6 +18,32 @@ from app.modules.agents.tools import ToolContext, ToolError, execute_tool
 logger = logging.getLogger(__name__)
 
 
+def exception_type_chain(error, limit=6):
+    """诊断只保留有界类型名，禁止异常正文及请求地址进入日志。"""
+    names, seen = [], set()
+    while error is not None and id(error) not in seen and len(names) < limit:
+        seen.add(id(error))
+        names.append(type(error).__name__)
+        error = error.__cause__ or (None if error.__suppress_context__ else error.__context__)
+    return names
+
+
+def model_input_bytes(request):
+    from langchain.agents.structured_output import OutputToolBinding, ToolStrategy
+    from langchain_core.utils.function_calling import convert_to_openai_tool
+
+    tools = list(request.tools)
+    if isinstance(request.response_format, ToolStrategy):
+        # factory会在中间件之后追加这些结构化工具；复用其相同的工具/schema转换。
+        tools.extend(OutputToolBinding.from_schema_spec(spec).tool for spec in request.response_format.schema_specs)
+    return len(json.dumps({
+        "messages": [message.model_dump() for message in request.messages],
+        "system": str(request.system_message),
+        "tools": [convert_to_openai_tool(item) for item in tools],
+        "response_format": request.model_settings.get("response_format"),
+    }, ensure_ascii=False, default=str).encode())
+
+
 def create_model(settings: Settings) -> ChatOpenAI:
     key = settings.dashscope_api_key
 
@@ -207,16 +233,7 @@ async def run_role(
                 },
             )
         # UTF-8 字节上界加消息/工具封装余量，防止工具返回和历史无限扩张。
-        serialized = json.dumps(
-            {
-                "messages": [message.model_dump() for message in messages],
-                "system": str(request.system_message),
-                "tools": [str(item) for item in request.tools],
-            },
-            ensure_ascii=False,
-            default=str,
-        ).encode()
-        if len(serialized) + 4096 > settings.model_max_input_tokens:
+        if model_input_bytes(request) + 4096 > settings.model_max_input_tokens:
             raise AgentFailed("model_input_limit", "模型上下文超过任务输入上限")
         reservation = await reserve_call("model")
         try:
@@ -224,10 +241,10 @@ async def run_role(
         except Exception as error:
             from openai import APIConnectionError, APIStatusError, APITimeoutError
             if isinstance(error, APITimeoutError):
-                logger.warning("模型供应商请求失败 type=%s cause_type=%s", type(error).__name__, type(error.__cause__).__name__)
+                logger.warning("模型供应商请求失败 type_chain=%s", "->".join(exception_type_chain(error)))
                 raise AgentFailed("model_timeout", "模型服务响应超时，请稍后重试") from None
             if isinstance(error, APIConnectionError):
-                logger.warning("模型供应商请求失败 type=%s", type(error).__name__)
+                logger.warning("模型供应商请求失败 type_chain=%s", "->".join(exception_type_chain(error)))
                 raise AgentFailed("model_unavailable", "模型服务连接失败，请稍后重试") from None
             if isinstance(error, APIStatusError):
                 code = "model_rate_limited" if error.status_code == 429 else "model_provider_error"

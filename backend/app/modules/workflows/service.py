@@ -11,7 +11,12 @@ from app.modules.datasets.analysis import analysis_version
 from app.modules.sources import query as source_query
 from app.modules.sources import service as source_service
 from app.modules.tasks.schemas import TaskCreate
-from app.modules.tasks.service import approve_task, create_task, scoring_result
+from app.modules.tasks.service import (
+    approve_task,
+    create_task,
+    scoring_result,
+    task_result_states,
+)
 from app.modules.validation.plan import validate_plan_columns
 from app.modules.workflows.models import AnalysisWorkflow, WorkflowRun
 from app.modules.workflows.periods import freeze_periods
@@ -270,6 +275,81 @@ async def history(session, owner_id, workflow_id, page=1):
         .limit(20)
     )
     return [WorkflowRunOutput.model_validate(row) for row in rows]
+
+
+async def require_report_binding(session, owner_id, workflow_id, report_id):
+    """供看板使用的只读契约，不扩大报告/底层数据权限。调用方拥有事务。"""
+    row = await owned(session, owner_id, workflow_id)
+    if row.status == "archived":
+        raise ApiError(409, "workflow_unavailable", "工作流已归档")
+    if row.template.get("source_report_id") != str(report_id):
+        raise ApiError(422, "dashboard_workflow_mismatch", "工作流与原始报告锚点不匹配")
+    return row
+
+
+async def dashboard_latest_report(session, owner_id, workflow_id, report_id):
+    from app.modules.reports.service import dashboard_report_snapshot
+
+    result = {
+        "report": None,
+        "resolved_report_id": None,
+        "workflow_name": None,
+        "workflow_run_id": None,
+        "workflow_revision": None,
+        "latest_run_status": None,
+        "reason": None,
+    }
+    try:
+        workflow = await require_report_binding(
+            session, owner_id, workflow_id, report_id
+        )
+    except ApiError:
+        return {**result, "reason": "workflow_unavailable"}
+    result["workflow_name"] = workflow.name
+    runs = list(
+        await session.scalars(
+            select(WorkflowRun)
+            .where(WorkflowRun.workflow_id == workflow.id)
+            .order_by(WorkflowRun.created_at.desc(), WorkflowRun.id.desc())
+        )
+    )
+    states = await task_result_states(
+        session, owner_id, [run.task_id for run in runs if run.task_id is not None]
+    )
+    for run in runs:
+        task = states.get(run.task_id)
+        if result["latest_run_status"] is None:
+            result.update(
+                workflow_run_id=str(run.id),
+                workflow_revision=run.workflow_revision,
+                latest_run_status=task["status"] if task else run.status,
+            )
+        if task is None or task["status"] != "succeeded" or run.status != "dispatched":
+            continue
+        result.update(
+            workflow_run_id=str(run.id), workflow_revision=run.workflow_revision
+        )
+        if (
+            task["review_mode"] != "dual"
+            or task["approved_revision"] != task["plan_revision"]
+            or not task["report_id"]
+        ):
+            return {**result, "reason": "report_unavailable"}
+        candidate = task["report_id"]
+        result["resolved_report_id"] = candidate
+        snapshot = await dashboard_report_snapshot(session, owner_id, UUID(candidate))
+        if snapshot is None:
+            return {**result, "reason": "report_unavailable"}
+        content = snapshot["content"]
+        if (
+            snapshot["task_id"] != str(task["id"])
+            or snapshot["plan_revision"] != task["plan_revision"]
+            or content.get("validation", {}).get("passed") is not True
+            or content.get("verification", {}).get("status") != "passed"
+        ):
+            return {**result, "reason": "report_unavailable"}
+        return {**result, "report": snapshot}
+    return {**result, "reason": "workflow_no_success"}
 
 
 async def schedule_due(factory, now):

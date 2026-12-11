@@ -4,6 +4,8 @@ import type { Report } from '@/modules/reports/api'
 
 export interface DashboardWidget {
   id: string
+  report_policy?: 'pinned' | 'workflow_latest'
+  workflow_id?: string | null
   report_id: string
   title: string
   kind: 'summary' | 'result' | 'trend'
@@ -20,7 +22,16 @@ export interface Dashboard extends DashboardSpec {
   updated_at: string
 }
 export interface DashboardDetail extends Dashboard {
-  resolved_widgets: (DashboardWidget & { status: 'ready' | 'unavailable'; report: Report | null })[]
+  resolved_widgets: (DashboardWidget & {
+    status: 'ready' | 'unavailable'
+    report: Report | null
+    resolved_report_id?: string | null
+    workflow_name?: string | null
+    workflow_run_id?: string | null
+    workflow_revision?: number | null
+    latest_run_status?: string | null
+    reason?: string | null
+  })[]
 }
 export const listDashboards = (page: number, q: string, signal?: AbortSignal) =>
   responseData(

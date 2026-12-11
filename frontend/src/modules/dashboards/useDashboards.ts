@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { listWorkflows, type Workflow } from '@/modules/workflows/api'
 import { ApiError } from '@/shared/errors'
 import { listReports, type Report } from '@/modules/reports/api'
 import {
@@ -41,13 +42,52 @@ export function useDashboards() {
   const reportPage = ref(1),
     reportQuery = ref(''),
     reportTotal = ref(0)
+  const workflows = ref<Workflow[]>([]),
+    workflowsLoading = ref(false),
+    workflowsError = ref('')
+  let workflowSerial = 0
+  const workflowOptions = (reportId: string) =>
+    workflows.value
+      .filter((w) => w.template.source_report_id === reportId && w.status !== 'archived')
+      .map((w) => ({ label: w.name, value: w.id }))
+  function changeReport(index: number, value: string) {
+    const w = draft.value.widgets[index]
+    if (w) {
+      w.report_id = value
+      w.workflow_id = null
+      w.report_policy = 'pinned'
+    }
+  }
+  function changePolicy(index: number, value: 'pinned' | 'workflow_latest') {
+    const w = draft.value.widgets[index]
+    if (w) {
+      w.report_policy = value
+      if (value === 'pinned') w.workflow_id = null
+    }
+  }
+  async function loadWorkflows() {
+    const serial = ++workflowSerial
+    workflowsLoading.value = true
+    workflowsError.value = ''
+    try {
+      const rows = await listWorkflows()
+      if (serial === workflowSerial) workflows.value = rows
+    } catch (reason) {
+      if (serial === workflowSerial) workflowsError.value = message(reason, '工作流选项加载失败')
+    } finally {
+      if (serial === workflowSerial) workflowsLoading.value = false
+    }
+  }
   const removeTarget = ref<Dashboard | null>(null)
   let controller: AbortController | undefined, reportController: AbortController | undefined
   const selectedId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
   const validDraft = computed(
     () =>
       !!draft.value.name.trim() &&
-      draft.value.widgets.every((item) => !!item.report_id) &&
+      draft.value.widgets.every(
+        (item) =>
+          !!item.report_id && (item.report_policy !== 'workflow_latest' || !!item.workflow_id),
+      ) &&
       draft.value.widgets.length <= 12,
   )
   const reportOptions = computed(() => {
@@ -128,12 +168,15 @@ export function useDashboards() {
     conflict.value = false
     editorOpen.value = true
     void loadReports(true, '')
+    void loadWorkflows()
   }
   function addWidget() {
     if (draft.value.widgets.length < 12)
       draft.value.widgets.push({
         id: crypto.randomUUID(),
         report_id: '',
+        report_policy: 'pinned',
+        workflow_id: null,
         title: '',
         kind: 'summary',
         span: 1,
@@ -204,8 +247,15 @@ export function useDashboards() {
   onBeforeUnmount(() => {
     controller?.abort()
     reportController?.abort()
+    workflowSerial++
   })
   return {
+    workflowsLoading,
+    workflowsError,
+    workflowOptions,
+    loadWorkflows,
+    changeReport,
+    changePolicy,
     page,
     search,
     total,

@@ -53,7 +53,11 @@ test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调
   await page.getByRole('button', { name: '编辑看板', exact: true }).click()
   dialog = page.getByRole('dialog', { name: '编辑看板', exact: true })
   await dialog.getByLabel('看板名称', { exact: true }).fill('受控合成看板已更新')
-  await dialog.locator('fieldset .n-base-selection').nth(1).click()
+  await dialog
+    .locator('fieldset label')
+    .filter({ hasText: '组件类型' })
+    .locator('.n-base-selection')
+    .click()
   await page.locator('.n-base-select-option').filter({ hasText: '统计结果' }).click()
   await dialog.getByRole('button', { name: '保存看板', exact: true }).click()
   await expect(dialog).toBeHidden()
@@ -149,5 +153,59 @@ test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: testInfo.outputPath(`workflow-controlled-fixture-${width}.png`) })
   }
+  await page.getByRole('link', { name: '业务看板', exact: true }).click()
+  await page.getByRole('button', { name: '新建看板', exact: true }).click()
+  dialog = page.getByRole('dialog', { name: '新建看板', exact: true })
+  await dialog.getByLabel('看板名称', { exact: true }).fill('受控工作流跟随看板')
+  await dialog.getByRole('button', { name: '添加组件', exact: true }).click()
+  await dialog
+    .locator('fieldset label')
+    .filter({ hasText: '来源报告' })
+    .locator('.n-base-selection')
+    .click()
+  await page.locator('.n-base-select-option').filter({ hasText: '受控UI夹具-sales' }).click()
+  await dialog
+    .locator('fieldset label')
+    .filter({ hasText: '报告更新方式' })
+    .locator('.n-base-selection')
+    .click()
+  await page.locator('.n-base-select-option').filter({ hasText: '跟随工作流最新成功报告' }).click()
+  await expect(dialog.getByRole('button', { name: '保存看板', exact: true })).toBeDisabled()
+  await dialog
+    .locator('fieldset label')
+    .filter({ hasText: '关联工作流' })
+    .locator('.n-base-selection')
+    .click()
+  await page.locator('.n-base-select-option').filter({ hasText: '受控销售滚动比较工作流' }).click()
+  await dialog.getByRole('button', { name: '保存看板', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('此工作流尚无成功报告。', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('listitem').filter({ hasText: '受控页面报告，未调用真实模型' }),
+  ).toBeHidden()
+  await page.reload()
+  await expect(page.getByText('此工作流尚无成功报告。', { exact: true })).toBeVisible()
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.screenshot({ path: testInfo.outputPath(`dashboard-follow-no-success-${width}.png`) })
+  }
+  await page.getByRole('button', { name: '编辑看板', exact: true }).click()
+  dialog = page.getByRole('dialog', { name: '编辑看板', exact: true })
+  await dialog
+    .locator('fieldset label')
+    .filter({ hasText: '报告更新方式' })
+    .locator('.n-base-selection')
+    .click()
+  await page
+    .locator('.n-base-select-option')
+    .filter({ hasText: /^固定报告$/ })
+    .click()
+  await dialog.getByRole('button', { name: '保存看板', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(
+    page.getByRole('listitem').filter({ hasText: '受控页面报告，未调用真实模型' }),
+  ).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(/^固定报告 · 报告生成于/)).toBeVisible()
   // No resume/run-now, scheduler or model requests are made by this test.
 })

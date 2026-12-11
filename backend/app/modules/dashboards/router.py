@@ -11,6 +11,10 @@ from app.modules.dashboards.models import Dashboard
 from app.modules.dashboards.schemas import DashboardCreate, DashboardUpdate
 from app.modules.identity.dependencies import CurrentUserDep, require_trusted_origin
 from app.modules.reports.service import dashboard_report_snapshot
+from app.modules.workflows.service import (
+    dashboard_latest_report,
+    require_report_binding,
+)
 
 router = APIRouter(prefix="/api/v1/dashboards", tags=["dashboards"])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -35,6 +39,11 @@ async def owned(session, owner_id, identifier, *, lock=False):
 
 async def validate_widgets(session, owner_id, widgets):
     for widget in widgets:
+        if widget.report_policy == "workflow_latest":
+            await require_report_binding(
+                session, owner_id, widget.workflow_id, widget.report_id
+            )
+            continue
         report = await dashboard_report_snapshot(session, owner_id, widget.report_id)
         if report is None:
             raise ApiError(404, "report_not_found", "看板引用的报告不存在或不可用")
@@ -116,11 +125,31 @@ async def detail(
     result = output(dashboard)
     result["resolved_widgets"] = []
     for widget in dashboard.widgets:
-        report = await dashboard_report_snapshot(
-            session, user.id, UUID(widget["report_id"])
-        )
+        if widget.get("report_policy", "pinned") == "workflow_latest":
+            resolved = await dashboard_latest_report(
+                session, user.id, UUID(widget["workflow_id"]), UUID(widget["report_id"])
+            )
+        else:
+            report = await dashboard_report_snapshot(
+                session, user.id, UUID(widget["report_id"])
+            )
+            resolved = {
+                "report": report,
+                "resolved_report_id": report["id"] if report else None,
+                "workflow_name": None,
+                "workflow_run_id": None,
+                "workflow_revision": None,
+                "latest_run_status": None,
+                "reason": None if report else "report_unavailable",
+            }
+        report = resolved["report"]
+        if report and widget["kind"] == "trend":
+            calculation = report["content"].get("calculation", {})
+            if not calculation.get("trend") and not calculation.get("observed"):
+                resolved.update(report=None, reason="dashboard_trend_unavailable")
+                report = None
         result["resolved_widgets"].append(
-            {**widget, "status": "ready" if report else "unavailable", "report": report}
+            {**widget, **resolved, "status": "ready" if report else "unavailable"}
         )
     response.headers["Cache-Control"] = "no-store"
     return result

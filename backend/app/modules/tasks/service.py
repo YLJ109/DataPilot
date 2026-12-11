@@ -432,6 +432,20 @@ async def scoring_result(session, owner_id, task_id):
     return task, result or {}
 
 
+async def task_result_states(session, owner_id, task_ids):
+    """批量只读任务发布状态，不暴露对话、计划正文或跨账户任务。"""
+    if not task_ids:
+        return {}
+    rows = await session.execute(
+        select(
+            AnalysisTask.id, AnalysisTask.status, AnalysisTask.review_mode,
+            AnalysisTask.plan_revision, AnalysisTask.approved_revision,
+            AnalysisTask.result["report_id"].astext.label("report_id"),
+        ).where(AnalysisTask.owner_id == owner_id, AnalysisTask.id.in_(task_ids))
+    )
+    return {row["id"]: dict(row) for row in rows.mappings()}
+
+
 async def references_dataset(session, owner_id, dataset_id):
     from sqlalchemy import or_, select
 

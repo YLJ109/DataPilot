@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import LoginView from './LoginView.vue'
 import { fetchCurrentUser, loginUser, logoutUser } from './api'
 import { useSessionStore } from './session'
+import { captureInvitation, takeInvitation } from '@/modules/organizations/invitation'
 import { ApiError } from '@/shared/errors'
 
 vi.mock('./api', () => ({
@@ -23,6 +24,7 @@ async function page() {
     routes: [
       { path: '/login', component: LoginView },
       { path: '/register', component: { template: '<p>注册</p>' } },
+      { path: '/teams', component: { template: '<p>团队</p>' } },
       { path: '/analysis', component: { template: '<p>数据集</p>' } },
     ],
   })
@@ -37,6 +39,7 @@ async function page() {
 }
 
 beforeEach(() => {
+  takeInvitation()
   vi.resetAllMocks()
   setActivePinia(createPinia())
   vi.mocked(fetchCurrentUser).mockRejectedValue(anonymous)
@@ -115,4 +118,12 @@ describe('登录与会话', () => {
     expect(session.user).toBeNull()
     expect(session.phase).toBe('ready')
   })
+})
+
+it('携带待接受邀请登录后进入团队，未自动接受也未在URL中传token', async () => {
+  captureInvitation('#invite=abcdefghijklmnopqrstuvwxyz123456')
+  vi.mocked(fetchCurrentUser).mockResolvedValue(user)
+  const wrapper = await page()
+  expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe('/teams')
+  expect(takeInvitation()).toBe('abcdefghijklmnopqrstuvwxyz123456')
 })

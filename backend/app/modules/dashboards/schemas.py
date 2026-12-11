@@ -8,9 +8,19 @@ class DashboardWidget(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     id: UUID
     report_id: UUID
+    report_policy: Literal["pinned", "workflow_latest"] = "pinned"
+    workflow_id: UUID | None = None
     title: str = Field(default="", max_length=120)
     kind: Literal["summary", "result", "trend"] = "summary"
     span: Literal[1, 2] = 1
+
+    @model_validator(mode="after")
+    def workflow_binding(self):
+        if self.report_policy == "workflow_latest" and self.workflow_id is None:
+            raise ValueError("跟随工作流必须指定工作流")
+        if self.report_policy == "pinned" and self.workflow_id is not None:
+            raise ValueError("固定报告不能保留工作流绑定")
+        return self
 
 
 class DashboardCreate(BaseModel):

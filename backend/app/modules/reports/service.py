@@ -79,3 +79,150 @@ async def dashboard_report_snapshot(session, owner_id, report_id):
         "status": "published", "plan_revision": report.plan_revision,
         "created_at": report.created_at, "content": report.content,
     }
+
+
+async def sanitized_shared_snapshot(session, owner_id, report_id):
+    """团队共享仅返回经白名单选择的汇总，不授予原报告/数据权限。"""
+    report = await session.scalar(
+        select(Report).where(Report.id == report_id, Report.owner_id == owner_id)
+    )
+    if report is None or await effective_status(session, report) != "published":
+        return None
+    content = report.content
+    if (
+        content.get("validation", {}).get("passed") is not True
+        or content.get("verification", {}).get("status") != "passed"
+    ):
+        return None
+    from app.modules.tasks.service import task_result_states
+
+    state = (await task_result_states(session, owner_id, [report.task_id])).get(
+        report.task_id
+    )
+    if (
+        not state
+        or state["status"] != "succeeded"
+        or state["review_mode"] != "dual"
+        or state["approved_revision"] != report.plan_revision
+        or state["plan_revision"] != report.plan_revision
+        or state["report_id"] != str(report.id)
+    ):
+        return None
+    kind = content.get("analysis_kind", "sales")
+    plan, calculation = content.get("plan", {}), content.get("calculation", {})
+
+    def pick(value, names):
+        return {key: value[key] for key in names if key in value}
+
+    summary = pick(
+        plan,
+        (
+            "metric",
+            "metric_kind",
+            "unit",
+            "currency",
+            "baseline",
+            "comparison",
+            "operation",
+        ),
+    )
+    for key in ("baseline", "comparison"):
+        if key in summary:
+            summary[key] = pick(summary[key], ("start", "end"))
+    if kind == "analytics":
+        operation = plan.get("operation")
+        parameter_fields = {
+            "describe": ("columns",),
+            "correlation": ("x_column", "y_column"),
+            "anomalies": ("column",),
+            "forecast": ("date_column", "value_column", "frequency", "horizon"),
+        }
+        summary["parameters"] = pick(
+            plan.get("parameters", {}), parameter_fields.get(operation, ())
+        )
+        common = ("sample_count", "source_row_count", "status", "reason", "limitations")
+        safe = pick(calculation, common)
+        if operation == "describe":
+            safe["columns"] = {
+                name: pick(
+                    stats,
+                    (
+                        "row_count",
+                        "numeric_count",
+                        "excluded",
+                        "min",
+                        "max",
+                        "mean",
+                        "median",
+                        "std",
+                        "q1",
+                        "q2",
+                        "q3",
+                    ),
+                )
+                for name, stats in calculation.get("columns", {}).items()
+            }
+        elif operation == "correlation":
+            safe.update(pick(calculation, ("pearson_r", "excluded")))
+        elif operation == "anomalies":
+            safe.update(pick(calculation, ("thresholds", "total", "excluded")))
+        elif operation == "forecast":
+            safe.update(pick(calculation, ("period_count", "observed_truncated")))
+            for key in ("observed", "forecast"):
+                safe[key] = [
+                    pick(item, ("period", "value")) for item in calculation.get(key, [])
+                ]
+            validation = calculation.get("validation", {})
+            safe["validation"] = pick(
+                validation, ("train_count", "holdout_count", "split")
+            )
+            for key in ("ols", "naive_last_value"):
+                safe["validation"][key] = pick(validation.get(key, {}), ("mae", "rmse"))
+            safe["model"] = pick(
+                calculation.get("model", {}), ("method", "intercept", "slope")
+            )
+        else:
+            return None
+        if "excluded" in safe:
+            safe["excluded"] = pick(
+                safe["excluded"], ("missing", "non_numeric", "non_finite")
+            )
+        for stats in safe.get("columns", {}).values():
+            if "excluded" in stats:
+                stats["excluded"] = pick(
+                    stats["excluded"], ("missing", "non_numeric", "non_finite")
+                )
+        if safe.get("thresholds") is not None:
+            safe["thresholds"] = pick(
+                safe["thresholds"], ("q1", "q3", "iqr", "lower", "upper", "multiplier")
+            )
+    elif kind == "sales":
+        safe = pick(
+            calculation,
+            (
+                "currency",
+                "metric_kind",
+                "unit",
+                "baseline_total",
+                "comparison_total",
+                "delta",
+                "growth_rate",
+            ),
+        )
+        safe["groups"] = [
+            pick(item, ("name", "baseline", "comparison", "delta", "contribution"))
+            for item in calculation.get("groups", [])
+        ]
+    else:
+        return None
+    return {
+        "title": report.title,
+        "created_at": report.created_at,
+        "analysis_kind": kind,
+        "claims": [
+            pick(claim, ("text", "kind"))
+            for claim in content.get("analysis", {}).get("claims", [])
+        ],
+        "calculation": safe,
+        "summary": summary,
+    }

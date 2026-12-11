@@ -19,6 +19,7 @@ type IconName =
   | 'settings'
   | 'plug'
   | 'workflow'
+  | 'team'
 
 const props = withDefaults(
   defineProps<{
@@ -43,6 +44,7 @@ const primaryNav: { label: string; path: string; icon: IconName }[] = [
   { label: '分析工作流', path: '/workflows', icon: 'workflow' },
   { label: '报告', path: '/reports', icon: 'chart' },
   { label: '运行记录', path: '/runs', icon: 'activity' },
+  { label: '团队', path: '/teams', icon: 'team' },
   { label: '评测中心', path: '/evaluations', icon: 'clipboard' },
 ]
 

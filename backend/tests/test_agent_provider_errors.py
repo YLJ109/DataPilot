@@ -44,5 +44,5 @@ def test_real_agent_framework_classifies_provider_failure_without_sensitive_logs
     assert calls == ["model"]
     assert type(error).__name__ in caplog.text
     if timeout:
-        assert "cause_type=ReadTimeout" in caplog.text
+        assert "type_chain=APITimeoutError->ReadTimeout" in caplog.text
     assert "private-" not in caplog.text and "private-" not in failure.value.message

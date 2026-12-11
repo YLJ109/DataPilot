@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { captureInvitation, loginDestination } from '@/modules/organizations/invitation'
 import { useSessionStore } from '@/modules/identity/session'
 
 const router = createRouter({
@@ -71,6 +72,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/teams',
+      name: 'teams',
+      component: () => import('@/modules/organizations/TeamsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/settings',
       name: 'settings',
       component: () => import('@/modules/settings/SettingsView.vue'),
@@ -86,10 +93,11 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  if (captureInvitation(to.hash)) return { path: to.path, query: to.query, hash: '', replace: true }
   if (!to.meta.requiresAuth && to.path !== '/register') return true
   const session = useSessionStore()
   await session.restore()
-  if (to.path === '/register') return session.user ? { path: '/analysis' } : true
+  if (to.path === '/register') return session.user ? { path: loginDestination() } : true
   if (!session.user) return { path: '/login' }
   return true
 })

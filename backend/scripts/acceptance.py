@@ -136,6 +136,105 @@ async def run_jobs(coroutines):
         await asyncio.gather(*running_jobs, return_exceptions=True)
 
 
+class _SSEUsage:
+    """有界增量SSE旁路解析；内容只经过内存，不保留或改变传输字节。"""
+
+    limit = 65536
+
+    def __init__(self, record):
+        self.record = record
+        self.line = bytearray()
+        self.data = []
+        self.size = 0
+        self.skipping_line = self.skipping_event = False
+
+    def feed(self, chunk):
+        start = 0
+        while start < len(chunk):
+            end = chunk.find(b"\n", start)
+            segment = chunk[start:] if end < 0 else chunk[start:end]
+            if len(self.line) + len(segment) > self.limit:
+                self.line.clear()
+                self.skipping_line = True
+                self.skipping_event = True
+                self.data.clear()
+            elif not self.skipping_line:
+                self.line.extend(segment)
+            if end < 0:
+                break
+            if self.skipping_line:
+                self.skipping_event = True
+                self.data.clear()
+                self.size = 0
+            else:
+                self._line(bytes(self.line).rstrip(b"\r"))
+            self.line.clear()
+            self.skipping_line = False
+            start = end + 1
+
+    def _line(self, line):
+        if not line:
+            self._event()
+        elif line.startswith(b"data:") and not self.skipping_event:
+            value = line[5:].removeprefix(b" ")
+            self.size += len(value) + 1
+            if self.size > self.limit:
+                self.skipping_event = True
+                self.data.clear()
+            else:
+                self.data.append(value)
+
+    def _event(self):
+        try:
+            if self.data and not self.skipping_event:
+                event = json.loads(b"\n".join(self.data))
+                if isinstance(event, dict) and isinstance(event.get("usage"), dict):
+                    self.record(event["usage"])
+        except (ValueError, UnicodeDecodeError, RecursionError):
+            pass
+        finally:
+            self.data.clear()
+            self.size = 0
+            self.skipping_event = False
+
+    def finish(self):
+        if self.line and not self.skipping_line:
+            self._line(bytes(self.line).rstrip(b"\r"))
+        self.line.clear()
+        self._event()
+
+
+class _GuardedSSEStream(httpx2.AsyncByteStream, httpx.AsyncByteStream):
+    def __init__(self, stream, parser, entry, persist):
+        self.stream, self.parser, self.entry, self.persist = stream, parser, entry, persist
+
+    async def __aiter__(self):
+        try:
+            async for chunk in self.stream:
+                self.parser.feed(chunk)
+                yield chunk
+            self.parser.finish()
+        except BaseException as error:
+            if not isinstance(error, GeneratorExit):
+                self.entry["error_type"] = type(error).__name__
+            raise
+        finally:
+            self.parser.line.clear()
+            self.parser.data.clear()
+            self.persist()
+
+    async def aclose(self):
+        try:
+            await self.stream.aclose()
+        except BaseException as error:
+            self.entry["error_type"] = type(error).__name__
+            raise
+        finally:
+            self.parser.line.clear()
+            self.parser.data.clear()
+            self.persist()
+
+
 class ProviderGuard:
     def __init__(self, path, host):
         self.path, self.host = path.resolve(strict=True), host
@@ -187,6 +286,10 @@ class ProviderGuard:
         except Exception:
             pass
 
+    def _persist(self):
+        if self._locked:
+            write_json(self.path, self.state)
+
     def wrap(self, original):
         async def send(client, request, *args, **kwargs):
             if request.url.host != self.host:
@@ -211,17 +314,33 @@ class ProviderGuard:
             try:
                 response = await original(client, request, *args, **kwargs)
                 entry["status"] = response.status_code
+                event_stream = response.headers.get("content-type", "").split(";", 1)[0].strip().lower() == "text/event-stream"
+                parser = None
+                if event_stream:
+                    entry["usage"] = None
+
+                    def record_usage(usage):
+                        entry["usage"] = usage
+                        self._persist()
+
+                    parser = _SSEUsage(record_usage)
+                    if kwargs.get("stream") and not response.is_stream_consumed:
+                        response.stream = _GuardedSSEStream(response.stream, parser, entry, self._persist)
+                        return response
                 await response.aread()
                 if response.is_success:
-                    entry["usage"] = response.json().get("usage")
+                    if parser is not None:
+                        parser.feed(response.content)
+                        parser.finish()
+                    else:
+                        entry["usage"] = response.json().get("usage")
                 return response
             except BaseException as error:
                 entry["error_type"] = type(error).__name__
                 raise
             finally:
                 # close后锁可能已由另一进程取得；预留计数已持久，不回写旧快照。
-                if self._locked:
-                    write_json(self.path, self.state)
+                self._persist()
         return send
 
 

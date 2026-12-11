@@ -20,6 +20,7 @@ from app.modules.evaluations.router import router as evaluations_router
 from app.modules.identity.router import router as identity_router
 from app.modules.knowledge import models as knowledge_models  # noqa: F401
 from app.modules.knowledge.api.router import router as knowledge_router
+from app.modules.organizations.router import router as organizations_router
 from app.modules.reports.router import router as reports_router
 from app.modules.sources.router import router as sources_router
 from app.modules.tasks.router import router as tasks_router
@@ -92,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(evaluations_router)
     app.include_router(sources_router)
     app.include_router(workflows_router)
+    app.include_router(organizations_router)
 
     @app.get("/health", include_in_schema=False)
     async def health():
