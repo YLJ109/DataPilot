@@ -260,7 +260,12 @@ async def read_run(run_id, owner_id, session):
         "suite_name": suite.name,
         "scores": scores,
         "summary": summary,
-        "collaboration": collaboration_summary(scores),
+        "collaboration": collaboration_summary(scores, [
+            (index, rag)
+            for index, case in enumerate(suite.cases)
+            for rag in ((True, False) if case.get("compare_rag")
+                        else (bool(case.get("knowledge_version_ids")),))
+        ]),
         "expected_jobs": sum(
             4 if case.get("compare_rag") else 2 for case in suite.cases
         ),

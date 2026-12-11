@@ -1,6 +1,6 @@
 import { http, responseData as data } from '@/shared/http'
 import type { Page } from '@/shared/types'
-import type { Plan } from '@/modules/analysis/api'
+import type { SalesPlan, AnalyticsPlan } from '@/modules/analysis/api'
 export interface Suite {
   id: string
   name: string
@@ -15,12 +15,12 @@ export interface EvaluationCase {
   knowledge_version_ids: string[]
   related_inputs?: { dataset_id: string; version_id: string }[]
   compare_rag?: boolean
-  plan: Plan
-  expected_baseline: string | null
-  expected_comparison: string | null
+  plan: SalesPlan | AnalyticsPlan
+  expected_baseline?: string | null
+  expected_comparison?: string | null
   expected_error_code?: string | null
   expected_error_message?: string | null
-  expected_results?: Record<string, string | number | null>
+  expected_results?: Record<string, string | number | boolean | null>
   min_cited_sources?: number
   forbidden_claims?: string[]
 }
@@ -78,7 +78,23 @@ export interface CollaborationPairs {
   mean_extra_model_calls: number | null
   mean_extra_tool_calls: number | null
 }
+export interface PairedQuality {
+  total_pairs: number
+  completed_pairs: number
+  pending_pairs: number
+  unpaired_cases: number
+  both_passed: number
+  single_only_passed: number
+  dual_only_passed: number
+  both_failed: number
+  cancelled_pairs?: number
+  infrastructure_pairs: number
+  successful_timing_pairs: number
+  pair_coverage: number | null
+  quality_pairs?: number
+}
 export interface CollaborationSummary {
+  paired_quality?: PairedQuality
   source: 'persisted_task_steps'
   issue_interpretation: 'verifier_reported_not_expert_confirmed'
   timing_basis: 'task_started_to_finished_including_retry_gaps'

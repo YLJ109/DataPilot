@@ -176,6 +176,10 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 
 评测页面支持累计多题、JSON 导入导出和逐项规则评分；标准答案不传给模型。最低引用数、预期数值和禁止结论属于可复查规则，不代表专家语义质量评分已完成。模型用量在供应商返回 token 信息时累计，缺失用量标记不完整，未配置价格时费用保持未知。
 
+销售与通用分析共用评测流程。通用题目使用`AnalyticsPlan`，不要求销售基期金额，但必须冻结非空`expected_results`或明确预期拒绝；目前仅统计主表，不接受关联表绑定。结果路径支持旧点路径和JSON Pointer：如`forecast.0.value`、`/columns/净额.CNY/mean`；字段名中的`/`写为`~1`，`~`写为`~0`。标准允许数值字符串、整数、布尔及null，布尔不会与0/1混同，缺失字段也不会当作null通过。标准仅匹配标量；数组路径须使用非负、无前导零的下标。
+
+同题同RAG的配对统计同时展示单独通过、双独通过、同过与同未过，包含正确拒绝；明确基础设施失败和用户取消单列，不归为质量胜负。分母来自冻结题集的预期组合，未完成、缺一方和两方均未创建的配对仍保留。耗时只统计无重试且两方成功、均有时长记录的配对，单独展示其覆盖率，不把局部成功样本当总体提速结论。
+
 画像和分析现共用 CSV/XLSX 读取规则。新画像为 `tabular-v3`：Excel 午夜日期输出纯日期，非午夜保留时间；历史画像不会自动改写。
 
 
@@ -184,6 +188,8 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 `GET /health`只表示API进程可响应，`GET /ready`检查数据库且在不可用时返回503，不暴露连接信息。它们不代表模型、沙箱和整条业务链已通过。
 
 程序销售验收资料：`backend/tests/fixtures/evaluations/sales.csv`、`sales_cases.json`，配套执行 `uv run pytest -q tests/test_sales_casebank.py`。40例包含成功和应拒绝的标准，不是绑定实际资源UUID的可直接导入模型题集；模型实验需要先上传数据、冻结实际版本并另行核对题目。不能据此生成假的模型正确率或费用结论。
+
+付费验收前可先准备独立实验身份，不连接数据库、不读取授权计数、不发送模型请求。在backend中运行`uv run python -m scripts.acceptance --database datapilot_acceptance_new --state G:/AIMem-Recovery/datapilot-acceptance-new --prepare-only`；请替换为自己的库外新目录和实验库名，库名只使用字母、数字和下划线；验收连接需显式指定主机、端口和用户，DSN query仅接受白名单ssl模式，目标覆盖和未知参数会被拒绝。随后正式运行仍需提供`--guard`，先核对冻结身份再获取守卫。身份包括Git提交与工作树摘要、资料和锁文件哈希、模型非密配置、协议和目标库。代码、资料或配置变化后必须用新目录；旧结果缺少身份时直接拒绝，不补写或混入新实验。准备成功只表示身份已冻结，数据库和真实业务尚未验收。
 
 真实成功报告在测试账户中，报告ID与授权调用记录见handoff。任务worker会处理所有可领取任务并可能产生模型费用；本轮未替用户启动通用分析worker。已有排队任务保留，不能为通过测试清空队列。
 

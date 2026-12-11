@@ -2,6 +2,8 @@
 
 from decimal import Decimal, InvalidOperation
 
+from app.modules.validation.checks import result_value
+
 INFRASTRUCTURE_ERRORS = frozenset(
     {
         "model_unavailable",
@@ -104,7 +106,7 @@ def collaboration_result(task, steps, artifact, retry_generation):
     }
 
 
-def collaboration_summary(scores):
+def collaboration_summary(scores, expected_pairs=None):
     dual = [row for row in scores if row["mode"] == "dual"]
 
     def summarize(groups):
@@ -152,7 +154,7 @@ def collaboration_summary(scores):
         }
 
     all_groups = [group for row in dual for group in row["collaboration"]["attempts"]]
-    grouped = {}
+    grouped = {key: {} for key in expected_pairs or ()}
     for row in scores:
         grouped.setdefault((row["case_index"], row["rag"]), {})[row["mode"]] = row
     pairs = [
@@ -218,6 +220,54 @@ def collaboration_summary(scores):
             ),
         }
 
+    clean_timing = compare(
+        [
+            pair for pair in pairs
+            if all(
+                pair[mode]["collaboration"]["retry_generation"] == 0
+                and pair[mode]["collaboration"]["worker_claim_attempts"] <= 1
+                and not pair[mode]["collaboration"]["repeated_step_attempts"]
+                for mode in ("single", "dual")
+            )
+        ],
+        active_steps=True,
+    )
+    complete = [
+        group for group in grouped.values()
+        if all(mode in group and isinstance(group[mode].get("correct"), bool)
+               for mode in ("single", "dual"))
+    ]
+    not_cancelled = [
+        group for group in complete
+        if not any(group[mode]["status"] == "cancelled" for mode in ("single", "dual"))
+    ]
+    comparable = [
+        group for group in not_cancelled
+        if not any(group[mode]["status"] == "failed"
+                   and group[mode].get("error_code") in INFRASTRUCTURE_ERRORS
+                   for mode in ("single", "dual"))
+    ]
+    unpaired = sum(not all(mode in group for mode in ("single", "dual"))
+                   for group in grouped.values())
+    paired_quality = {
+        "total_pairs": len(grouped),
+        "completed_pairs": len(complete),
+        "pending_pairs": len(grouped) - len(complete) - unpaired,
+        "unpaired_cases": unpaired,
+        "quality_pairs": len(comparable),
+        "cancelled_pairs": len(complete) - len(not_cancelled),
+        "infrastructure_pairs": len(not_cancelled) - len(comparable),
+        "both_passed": sum(group["single"]["correct"] and group["dual"]["correct"]
+                           for group in comparable),
+        "single_only_passed": sum(group["single"]["correct"] and not group["dual"]["correct"]
+                                  for group in comparable),
+        "dual_only_passed": sum(not group["single"]["correct"] and group["dual"]["correct"]
+                                for group in comparable),
+        "both_failed": sum(not group["single"]["correct"] and not group["dual"]["correct"]
+                           for group in comparable),
+        "successful_timing_pairs": clean_timing["timed_pairs"],
+        "pair_coverage": clean_timing["timed_pairs"] / len(grouped) if grouped else None,
+    }
     return {
         "source": "persisted_task_steps",
         "issue_interpretation": "verifier_reported_not_expert_confirmed",
@@ -246,19 +296,8 @@ def collaboration_summary(scores):
         ),
         "all_execution_history": summarize(all_groups),
         "paired_wall_clock": compare(pairs),
-        "paired_without_retries": compare(
-            [
-                pair
-                for pair in pairs
-                if all(
-                    pair[mode]["collaboration"]["retry_generation"] == 0
-                    and pair[mode]["collaboration"]["worker_claim_attempts"] <= 1
-                    and not pair[mode]["collaboration"]["repeated_step_attempts"]
-                    for mode in ("single", "dual")
-                )
-            ],
-            active_steps=True,
-        ),
+        "paired_without_retries": clean_timing,
+        "paired_quality": paired_quality,
         "infrastructure_failures": {
             mode: sum(
                 row["status"] == "failed" and row["error_code"] in INFRASTRUCTURE_ERRORS
@@ -293,21 +332,23 @@ def score_artifact(
             "expected_rejection": expected_error,
         }
     calculation = artifact.get("calculation") or {}
-    expected = {
+    expected = {} if case.get("plan", {}).get("analysis_kind") == "analytics" else {
         "baseline_total": case["expected_baseline"],
         "comparison_total": case["expected_comparison"],
-        **case.get("expected_results", {}),
     }
-    differences = []
+    expected.update(case.get("expected_results", {}))
+    differences = [] if expected else ["expected_results"]
     for reference, standard in expected.items():
-        value = calculation
         try:
-            for part in reference.split("."):
-                value = value[int(part)] if isinstance(value, list) else value[part]
+            value = result_value(calculation, reference)
         except KeyError, TypeError, ValueError, IndexError:
             differences.append(reference)
             continue
-        if standard is None:
+        if isinstance(value, (dict, list)):
+            equal = False
+        elif isinstance(standard, bool):
+            equal = isinstance(value, bool) and value == standard
+        elif standard is None:
             equal = value is None
         elif isinstance(value, bool) or value is None:
             equal = False

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { saveBlob } from '@/shared/download'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   NAlert,
@@ -14,6 +14,8 @@ import {
   NCollapse,
   NCollapseItem,
 } from 'naive-ui'
+import { parseExpectedResults, parseSuiteInput } from './caseInput'
+import { ApiError } from '@/shared/errors'
 import AppModal from '@/shared/ui/AppModal.vue'
 import WorkspaceLayout from '@/shared/layouts/WorkspaceLayout.vue'
 import { getTask, listTasks, statusLabel, type Task } from '@/modules/analysis/api'
@@ -49,10 +51,37 @@ const taskId = ref<string | null>(null)
 const availableTasks = ref<Task[]>([])
 const baseline = ref('')
 const comparison = ref('')
+const expectedResultText = ref('{}')
+const expectedErrorCode = ref('')
+const expectedErrorMessage = ref('')
+const selectedAnalytics = computed(
+  () =>
+    availableTasks.value.find((t) => t.id === taskId.value)?.plan?.analysis_kind === 'analytics',
+)
+const manualReady = computed(
+  () =>
+    !!taskId.value &&
+    (selectedAnalytics.value
+      ? !!expectedErrorCode.value.trim() || expectedResultText.value.trim() !== '{}'
+      : !!expectedErrorCode.value.trim() || (!!baseline.value && !!comparison.value)),
+)
+const pairedQuality = computed(() => result.value?.collaboration?.paired_quality)
+const qualityPairs = computed(() =>
+  pairedQuality.value
+    ? (pairedQuality.value.quality_pairs ??
+      Math.max(
+        0,
+        pairedQuality.value.completed_pairs -
+          pairedQuality.value.infrastructure_pairs -
+          (pairedQuality.value.cancelled_pairs || 0),
+      ))
+    : 0,
+)
 const compareRag = ref(false)
 const draftCases = ref<EvaluationCase[]>([])
 const minCitations = ref('0')
 const forbiddenClaims = ref('')
+const suiteFileInput = ref<HTMLInputElement | null>(null)
 function measured(value: number | null, unit = '', signed = false) {
   if (value === null || !Number.isFinite(value)) return '未记录'
   return `${signed && value > 0 ? '+' : ''}${value.toFixed(1)}${unit}`
@@ -68,7 +97,9 @@ async function findTasks(query = '') {
           .filter((item) => item.id === taskId.value)
           .map((item) => [item.id, item]),
       )
-      for (const item of response.items) if (item.plan) options.set(item.id, item)
+      for (const item of response.items)
+        if (item.plan && item.plan.analysis_kind !== 'source_query' && item.dataset_version_id)
+          options.set(item.id, item)
       availableTasks.value = [...options.values()]
     }
   } catch (reason) {
@@ -110,6 +141,9 @@ async function openCreate() {
     taskId.value = null
     baseline.value = ''
     comparison.value = ''
+    expectedResultText.value = '{}'
+    expectedErrorCode.value = ''
+    expectedErrorMessage.value = ''
     compareRag.value = false
     minCitations.value = '0'
     forbiddenClaims.value = ''
@@ -124,10 +158,21 @@ async function addCase() {
   try {
     const task = await getTask(taskId.value)
     if (!task.plan || !task.dataset_version_id) throw new Error('任务缺少已冻结数据或确认计划')
-    if (task.plan.analysis_kind === 'analytics' || task.plan.analysis_kind === 'source_query')
-      throw new Error('该对比题集使用基期和对比期标准答案，请选择销售对比计划')
+    if (task.plan.analysis_kind === 'source_query')
+      throw new Error('请先完成数据库查询并确认冻结快照的分析计划')
+    const analytics = task.plan.analysis_kind === 'analytics'
+    if (analytics && task.related_inputs.length)
+      throw new Error('通用分析仅使用主表，请先选择没有关联数据的通用计划')
+    const results = analytics ? parseExpectedResults(expectedResultText.value) : undefined
+    if (analytics && !Object.keys(results || {}).length && !expectedErrorCode.value.trim())
+      throw new Error('通用分析需要至少一项标准结果或预期拒绝代码')
+    const citations = Number(minCitations.value)
+    if (!Number.isInteger(citations) || citations < 0 || citations > 10)
+      throw new Error('最低有效引用数须为 0 至 10 的整数')
     if (draftCases.value.length >= 60) throw new Error('每个题集最多60题')
-    for (const value of [baseline.value, comparison.value]) {
+    for (const value of analytics || expectedErrorCode.value.trim()
+      ? []
+      : [baseline.value, comparison.value]) {
       if (value !== '不适用' && !/^[+-]?\d+(\.\d{1,8})?$/.test(value.trim()))
         throw new Error('标准值应为数字或“不适用”')
     }
@@ -136,11 +181,26 @@ async function addCase() {
       dataset_id: task.dataset_id,
       dataset_version_id: task.dataset_version_id,
       knowledge_version_ids: task.knowledge_version_ids,
-      related_inputs: task.related_inputs,
+      related_inputs: analytics ? [] : task.related_inputs,
       plan: task.plan,
       compare_rag: compareRag.value,
-      expected_baseline: baseline.value === '不适用' ? null : baseline.value,
-      expected_comparison: comparison.value === '不适用' ? null : comparison.value,
+      expected_baseline:
+        analytics || expectedErrorCode.value.trim() || baseline.value === '不适用'
+          ? null
+          : baseline.value.trim(),
+      expected_comparison:
+        analytics || expectedErrorCode.value.trim() || comparison.value === '不适用'
+          ? null
+          : comparison.value.trim(),
+      ...(analytics ? { expected_results: results } : {}),
+      ...(expectedErrorCode.value.trim()
+        ? {
+            expected_error_code: expectedErrorCode.value.trim(),
+            ...(expectedErrorMessage.value
+              ? { expected_error_message: expectedErrorMessage.value }
+              : {}),
+          }
+        : {}),
       min_cited_sources: Number(minCitations.value),
       forbidden_claims: forbiddenClaims.value
         .split(/[,，]/)
@@ -164,7 +224,12 @@ async function save() {
     showCreate.value = false
     await load()
   } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : '题集保存失败'
+    error.value =
+      reason instanceof ApiError && reason.status === 422 && reason.code === 'http_error'
+        ? '题集未通过服务端校验，请核对分析参数、标准结果与版本。'
+        : reason instanceof Error
+          ? reason.message
+          : '题集保存失败'
   } finally {
     busy.value = false
   }
@@ -174,13 +239,19 @@ async function importCases(event: Event) {
   if (!file) return
   try {
     if (file.size > 1024 * 1024) throw new Error('题集文件最大1MiB')
-    const data = JSON.parse(await file.text()) as { name: string; cases: EvaluationCase[] }
-    if (!Array.isArray(data.cases) || !data.cases.length || data.cases.length > 60)
-      throw new Error('题集需要包含1至60题')
+    const data = parseSuiteInput(JSON.parse(await file.text()))
+    error.value = ''
     name.value = data.name
     draftCases.value = data.cases
   } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : '文件内容无效'
+    error.value =
+      reason instanceof SyntaxError
+        ? '题集 JSON 格式无效，请检查文件内容。'
+        : reason instanceof Error
+          ? reason.message
+          : '文件内容无效'
+  } finally {
+    ;(event.target as HTMLInputElement).value = ''
   }
 }
 async function exportSuite(suite: Suite) {
@@ -331,8 +402,49 @@ onBeforeUnmount(() => {
           <p class="muted collaboration-note">
             问题数为验证角色报告，未经人工确认；修正结果按执行组统计，包含历史重试。
           </p>
-          <h3>无重试成功配对</h3>
+          <section v-if="pairedQuality" class="paired-quality" aria-label="同题配对规则评分">
+            <h3>同题配对规则评分</h3>
+            <p v-if="pairedQuality.total_pairs" class="collaboration-note">
+              可比评分覆盖：{{ qualityPairs }} /
+              {{ pairedQuality.total_pairs }} 个预期配对组（已评分且排除取消和基础设施失败）。
+            </p>
+            <p v-else class="muted">尚无预期配对组</p>
+            <dl v-if="qualityPairs" class="collaboration-summary">
+              <div>
+                <dt>双 Agent 胜（仅双通过）</dt>
+                <dd>{{ pairedQuality.dual_only_passed }} 组</dd>
+              </div>
+              <div>
+                <dt>单 Agent 胜（仅单通过）</dt>
+                <dd>{{ pairedQuality.single_only_passed }} 组</dd>
+              </div>
+              <div>
+                <dt>平：双方均通过</dt>
+                <dd>{{ pairedQuality.both_passed }} 组</dd>
+              </div>
+              <div>
+                <dt>平：双方均未通过</dt>
+                <dd>{{ pairedQuality.both_failed }} 组</dd>
+              </div>
+            </dl>
+            <p v-else class="muted">尚无可比评分样本</p>
+            <p class="muted collaboration-note">
+              待评分 {{ pairedQuality.pending_pairs }} 组 · 尚未配齐
+              {{ pairedQuality.unpaired_cases }} 组 · 取消
+              {{ pairedQuality.cancelled_pairs || 0 }} 组 · 基础设施失败
+              {{ pairedQuality.infrastructure_pairs }} 组。按相同题目与 RAG
+              配置配对，规则通过包含正确拒绝，不等于专家确认正确。
+            </p>
+            <p v-if="pairedQuality.total_pairs" class="muted collaboration-note">
+              无重试耗时覆盖：{{ pairedQuality.successful_timing_pairs }} /
+              {{ pairedQuality.total_pairs }} 个预期配对组<span
+                v-if="pairedQuality.pair_coverage !== null"
+                >（{{ (pairedQuality.pair_coverage * 100).toFixed(1) }}%）</span
+              >；这是耗时样本覆盖，不是评分覆盖或收益。
+            </p>
+          </section>
           <p class="muted collaboration-note">仅描述现有配对样本，不用于证明速度或质量提升。</p>
+          <h3>无重试成功配对</h3>
           <template v-if="result.collaboration.paired_without_retries.successful_pairs">
             <p>
               {{ result.collaboration.paired_without_retries.successful_pairs }} 对样本 ·
@@ -499,13 +611,21 @@ onBeforeUnmount(() => {
       <AppModal v-model:show="showCreate" title="新建冻结题集" :width="680" :busy="busy"
         ><form class="form-stack" @submit.prevent="save">
           <NAlert v-if="error" type="error">{{ error }}</NAlert>
-          <label
-            >导入已有题集（JSON）<input
-              class="native-control"
+          <div class="suite-import">
+            <span>导入已有题集（JSON）</span>
+            <div>
+              <NButton @click="suiteFileInput?.click()">选择 JSON 题集</NButton
+              ><span v-if="draftCases.length" class="muted">当前 {{ draftCases.length }} 题</span>
+            </div>
+            <input
+              ref="suiteFileInput"
+              hidden
               type="file"
               accept=".json,application/json"
+              aria-label="题集 JSON 文件"
               @change="importCases"
-          /></label>
+            />
+          </div>
           <label>题集名称<NInput v-model:value="name" maxlength="120" /></label
           ><label
             >已有分析计划<NSelect
@@ -515,14 +635,36 @@ onBeforeUnmount(() => {
               @search="findTasks"
               :options="availableTasks.map((item) => ({ label: item.question, value: item.id }))"
           /></label>
-          <div class="form-columns">
+          <label v-if="selectedAnalytics"
+            >通用分析标准结果（JSON）<NInput
+              v-model:value="expectedResultText"
+              type="textarea"
+              :autosize="{ minRows: 3, maxRows: 7 }"
+              :input-props="{ 'aria-label': '通用分析标准结果' }"
+              placeholder='例如：{"sample_count":3,"/columns/金额/mean":"10.5"}'
+          /></label>
+          <p v-if="selectedAnalytics" class="muted">
+            字段路径对应计算结果；含点的字段名可用 JSON Pointer，例如
+            /columns/净额.CNY/mean。小数使用字符串，标准答案仅用于评分。
+          </p>
+          <div v-else-if="taskId" class="form-columns">
             <label>基期标准值<NInput v-model:value="baseline" placeholder="数字或不适用" /></label
             ><label
               >对比期标准值<NInput v-model:value="comparison" placeholder="数字或不适用"
             /></label>
           </div>
           <NCollapse
-            ><NCollapseItem title="评分与对照设置" name="rules">
+            ><NCollapseItem title="评分与对照设置" name="rules"
+              ><label
+                >预期拒绝代码（可选）<NInput
+                  v-model:value="expectedErrorCode"
+                  maxlength="64"
+                  placeholder="用于验证明确的拒绝场景" /></label
+              ><label v-if="expectedErrorCode.trim()"
+                >预期拒绝信息（可选，精确匹配）<NInput
+                  v-model:value="expectedErrorMessage"
+                  maxlength="500"
+              /></label>
               <NCheckbox v-model:checked="compareRag"
                 >增加 RAG 开 / 关对照（需要已选知识版本）</NCheckbox
               >
@@ -536,10 +678,10 @@ onBeforeUnmount(() => {
               </div> </NCollapseItem
           ></NCollapse>
           <NAlert type="info"
-            >保存后冻结题目、数据版本和计划。标准金额仅供评分，不发送给 Agent。</NAlert
+            >保存后冻结题目、数据版本和计划。标准答案仅供评分，不发送给 Agent。</NAlert
           >
           <NButton
-            :disabled="!taskId || !baseline || !comparison || draftCases.length >= 60"
+            :disabled="!manualReady || draftCases.length >= 60"
             :loading="busy"
             @click="addCase"
             >加入题集（{{ draftCases.length }} / 60）</NButton
@@ -556,9 +698,7 @@ onBeforeUnmount(() => {
           ><NButton
             type="primary"
             :loading="busy"
-            :disabled="
-              !name?.trim() || (!draftCases.length && (!taskId || !baseline || !comparison))
-            "
+            :disabled="!name?.trim() || (!draftCases.length && !manualReady)"
             @click="save"
             >保存题集</NButton
           ></template
@@ -595,7 +735,7 @@ onBeforeUnmount(() => {
       <AppModal :show="!!scoreOpen" title="规则评分" :width="520" @update:show="scoreOpen = null"
         ><dl v-if="scoreOpen" class="info-grid">
           <div>
-            <dt>数值</dt>
+            <dt>标准结果 / 预期拒绝</dt>
             <dd>{{ scoreOpen.checks.numeric_passed ? '通过' : '失败' }}</dd>
           </div>
           <div>
@@ -612,6 +752,22 @@ onBeforeUnmount(() => {
   >
 </template>
 <style scoped>
+.suite-import {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.suite-import > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.score-differences {
+  overflow-wrap: anywhere;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.8;
+}
 .collaboration-panel {
   border: 1px solid var(--line);
   border-radius: var(--radius);

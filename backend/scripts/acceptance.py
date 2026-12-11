@@ -6,8 +6,10 @@
 
 import argparse
 import asyncio
+import hashlib
 import json
 import selectors
+import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -31,6 +33,85 @@ from app.modules.knowledge.services.indexing import build_index
 from app.modules.tasks.models import AnalysisTask
 from app.modules.tasks.repository import ClaimedTask
 from app.modules.tasks.worker import _execute
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+PROTOCOL_VERSION = "sales-paired-v1"
+
+
+def code_identity(root):
+    def git(*arguments):
+        result = subprocess.run(["git", "-C", str(root), *arguments], capture_output=True, check=True)
+        return result.stdout
+
+    head = git("rev-parse", "HEAD").decode().strip()
+    dirty = bool(git("status", "--porcelain", "-z", "--untracked-files=all"))
+    files = set(git("ls-files", "-z").split(b"\0")) | set(git("ls-files", "--others", "--exclude-standard", "-z").split(b"\0"))
+    digest = hashlib.sha256()
+    for relative in sorted(files - {b""}):
+        path = root / relative.decode("utf-8")
+        content = path.readlink().as_posix().encode() if path.is_symlink() else path.read_bytes() if path.is_file() else b"<missing>"
+        digest.update(relative + b"\0" + hashlib.sha256(content).digest())
+    return {"git_head": head, "dirty": dirty, "working_tree_sha256": digest.hexdigest()}
+
+
+def acceptance_target(settings, database):
+    target = make_url(settings.database_url.get_secret_value()).set(database=database)
+    if not target.host or not target.username or target.port is None or not 1 <= target.port <= 65535:
+        raise ValueError("ACCEPTANCE_DSN_TARGET_REQUIRED: 验收连接必须显式指定host、port、user，禁止依赖PG环境变量选择目标")
+    if set(target.query) - {"ssl"}:
+        raise ValueError("ACCEPTANCE_DSN_QUERY_REJECTED: 验收连接query仅允许ssl，禁止目标覆盖、凭据或未知连接参数")
+    if "ssl" in target.query and target.query["ssl"] not in {"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}:
+        raise ValueError("ACCEPTANCE_DSN_SSL_REJECTED: ssl必须为受支持的单一TLS模式")
+    return target
+
+
+def experiment_manifest(settings, database, root=REPOSITORY_ROOT):
+    target = acceptance_target(settings, database)
+    target_identity = [target.drivername, target.host, target.port, target.username, target.database, sorted(target.query.items())]
+    files = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in (
+        "backend/uv.lock", "backend/tests/fixtures/evaluations/sales_cases.json", "backend/tests/fixtures/evaluations/sales.csv",
+    )}
+    return {
+        "protocol_version": PROTOCOL_VERSION,
+        "code": code_identity(root),
+        "database": database,
+        "database_target_sha256": hashlib.sha256(json.dumps(target_identity, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest(),
+        "files_sha256": files,
+        "model": {name: getattr(settings, name) for name in (
+            "bailian_chat_model", "bailian_embedding_model", "bailian_embedding_dimensions",
+            "model_max_input_tokens", "model_max_output_tokens", "model_tls_group",
+            "agent_max_tool_calls", "task_max_model_calls", "task_max_tool_calls",
+            "agent_recursion_limit", "analysis_timeout_seconds", "task_run_timeout_seconds",
+        )},
+        "provider_host": urlparse(settings.bailian_base_url).hostname,
+        "provider_endpoint_sha256": hashlib.sha256(settings.bailian_base_url.encode()).hexdigest(),
+        "prices": {name: str(getattr(settings, name)) if getattr(settings, name) is not None else None for name in ("chat_input_price", "chat_output_price", "embedding_input_price")},
+        "generation": {"temperature": 0, "enable_thinking": False, "timeout_seconds": 60, "max_retries": 0},
+    }
+
+
+def frozen_state(result_path, manifest):
+    if result_path.exists():
+        try:
+            state = json.loads(result_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            raise RuntimeError("ACCEPTANCE_STATE_INVALID: 结果文件损坏或仍在准备，请保留文件后使用新state或稍后重试") from None
+        if not isinstance(state, dict) or "manifest" not in state:
+            raise RuntimeError("ACCEPTANCE_LEGACY_STATE: 旧结果缺少实验身份；请保留旧目录并使用新state")
+        if not isinstance(state["manifest"], dict):
+            raise RuntimeError("ACCEPTANCE_MANIFEST_INVALID: 实验身份格式无效，请保留旧目录并使用新state")
+        if state["manifest"] != manifest:
+            changed = sorted(key for key in set(state["manifest"]) | set(manifest) if state["manifest"].get(key) != manifest.get(key))
+            raise RuntimeError("ACCEPTANCE_MANIFEST_MISMATCH: " + ",".join(changed) + "；禁止混用实验结果，请使用新state")
+        return state
+    state = {"manifest": manifest}
+    try:
+        # 排他创建，两个准备进程不能互相覆盖首次冻结身份。
+        with result_path.open("x", encoding="utf-8") as output:
+            json.dump(state, output, ensure_ascii=False, indent=2)
+    except FileExistsError:
+        return frozen_state(result_path, manifest)
+    return state
 
 
 def write_json(path, data):
@@ -146,12 +227,19 @@ class ProviderGuard:
 
 async def main(args):
     base = Settings(worker_enabled=False)
-    url = make_url(base.database_url.get_secret_value()).set(database=args.database)
+    url = acceptance_target(base, args.database)
     if "acceptance" not in args.database or not args.database.replace("_", "").isalnum():
         raise ValueError("仅允许独立 acceptance 数据库")
+    if args.state.resolve().is_relative_to(REPOSITORY_ROOT):
+        raise ValueError("验收state必须位于仓库外，避免输出污染被冻结代码身份")
     args.state.mkdir(parents=True, exist_ok=True)
     result_path = args.state / "results.json"
-    state = json.loads(result_path.read_text(encoding="utf-8")) if result_path.exists() else {}
+    state = frozen_state(result_path, experiment_manifest(base, args.database))
+    if args.prepare_only:
+        print(json.dumps({"prepared": True, "protocol_version": PROTOCOL_VERSION, "database": args.database}))
+        return
+    if args.guard is None:
+        raise ValueError("实际验收必须指定原累计授权guard文件")
     settings = base.model_copy(update={"database_url": url.render_as_string(hide_password=False),
                                        "storage_dir": args.state / "storage"})
     # model_copy 不重新解析 SecretStr；显式构造以保持凭据类型。
@@ -327,7 +415,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", default="datapilot_acceptance_20261210")
     parser.add_argument("--state", type=Path, required=True)
-    parser.add_argument("--guard", type=Path, required=True)
+    parser.add_argument("--guard", type=Path)
+    parser.add_argument("--prepare-only", action="store_true", help="仅冻结/核对实验身份，不连接数据库或打开付费守卫")
     parser.add_argument("--e2e-only", action="store_true")
     parser.add_argument("--retry-failed", action="store_true")
     parser.add_argument("--retry-infrastructure", action="store_true",

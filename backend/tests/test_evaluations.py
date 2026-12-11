@@ -1,11 +1,12 @@
 import asyncio
 import os
 from datetime import datetime, timezone
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from task_support import PLAN, harness
 
+from app.modules.evaluations.models import EvaluationRun
 from app.modules.knowledge.models import KnowledgeDocument, KnowledgeVersion
 
 
@@ -91,5 +92,14 @@ def test_frozen_answers_are_not_sent_to_tasks_and_run_creation_is_idempotent(
             result = (await owner.get("/api/v1/evaluations/runs/" + result_id)).json()
             assert result["summary"]["single"]["total"] == (2 if compare_rag else 1)
             assert all(row["correct"] is None for row in result["scores"])
+            # 模拟创建过程只保存了部分任务；冻结题目仍必须进入配对分母。
+            async with factory() as session, session.begin():
+                record = await session.get(EvaluationRun, UUID(result_id))
+                record.jobs = []
+            incomplete = (await owner.get("/api/v1/evaluations/runs/" + result_id)).json()
+            paired = incomplete["collaboration"]["paired_quality"]
+            assert paired["total_pairs"] == (2 if compare_rag else 1)
+            assert paired["unpaired_cases"] == paired["total_pairs"]
+            assert paired["completed_pairs"] == 0 and paired["pair_coverage"] == 0
 
     asyncio.run(scenario())

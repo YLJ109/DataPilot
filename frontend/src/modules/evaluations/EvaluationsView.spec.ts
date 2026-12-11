@@ -114,3 +114,74 @@ it('历史结果缺少协作统计时保留原有评测页面', async () => {
   expect(wrapper.text()).toContain('合成协作验收')
   expect(wrapper.find('[aria-label="多智能体协作统计"]').exists()).toBe(false)
 })
+
+it('评分胜负只展示非基础设施已评分配对，并区分耗时覆盖', async () => {
+  const summary = collaboration()
+  summary.paired_quality = {
+    total_pairs: 10,
+    completed_pairs: 7,
+    pending_pairs: 2,
+    unpaired_cases: 1,
+    both_passed: 2,
+    single_only_passed: 1,
+    dual_only_passed: 2,
+    both_failed: 1,
+    infrastructure_pairs: 1,
+    successful_timing_pairs: 3,
+    pair_coverage: 0.3,
+  }
+  await page(summary)
+  const panel = wrapper.get('[aria-label="同题配对规则评分"]')
+  expect(panel.text()).toContain('6 / 10 个预期配对组')
+  expect(panel.text()).toContain('双 Agent 胜（仅双通过）2 组')
+  expect(panel.text()).toContain('单 Agent 胜（仅单通过）1 组')
+  expect(panel.text()).toContain('待评分 2 组')
+  expect(panel.text()).toContain('基础设施失败 1 组')
+  expect(panel.text()).toContain('无重试耗时覆盖：3 / 10')
+  expect(panel.text()).toContain('不是评分覆盖或收益')
+})
+it('只有基础设施或等待中的配对不显示胜负统计或零收益', async () => {
+  const summary = collaboration()
+  summary.paired_quality = {
+    total_pairs: 2,
+    completed_pairs: 1,
+    pending_pairs: 1,
+    unpaired_cases: 0,
+    both_passed: 0,
+    single_only_passed: 0,
+    dual_only_passed: 0,
+    both_failed: 0,
+    infrastructure_pairs: 1,
+    successful_timing_pairs: 0,
+    pair_coverage: 0,
+  }
+  await page(summary)
+  const panel = wrapper.get('[aria-label="同题配对规则评分"]')
+  expect(panel.text()).toContain('尚无可比评分样本')
+  expect(panel.text()).not.toContain('双 Agent 胜')
+  expect(panel.text()).not.toContain('0收益')
+})
+
+it('取消配对单独展示，不计入胜负平或基础设施失败', async () => {
+  const summary = collaboration()
+  summary.paired_quality = {
+    total_pairs: 3,
+    completed_pairs: 2,
+    pending_pairs: 0,
+    unpaired_cases: 1,
+    cancelled_pairs: 1,
+    both_passed: 1,
+    single_only_passed: 0,
+    dual_only_passed: 0,
+    both_failed: 0,
+    infrastructure_pairs: 0,
+    successful_timing_pairs: 0,
+    pair_coverage: 0,
+  }
+  await page(summary)
+  const panel = wrapper.get('[aria-label="同题配对规则评分"]')
+  expect(panel.text()).toContain('1 / 3 个预期配对组')
+  expect(panel.text()).toContain('取消 1 组')
+  expect(panel.text()).toContain('尚未配齐 1 组')
+  expect(panel.text()).toContain('基础设施失败 0 组')
+})

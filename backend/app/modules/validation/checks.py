@@ -283,7 +283,12 @@ def result_value(result, reference):
              if reference.startswith("/") else reference.split("."))
     current = result
     for key in parts:
-        current = current[int(key)] if isinstance(current, list) else current[key]
+        if isinstance(current, list):
+            if not key.isascii() or not key.isdecimal() or (len(key) > 1 and key[0] == "0"):
+                raise ValueError("结果数组路径必须使用非负且无前导零的索引")
+            current = current[int(key)]
+        else:
+            current = current[key]
     return current
 
 
