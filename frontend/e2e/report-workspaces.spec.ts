@@ -82,14 +82,14 @@ test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调
   await expect(dialog.getByText(/来源已核验/)).toBeVisible()
   await dialog.locator('.n-base-selection').nth(1).click()
   await expect(
-    page.locator('.n-base-select-option').filter({ hasText: 'latest_ready' }),
+    page.locator('.n-base-select-option').filter({ hasText: '同数据集最新可用版本' }),
   ).toHaveClass(/disabled/)
   await dialog.getByText('主数据版本策略', { exact: false }).first().click()
   await dialog.locator('.n-base-selection').nth(0).click()
   await page.locator('.n-base-select-option').filter({ hasText: '受控UI夹具-analytics' }).click()
   await expect(dialog.getByText(/来源已核验/)).toBeVisible()
   await dialog.locator('.n-base-selection').nth(1).click()
-  await page.locator('.n-base-select-option').filter({ hasText: 'latest_ready' }).click()
+  await page.locator('.n-base-select-option').filter({ hasText: '同数据集最新可用版本' }).click()
   await dialog.getByRole('textbox', { name: /工作流名称/ }).fill('受控通用最新版本工作流')
   await expect(dialog.getByRole('checkbox')).not.toBeChecked()
   const created = page.waitForResponse(

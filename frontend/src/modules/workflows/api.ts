@@ -56,10 +56,10 @@ export const workflowStatus = {
   archived: '已归档',
 }
 export const runStatus = {
-  queued: '等待派发',
-  dispatching: '正在派发',
-  dispatched: '已派发',
-  failed: '派发失败',
+  queued: '等待创建任务',
+  dispatching: '正在创建任务',
+  dispatched: '任务已创建',
+  failed: '任务创建失败',
 }
 export function dispatchError(code: string) {
   const messages: Record<string, string> = {
@@ -70,10 +70,10 @@ export function dispatchError(code: string) {
     knowledge_not_found: '固定知识版本不存在',
     pricing_unavailable: '未配置模型价格，无法使用金额预算',
     workflow_not_authorized: '该运行没有执行授权',
-    workflow_dispatch_failed: '派发发生异常，请检查服务状态',
+    workflow_dispatch_failed: '创建任务时发生异常，请检查服务状态',
     idempotency_conflict: '运行标识与已有任务内容不一致',
   }
-  return messages[code] || `派发失败，错误标识：${code}`
+  return messages[code] || `任务创建失败，错误标识：${code}`
 }
 export const listWorkflows = () => data(http.get<Workflow[]>('/workflows'))
 export const createWorkflow = (body: WorkflowInput) => data(http.post<Workflow>('/workflows', body))

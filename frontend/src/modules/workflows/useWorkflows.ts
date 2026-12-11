@@ -223,7 +223,7 @@ export function useWorkflows() {
       notice.value = editing.value
         ? '工作流已保存并暂停，请重新授权后启用。'
         : form.execution_authorized
-          ? '工作流已保存并授权，按计划等待调度。'
+          ? '工作流已保存并授权，将按计划创建分析任务。'
           : '工作流已保存为暂停状态。'
       await load()
     } catch (reason) {
@@ -257,9 +257,9 @@ export function useWorkflows() {
       else await archiveWorkflow(selected.workflow.id)
       notice.value =
         selected.kind === 'run'
-          ? '运行已接受，等待派发；请在运行历史中核对任务状态。'
+          ? '运行请求已接受，等待创建任务；请在运行历史中核对任务状态。'
           : selected.kind === 'resume'
-            ? '已授权启用，等待调度。'
+            ? '已授权启用，将按计划创建分析任务。'
             : selected.kind === 'pause'
               ? '已暂停未来排程，已接受的运行不取消。'
               : '已归档，已接受的运行与历史记录保留。'
@@ -268,7 +268,7 @@ export function useWorkflows() {
     } catch (reason) {
       actionError.value = reasonText(
         reason,
-        '操作未能确认，请核对历史后重试；立即运行重试沿用同一请求标识',
+        '操作未能确认，请核对历史后重试；重试同一次立即运行不会重复计次',
       )
     } finally {
       actionBusy.value = false

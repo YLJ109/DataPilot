@@ -86,7 +86,7 @@ const budgetLabel = (cents: number) =>
     <template #actions><NButton type="primary" @click="openCreate">新建工作流</NButton></template>
     <div class="workspace-page workflows-page">
       <div class="page-toolbar">
-        <span class="muted">按确认口径与版本策略派发分析</span>
+        <span class="muted">按确认口径与版本策略定期分析</span>
         <span class="grow" />
         <NButton :loading="loading" @click="load">刷新</NButton>
       </div>
@@ -253,9 +253,9 @@ const budgetLabel = (cents: number) =>
           >主数据版本策略<NSelect
             v-model:value="form.version_policy"
             :options="[
-              { label: '固定版本（pinned）', value: 'pinned' },
+              { label: '固定版本', value: 'pinned' },
               {
-                label: '同数据集最新可用版本（latest_ready）',
+                label: '同数据集最新可用版本',
                 value: 'latest_ready',
                 disabled: !canUseLatest,
               },
@@ -267,15 +267,15 @@ const budgetLabel = (cents: number) =>
         <NAlert type="info"
           >{{
             form.version_policy === 'latest_ready'
-              ? '首次派发时选择同数据集最新已解析版本，并冻结到该次运行；重试沿用该快照。字段不匹配会停止派发。'
+              ? '首次创建任务时选择同数据集最新已解析版本，并固定为本次数据快照；重试沿用该快照。字段不匹配时不会创建任务。'
               : '固定已确认版本，不自动读取新上传的数据。'
-          }}不会自动刷新外部数据库或滚动日期。错过多个周期只补一次，需要运行调度器后按计划派发。</NAlert
+          }}不会自动刷新外部数据库或滚动日期。错过多个周期只补一次；定期分析服务可用时按计划创建任务。</NAlert
         >
         <NAlert v-if="editing" type="warning"
           >保存修改会暂停工作流，修改后的配置需重新授权启用。已接受的运行保持原有模板，不会取消。</NAlert
         >
         <NCheckbox v-else v-model:checked="form.execution_authorized"
-          >我同意按以上版本策略、周期、次数与单次预算自动派发，接受可能产生的模型费用。</NCheckbox
+          >我同意按以上版本策略、周期、次数与单次预算自动创建分析任务，接受可能产生的模型费用。</NCheckbox
         >
       </form>
       <template #footer
@@ -305,21 +305,21 @@ const budgetLabel = (cents: number) =>
           {{ versionPolicyLabel(action.workflow.version_policy) }}
         </p>
         <p v-if="action.kind === 'run'">
-          本次接受后将消耗1次额度，仍需等待派发与分析。重复重试使用同一请求标识，不重复接受。
+          本次请求被接受后将消耗 1 次额度，随后等待创建任务与执行分析。重试同一次请求不会重复计次。
         </p>
         <p v-if="action.kind === 'resume'">
-          按每 {{ action.workflow.interval_minutes }} 分钟派发，最多共
+          按每 {{ action.workflow.interval_minutes }} 分钟创建分析任务，最多共
           {{ action.workflow.max_runs }} 次；已接受 {{ action.workflow.run_count }} 次。
         </p>
         <p v-if="action.kind === 'run' || action.kind === 'resume'">
           单次{{ budgetLabel(action.workflow.budget_cents) }}，可能产生模型费用。{{
             action.workflow.version_policy === 'latest_ready'
-              ? '本次首次派发时选择最新已解析版本并冻结，重试不会换版。'
+              ? '本次首次创建任务时选择最新已解析版本并固定，重试不会更换版本。'
               : '固定数据与口径不随新版本自动变化。'
           }}
         </p>
         <NAlert v-if="action.kind === 'pause' || action.kind === 'archive'" type="warning"
-          >停止未来排程；已接受的运行（包括等待派发的运行）不会取消。归档后仍保留历史与关联任务。</NAlert
+          >停止后续定期分析；已接受的运行（包括等待创建任务的运行）不会取消。归档后仍保留历史与关联任务。</NAlert
         >
         <NCheckbox v-else v-model:checked="actionAuthorized"
           >我明确同意{{
@@ -343,7 +343,7 @@ const budgetLabel = (cents: number) =>
       ><NDrawerContent :title="`${historyWorkflow?.name || ''} · 运行历史`" closable>
         <div class="workspace-page">
           <div class="page-toolbar">
-            <span class="muted">派发完成不代表分析完成，最终结果请查看关联任务。</span
+            <span class="muted">任务已创建不代表分析已完成，最终结果请查看关联任务。</span
             ><span class="grow" /><NButton :loading="historyLoading" @click="loadHistory()"
               >刷新</NButton
             >
@@ -355,7 +355,7 @@ const budgetLabel = (cents: number) =>
               <tr>
                 <th>计划时间</th>
                 <th>模板</th>
-                <th>派发状态</th>
+                <th>任务创建状态</th>
                 <th>结果</th>
               </tr>
             </thead>

@@ -53,7 +53,7 @@ const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { ho
 </script>
 
 <template>
-  <WorkspaceLayout section="数据看板" section-icon="dashboard" section-path="/dashboards">
+  <WorkspaceLayout section="业务看板" section-icon="dashboard" section-path="/dashboards">
     <template v-if="!selectedId" #search>
       <form @submit.prevent="submitSearch">
         <SearchField v-model="search" label="搜索看板" :maxlength="120" @search="submitSearch" />

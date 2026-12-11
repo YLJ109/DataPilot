@@ -169,7 +169,7 @@ it('立即运行要求勾选授权，网络失败重试沿用同一幂等标识'
   vi.mocked(runWorkflow).mockResolvedValueOnce(run)
   await state.confirmAction()
   expect(runWorkflow).toHaveBeenLastCalledWith(workflow.id, key)
-  expect(state.notice.value).toContain('等待派发')
+  expect(state.notice.value).toContain('等待创建任务')
   expect(state.notice.value).not.toContain('分析完成')
 })
 
