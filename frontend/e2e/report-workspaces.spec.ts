@@ -1,0 +1,118 @@
+import { test, expect } from '@playwright/test'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { fileURLToPath } from 'node:url'
+import path from 'node:path'
+const execute = promisify(execFile)
+const backend = fileURLToPath(new URL('../../backend', import.meta.url))
+const python = path.join(
+  backend,
+  '.venv',
+  process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
+)
+
+test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调用模型', async ({
+  page,
+  request,
+}, testInfo) => {
+  test.setTimeout(60000)
+  const identity = {
+    email: `workspace-fixture-${crypto.randomUUID()}@example.com`,
+    password: 'Browser-2026!',
+  }
+  const registered = await request.post('/api/v1/auth/register', {
+    data: identity,
+    headers: { Origin: 'http://127.0.0.1:5174' },
+  })
+  expect(registered.status()).toBe(201)
+  const owner = await registered.json()
+  await execute(python, [fileURLToPath(new URL('./seed-reports.py', import.meta.url)), owner.id], {
+    cwd: backend,
+    env: { ...process.env, PYTHONPATH: backend },
+    timeout: 20000,
+  })
+  await page.goto('/login')
+  await page.getByLabel('邮箱', { exact: true }).fill(identity.email)
+  await page.getByLabel('密码', { exact: true }).fill(identity.password)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page).toHaveURL(/\/analysis$/)
+  await page.getByRole('link', { name: '业务看板', exact: true }).click()
+  await page.getByRole('button', { name: '新建看板', exact: true }).click()
+  let dialog = page.getByRole('dialog', { name: '新建看板', exact: true })
+  await dialog.getByLabel('看板名称', { exact: true }).fill('受控合成看板')
+  await dialog.getByRole('button', { name: '添加组件', exact: true }).click()
+  await dialog.locator('fieldset .n-base-selection').nth(0).click()
+  await page.locator('.n-base-select-option').filter({ hasText: '受控UI夹具-analytics' }).click()
+  await dialog.getByRole('button', { name: '保存看板', exact: true }).click()
+  await expect(page).toHaveURL(/\/dashboards\/[a-f0-9-]+$/)
+  await expect(
+    page.getByRole('listitem').filter({ hasText: '受控页面报告，未调用真实模型' }),
+  ).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('受控合成看板', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '编辑看板', exact: true }).click()
+  dialog = page.getByRole('dialog', { name: '编辑看板', exact: true })
+  await dialog.getByLabel('看板名称', { exact: true }).fill('受控合成看板已更新')
+  await dialog.locator('fieldset .n-base-selection').nth(1).click()
+  await page.locator('.n-base-select-option').filter({ hasText: '统计结果' }).click()
+  await dialog.getByRole('button', { name: '保存看板', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('描述统计 · 3 行', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('受控合成看板已更新', { exact: true })).toBeVisible()
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({
+      path: testInfo.outputPath(`dashboard-controlled-fixture-${width}.png`),
+    })
+  }
+  await page.getByRole('button', { name: '删除', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: '删除看板', exact: true })
+    .getByRole('button', { name: '删除看板', exact: true })
+    .click()
+  await expect(page).toHaveURL(/\/dashboards$/)
+  await expect(page.getByText(/尚无看板/)).toBeVisible()
+  await page.getByRole('link', { name: '分析工作流', exact: true }).click()
+  await page.getByRole('button', { name: '新建工作流', exact: true }).click()
+  dialog = page.getByRole('dialog', { name: '从报告创建工作流', exact: true })
+  await dialog.locator('.n-base-selection').nth(0).click()
+  await page.locator('.n-base-select-option').filter({ hasText: '受控UI夹具-sales' }).click()
+  await expect(dialog.getByText(/来源已核验/)).toBeVisible()
+  await dialog.locator('.n-base-selection').nth(1).click()
+  await expect(
+    page.locator('.n-base-select-option').filter({ hasText: 'latest_ready' }),
+  ).toHaveClass(/disabled/)
+  await dialog.getByText('主数据版本策略', { exact: false }).first().click()
+  await dialog.locator('.n-base-selection').nth(0).click()
+  await page.locator('.n-base-select-option').filter({ hasText: '受控UI夹具-analytics' }).click()
+  await expect(dialog.getByText(/来源已核验/)).toBeVisible()
+  await dialog.locator('.n-base-selection').nth(1).click()
+  await page.locator('.n-base-select-option').filter({ hasText: 'latest_ready' }).click()
+  await dialog.getByRole('textbox', { name: /工作流名称/ }).fill('受控通用最新版本工作流')
+  await expect(dialog.getByRole('checkbox')).not.toBeChecked()
+  const created = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/v1/workflows',
+  )
+  await dialog.getByRole('button', { name: '保存为暂停', exact: true }).click()
+  const response = await created
+  expect(response.status()).toBe(201)
+  const workflow = await response.json()
+  expect(workflow.status).toBe('paused')
+  expect(workflow.version_policy).toBe('latest_ready')
+  expect(workflow.run_count).toBe(0)
+  await expect(dialog).toBeHidden()
+  await page.reload()
+  await expect(page.getByText('已暂停', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '历史', exact: true }).click()
+  await expect(page.getByText('尚无已接受运行。', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  expect((await page.request.get(`/api/v1/workflows/${workflow.id}/runs`)).status()).toBe(200)
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: testInfo.outputPath(`workflow-controlled-fixture-${width}.png`) })
+  }
+  // No resume/run-now, scheduler or model requests are made by this test.
+})

@@ -1,13 +1,41 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select, text, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.modules.tasks.errors import LeaseLost
-from app.modules.tasks.models import AnalysisTask, TaskEvent, TaskStep
+from app.modules.tasks.models import AnalysisTask, TaskEvent, TaskStep, WorkerHeartbeat
+
+
+async def record_worker_heartbeat(session, worker_id, ttl_seconds):
+    async with session.begin():
+        statement = insert(WorkerHeartbeat).values(
+            worker_id=worker_id, heartbeat_at=func.clock_timestamp(),
+            expires_at=func.clock_timestamp() + timedelta(seconds=ttl_seconds),
+        )
+        await session.execute(statement.on_conflict_do_update(
+            index_elements=[WorkerHeartbeat.worker_id],
+            set_={"heartbeat_at": statement.excluded.heartbeat_at,
+                  "expires_at": statement.excluded.expires_at},
+        ))
+
+
+async def remove_worker_heartbeat(session, worker_id):
+    from sqlalchemy import delete
+
+    async with session.begin():
+        await session.execute(delete(WorkerHeartbeat).where(WorkerHeartbeat.worker_id == worker_id))
+
+
+async def worker_available(session):
+    return bool(await session.scalar(select(
+        select(WorkerHeartbeat.worker_id)
+        .where(WorkerHeartbeat.expires_at > func.clock_timestamp()).exists()
+    )))
 
 
 async def retry_generation(session, task_id):
@@ -166,6 +194,7 @@ async def claim_next_task(
     lease_until: datetime,
     max_per_owner: int = 2,
     max_running: int = 8,
+    created_after: datetime | None = None,
 ) -> ClaimedTask | None:
     """原子领取一个可执行任务。
 
@@ -205,6 +234,7 @@ async def claim_next_task(
             select(AnalysisTask)
             .where(
                 claimable,
+                *([AnalysisTask.created_at >= created_after] if created_after is not None else []),
                 or_(
                     AnalysisTask.status == "cancelling",
                     and_(owner_running < max_per_owner, global_running < max_running),

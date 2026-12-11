@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getTask, listTasks, type Task } from './api'
+import { getAgentServiceStatus, getTask, listTasks, type Task } from './api'
 
 export function useAnalysis() {
   const route = useRoute()
@@ -15,11 +15,42 @@ export function useAnalysis() {
   const search = ref('')
   const query = ref('')
   const disconnected = ref(false)
+  const serviceState = ref<'checking' | 'online' | 'offline' | 'unknown'>('checking')
+  let serviceController: AbortController | undefined
+  let serviceRequest = 0
+  let servicePending = false
+  let disposed = false
   let source: EventSource | undefined
   let controller: AbortController | undefined
   let listController: AbortController | undefined
   let timer: ReturnType<typeof setInterval> | undefined
   let generation = 0
+
+  async function refreshServiceStatus() {
+    const current = ++serviceRequest
+    serviceController?.abort()
+    const request = new AbortController()
+    serviceController = request
+    servicePending = true
+    try {
+      const result = await getAgentServiceStatus(request.signal)
+      if (!disposed && current === serviceRequest && !request.signal.aborted)
+        serviceState.value = result.available
+          ? 'online'
+          : result.reason === 'worker_offline'
+            ? 'offline'
+            : 'unknown'
+    } catch {
+      if (!disposed && current === serviceRequest && !request.signal.aborted)
+        serviceState.value = 'unknown'
+    } finally {
+      if (current === serviceRequest) servicePending = false
+    }
+  }
+  void refreshServiceStatus()
+  const serviceTimer = setInterval(() => {
+    if (!document.hidden && !servicePending) void refreshServiceStatus()
+  }, 10_000)
 
   async function refreshList() {
     listController?.abort()
@@ -126,6 +157,10 @@ export function useAnalysis() {
     if (unchanged) void refreshList()
   }
   onBeforeUnmount(() => {
+    disposed = true
+    serviceRequest++
+    serviceController?.abort()
+    clearInterval(serviceTimer)
     generation++
     controller?.abort()
     listController?.abort()
@@ -140,6 +175,8 @@ export function useAnalysis() {
     page,
     total,
     disconnected,
+    serviceState,
+    refreshServiceStatus,
     search,
     applySearch,
     refreshList,

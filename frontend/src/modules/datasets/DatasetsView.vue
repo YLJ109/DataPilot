@@ -31,13 +31,26 @@ const {
 </script>
 
 <template>
-  <WorkspaceLayout fill>
+  <WorkspaceLayout>
     <template #context
       ><strong v-if="selected">{{ selected.name }}</strong
       ><span v-else>全部</span></template
     >
+    <template #search
+      ><form @submit.prevent="apply()">
+        <SearchField
+          v-model="query.q"
+          label="搜索数据集名称"
+          :maxlength="120"
+          @search="apply()"
+        /></form
+    ></template>
+    <template #actions
+      ><NButton type="primary" @click="open('create')"
+        ><template #icon><AppIcon name="plus" /></template>新建数据集</NButton
+      ></template
+    >
     <form class="dataset-toolbar" @submit.prevent="apply()">
-      <SearchField v-model="query.q" label="搜索数据集名称" :maxlength="120" @search="apply()" />
       <select
         v-model="query.status"
         class="native-control filter-select"
@@ -66,10 +79,6 @@ const {
       <NButton secondary :loading="loading" @click="load()">
         <template #icon><AppIcon name="refresh" /></template>
         刷新
-      </NButton>
-      <NButton type="primary" class="create-button" @click="open('create')">
-        <template #icon><AppIcon name="plus" /></template>
-        新建数据集
       </NButton>
     </form>
     <p v-if="errorMessage" role="alert" class="notice error">{{ errorMessage }}</p>
@@ -200,14 +209,13 @@ const {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 16px;
-  align-items: stretch;
-  flex: 1 1 auto;
+  align-items: start;
   min-height: 0;
 }
 .dataset-list {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  max-height: calc(100dvh - 180px);
   min-height: 0;
   overflow: hidden;
 }

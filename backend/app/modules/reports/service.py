@@ -38,6 +38,16 @@ async def publish_report(session, *, owner_id, task_id, revision, content):
     )
     if existing:
         return existing
+    content = dict(content)
+    content.pop("source_query", None)
+    if content.get("dataset_version_id"):
+        from app.modules.sources.query import snapshot_for_version
+
+        snapshot = await snapshot_for_version(
+            session, owner_id, UUID(content["dataset_version_id"])
+        )
+        if snapshot is not None:
+            content["source_query"] = snapshot
     report = Report(
         owner_id=owner_id,
         task_id=task_id,
@@ -55,3 +65,17 @@ async def report_content(session, owner_id, report_id):
         select(Report).where(Report.id == report_id, Report.owner_id == owner_id)
     )
     return report.content if report else None
+
+
+async def dashboard_report_snapshot(session, owner_id, report_id):
+    """看板只读取当前仍有效的自有报告，不跨模块直接读取报告表。"""
+    report = await session.scalar(
+        select(Report).where(Report.id == report_id, Report.owner_id == owner_id)
+    )
+    if report is None or await effective_status(session, report) != "published":
+        return None
+    return {
+        "id": str(report.id), "task_id": str(report.task_id), "title": report.title,
+        "status": "published", "plan_revision": report.plan_revision,
+        "created_at": report.created_at, "content": report.content,
+    }

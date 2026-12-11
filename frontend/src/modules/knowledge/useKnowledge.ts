@@ -10,6 +10,8 @@ import {
   type EvidenceHit,
   listChunks,
   listDocuments,
+  getKnowledgeSummary,
+  type KnowledgeSummary,
   reviewVersion,
   archiveDocument,
   restoreDocument,
@@ -24,6 +26,8 @@ export function useKnowledge() {
   const router = useRouter()
   const session = useSessionStore()
 
+  const summary = ref<KnowledgeSummary | null>(null)
+  const summaryError = ref('')
   const documents = ref<KnowledgeDocument[]>([])
   const total = ref(0)
   const page = ref(1)
@@ -104,6 +108,19 @@ export function useKnowledge() {
     try {
       const result = await listDocuments(page.value, request.signal, query.value, archived.value)
       if (!alive || request.signal.aborted) return
+      void getKnowledgeSummary(request.signal)
+        .then((value) => {
+          if (alive && !request.signal.aborted) {
+            summary.value = value
+            summaryError.value = ''
+          }
+        })
+        .catch(() => {
+          if (alive && !request.signal.aborted) {
+            summary.value = null
+            summaryError.value = '汇总暂不可用'
+          }
+        })
       documents.value = result.items
       total.value = result.total
       if (!documents.value.some((document) => document.id === selectedDoc.value?.id)) {
@@ -171,7 +188,9 @@ export function useKnowledge() {
     uploadFile.value = null
     uploadDocumentId.value = newVersion ? selectedDoc.value?.id || '' : ''
     uploadForm.title = newVersion ? selectedDoc.value?.title || '' : ''
-    uploadForm.source_description = newVersion ? selectedVersion.value?.source_description || '' : ''
+    uploadForm.source_description = newVersion
+      ? selectedVersion.value?.source_description || ''
+      : ''
     uploadForm.business_scope = newVersion ? selectedVersion.value?.business_scope || '' : ''
     uploadForm.valid_from = ''
     uploadForm.valid_until = ''
@@ -375,6 +394,8 @@ export function useKnowledge() {
   })
 
   return {
+    summary,
+    summaryError,
     documents,
     query,
     archived,

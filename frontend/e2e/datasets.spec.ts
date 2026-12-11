@@ -6,35 +6,67 @@ import path from 'node:path'
 
 const execute = promisify(execFile)
 const backend = fileURLToPath(new URL('../../backend', import.meta.url))
-const python = path.join(backend, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
+const python = path.join(
+  backend,
+  '.venv',
+  process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
+)
 
 async function uploadAndParse(page: Page, name: string, content: string) {
   await page.getByRole('button', { name: '上传版本', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '上传新版本', exact: true })
-  await dialog.getByLabel('选择文件').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(content) })
-  const responsePromise = page.waitForResponse((response) =>
-    response.request().method() === 'POST' && /\/datasets\/[^/]+\/versions$/.test(new URL(response.url()).pathname))
+  await dialog
+    .getByLabel('选择文件')
+    .setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(content) })
+  const responsePromise = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      /\/datasets\/[^/]+\/versions$/.test(new URL(response.url()).pathname),
+  )
   await dialog.getByRole('button', { name: '上传新版本', exact: true }).click()
   const response = await responsePromise
   expect(response.status()).toBe(201)
   const version = await response.json()
   await expect(dialog).toBeHidden()
   // 使用生产解析入口处理这一个合成版本，不领取开发库队列。
-  await execute(python, ['-m', 'app.modules.datasets.worker', '--once', '--version-id', version.id], {
-    cwd: backend, timeout: 20_000,
-    env: { ...process.env, DATABASE_URL: process.env.E2E_DATABASE_URL,
-      STORAGE_DIR: process.env.E2E_STORAGE_DIR || path.join(backend, '.e2e-storage'), ENVIRONMENT: 'test',
-      WORKER_ENABLED: 'false', DASHSCOPE_API_KEY: '' },
-  })
+  await execute(
+    python,
+    ['-m', 'app.modules.datasets.worker', '--once', '--version-id', version.id],
+    {
+      cwd: backend,
+      timeout: 20_000,
+      env: {
+        ...process.env,
+        DATABASE_URL: process.env.E2E_DATABASE_URL,
+        STORAGE_DIR: process.env.E2E_STORAGE_DIR || path.join(backend, '.e2e-storage'),
+        ENVIRONMENT: 'test',
+        WORKER_ENABLED: 'false',
+        DASHSCOPE_API_KEY: '',
+      },
+    },
+  )
+  const detailResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'GET' &&
+      new URL(response.url()).pathname.endsWith(`/versions/${version.id}`) &&
+      response.status() === 200,
+  )
   await page.getByRole('button', { name: '刷新版本', exact: true }).click()
+  await detailResponse
   return version.id as string
 }
 
 test('真实文件解析、版本隔离及智能体对话入口', async ({ page, request }, testInfo) => {
   test.setTimeout(60_000)
   const identity = { email: `files-${crypto.randomUUID()}@example.com`, password: 'Browser-2026!' }
-  expect((await request.post('/api/v1/auth/register', { data: identity,
-    headers: { Origin: 'http://127.0.0.1:5174' } })).status()).toBe(201)
+  expect(
+    (
+      await request.post('/api/v1/auth/register', {
+        data: identity,
+        headers: { Origin: 'http://127.0.0.1:5174' },
+      })
+    ).status(),
+  ).toBe(201)
   await page.goto('/login')
   await page.getByLabel('邮箱', { exact: true }).fill(identity.email)
   await page.getByLabel('密码', { exact: true }).fill(identity.password)
@@ -54,7 +86,9 @@ test('真实文件解析、版本隔离及智能体对话入口', async ({ page,
   await expect(preview.getByRole('cell', { name: '0', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '字段质量', exact: true }).click()
   const quality = page.getByLabel('字段质量表', { exact: true })
-  await expect(quality.getByRole('row').filter({ has: page.getByRole('cell', { name: '金额', exact: true }) })).toContainText('33.3%')
+  await expect(
+    quality.getByRole('row').filter({ has: page.getByRole('cell', { name: '金额', exact: true }) }),
+  ).toContainText('33.3%')
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.screenshot({ path: testInfo.outputPath('dataset-quality-1280.png') })
   const downloadPromise = page.waitForEvent('download')
@@ -88,7 +122,9 @@ test('真实文件解析、版本隔离及智能体对话入口', async ({ page,
   await expect(context).toBeHidden()
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await expect(page).toHaveURL(/\/analysis\/[a-f0-9-]+$/)
-  await expect(page.getByRole('log', { name: '对话记录' })).toContainText('比较合成资料的地区销售金额')
+  await expect(page.getByRole('log', { name: '对话记录' })).toContainText(
+    '比较合成资料的地区销售金额',
+  )
   await expect(page.getByText('请求已排队，等待处理。', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '取消', exact: true }).click()
   await page.getByRole('button', { name: '取消任务', exact: true }).click()
@@ -110,4 +146,73 @@ test('真实文件解析、版本隔离及智能体对话入口', async ({ page,
   await expect(page.getByText('还没有数据集', { exact: true })).toBeHidden()
   await page.getByRole('button', { name: '清空筛选', exact: true }).click()
   await expect(page.getByRole('button', { name: /文件链路合成资料/ })).toBeVisible()
+})
+
+test('真实清洗先预览再创建版本，保留原文件和零值', async ({ page, request }, testInfo) => {
+  const identity = {
+    email: `cleaning-${crypto.randomUUID()}@example.com`,
+    password: 'Browser-2026!',
+  }
+  expect(
+    (
+      await request.post('/api/v1/auth/register', {
+        data: identity,
+        headers: { Origin: 'http://127.0.0.1:5174' },
+      })
+    ).status(),
+  ).toBe(201)
+  await page.goto('/login')
+  await page.getByLabel('邮箱', { exact: true }).fill(identity.email)
+  await page.getByLabel('密码', { exact: true }).fill(identity.password)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page).toHaveURL(/\/analysis$/)
+  await page.getByRole('link', { name: '数据集', exact: true }).click()
+  await page.getByRole('button', { name: '新建数据集', exact: true }).click()
+  await page.getByLabel('数据集名称', { exact: true }).fill('不可变清洗合成资料')
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  const source = await uploadAndParse(page, 'cleaning.csv', '名称,金额\n 甲 ,0\n甲,0\n')
+  await page.getByRole('button', { name: '字段质量', exact: true }).click()
+  await page.getByRole('button', { name: '清洗数据', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '清洗数据 · V1', exact: true })
+  await expect(dialog.getByRole('button', { name: '创建新版本', exact: true })).toBeDisabled()
+  await dialog.locator('.cleaning-rule').first().locator('.n-base-selection').nth(1).click()
+  await page.getByText('名称', { exact: true }).last().click()
+  await dialog.getByText('规则 1', { exact: true }).click()
+  await dialog.getByRole('button', { name: /添加规则/ }).click()
+  await dialog.locator('.cleaning-rule').nth(1).locator('.n-base-selection').first().click()
+  await page.getByText('删除重复记录', { exact: true }).last().click()
+  const responsePromise = page.waitForResponse((response) =>
+    response.url().includes('/cleaning/preview'),
+  )
+  await dialog.getByRole('button', { name: '预览清洗结果', exact: true }).click()
+  const response = await responsePromise
+  expect(response.status()).toBe(200)
+  const preview = await response.json()
+  expect(preview).toMatchObject({
+    input_rows: 2,
+    output_rows: 1,
+    changed_cells: 1,
+    removed_rows: 1,
+  })
+  await expect(dialog.getByRole('region', { name: '清洗预览' })).toContainText('2 → 1 行')
+  await dialog.getByRole('region', { name: '清洗预览' }).scrollIntoViewIfNeeded()
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(dialog.getByRole('button', { name: '创建新版本', exact: true })).toBeInViewport()
+    await page.screenshot({ path: testInfo.outputPath(`cleaning-preview-${width}.png`) })
+  }
+  const datasetId = new URL(response.url()).pathname.split('/')[4]!
+  const before = await page.request.get(`/api/v1/datasets/${datasetId}/versions`)
+  expect((await before.json()).total).toBe(1)
+  await dialog.getByRole('button', { name: '创建新版本', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByLabel('当前版本')).toContainText('V2 · 可预览')
+  await page.getByRole('button', { name: '数据预览', exact: true }).click()
+  await expect(
+    page.getByLabel('数据预览表', { exact: true }).getByRole('cell', { name: '0', exact: true }),
+  ).toBeVisible()
+  const original = await page.request.get(`/api/v1/datasets/${datasetId}/versions/${source}`)
+  const originalData = await original.json()
+  expect(originalData.profile.row_count).toBe(2)
+  expect(originalData.profile.preview[0]['名称']).toBe(' 甲 ')
 })

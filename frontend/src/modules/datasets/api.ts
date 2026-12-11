@@ -47,6 +47,50 @@ export interface VersionDetail extends Version {
   profile: Profile | null
   error_message: string | null
 }
+export type CleaningDateFormat = '%Y-%m-%d' | '%Y/%m/%d' | '%Y%m%d' | '%d/%m/%Y' | '%m/%d/%Y'
+export type CleaningOperation =
+  | { kind: 'trim'; columns: string[] }
+  | { kind: 'fill_empty'; columns: string[]; value: string | number | boolean }
+  | { kind: 'normalize_date'; columns: string[]; input_format: CleaningDateFormat }
+  | { kind: 'deduplicate'; subset?: string[] | null }
+export interface CleaningPreview {
+  preview_token: string
+  input_rows: number
+  output_rows: number
+  changed_cells: number
+  removed_rows: number
+  columns: string[]
+  preview: Record<string, string>[]
+  operation_counts: { kind: CleaningOperation['kind']; affected: number }[]
+}
+export const previewCleaning = (
+  id: string,
+  versionId: string,
+  operations: CleaningOperation[],
+  signal?: AbortSignal,
+) =>
+  data(
+    http.post<CleaningPreview>(
+      `/datasets/${id}/versions/${versionId}/cleaning/preview`,
+      { operations },
+      { signal },
+    ),
+  )
+export const applyCleaning = (
+  id: string,
+  versionId: string,
+  operations: CleaningOperation[],
+  previewToken: string,
+  key: string,
+  signal?: AbortSignal,
+) =>
+  data(
+    http.post<VersionDetail>(
+      `/datasets/${id}/versions/${versionId}/cleaning/apply`,
+      { operations, preview_token: previewToken },
+      { headers: { 'Idempotency-Key': key }, signal },
+    ),
+  )
 export interface DatasetQuery {
   q: string
   status: string

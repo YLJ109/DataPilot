@@ -26,8 +26,12 @@ defineProps<{
     | 'activity'
     | 'clipboard'
     | 'settings'
+    | 'plug'
+    | 'workflow'
 }>()
 const paths: Record<string, string> = {
+  workflow: 'M4 3h6v6H4V3ZM14 15h6v6h-6v-6ZM7 9v9h7M10 6h7v9',
+  plug: 'M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0V8ZM12 17v4M5 8h14',
   chat: 'M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 0 1-1-5 8 8 0 0 1 8-8h2a8 8 0 0 1 8 8ZM8 10h8M8 14h5',
   book: 'M12 5C8 2 4 3 2 4v16c3-2 7-2 10 0 3-2 7-2 10 0V4c-2-1-6-2-10 1ZM12 5v15',
   chart: 'M4 3v18h17M8 16v-5M13 16V7M18 16v-8',

@@ -30,8 +30,8 @@
   --ink-2: #334155;
   --ink-3: #64748b;
   --ink-4: #94a3b8;
-  --line: #e2e8f0;
-  --line-soft: #eef2f7;
+  --line: #e3eaf6;
+  --line-soft: #eff3fa;
 
   /* 语义色 */
   --danger: #d92d20;
@@ -46,23 +46,23 @@
   --warning-line: #fedf89;
 
   /* 背景层次：画布 → 表面 → 更浅 → 选中 */
-  --canvas: #f6f8fb;
+  --canvas: #eef4ff;
   --surface: #ffffff;
-  --subtle: #f8fafc;
-  --selected: #eef4ff;
+  --subtle: #f7faff;
+  --selected: #eaf1ff;
 
   /* 兼容旧变量名（现有页面大量引用，勿删） */
-  --border: #cbd5e1;
-  --divider: #e2e8f0;
+  --border: #dce5f1;
+  --divider: #e7edf7;
   --muted: #64748b;
   --primary: var(--brand-600);
 
   /* 形状 */
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
   --radius-pill: 999px;
 
   /* 阴影：轻、多层，避免厚重感 */
@@ -80,8 +80,8 @@
   --dur-slow: 260ms;
 
   /* 布局尺寸 */
-  --sidebar-w: 232px;
-  --topbar-h: 60px;
+  --sidebar-w: 256px;
+  --topbar-h: 80px;
   --page-padding: 24px;
   --section-gap: 16px;
   --panel-padding: 20px;
@@ -186,7 +186,9 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--canvas);
+  background:
+    radial-gradient(ellipse at 30% 0%, #f9fbff 0%, transparent 65%),
+    linear-gradient(120deg, #f1f5ff 0%, #eaf2ff 100%);
 }
 
 #app {

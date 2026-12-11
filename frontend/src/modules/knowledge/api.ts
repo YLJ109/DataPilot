@@ -1,7 +1,6 @@
 import type { Page } from '@/shared/types'
 import { http, responseData as data } from '@/shared/http'
 
-
 export type TrustLevel = 'unreviewed' | 'reference' | 'authoritative'
 
 export interface KnowledgeVersion {
@@ -25,7 +24,6 @@ export interface KnowledgeDocument {
   created_at: string
   versions: KnowledgeVersion[]
 }
-
 
 export interface Chunk {
   id: string
@@ -189,3 +187,13 @@ export function uploadDocument(
     ),
   )
 }
+
+export interface KnowledgeSummary {
+  documents_total: number
+  versions_total: number
+  chunks_total: number
+  needs_review_versions: number
+  indexed_versions: number
+}
+export const getKnowledgeSummary = (signal?: AbortSignal) =>
+  data(http.get<KnowledgeSummary>('/knowledge/summary', { signal }))

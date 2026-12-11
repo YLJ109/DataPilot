@@ -60,6 +60,14 @@
   text-align: left;
   background: var(--surface);
 }
+.workspace-page > .data-table {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(58, 88, 144, 0.025);
+}
 .data-table th {
   font-weight: 500;
   background: var(--subtle);

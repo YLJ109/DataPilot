@@ -16,3 +16,4 @@ def test_knowledge_chat_has_explicit_output_limit_and_no_hidden_retries(monkeypa
     chat.create_chat_model(settings)
     assert captured["max_tokens"] == 1234
     assert captured["max_retries"] == 0
+    assert captured["extra_body"] == {"enable_thinking": False}

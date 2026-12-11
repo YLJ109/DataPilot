@@ -278,14 +278,23 @@ def independent_check(rows: list[dict], plan: dict, result: dict) -> dict:
     }
 
 
+def result_value(result, reference):
+    parts = ([part.replace("~1", "/").replace("~0", "~") for part in reference[1:].split("/")]
+             if reference.startswith("/") else reference.split("."))
+    current = result
+    for key in parts:
+        current = current[int(key)] if isinstance(current, list) else current[key]
+    return current
+
+
 def check_claims(candidate: dict, result: dict, evidence: list[dict]) -> list[str]:
     import re
 
     allowed_evidence = {str(item["id"]) for item in evidence}
     issues = []
     for index, claim in enumerate(candidate["claims"]):
-        placeholders = re.findall(r"\{\{([A-Za-z0-9_.]+)\}\}", claim["text"])
-        remaining = re.sub(r"\{\{[A-Za-z0-9_.]+\}\}", "", claim["text"])
+        placeholders = re.findall(r"\{\{([^{}]+)\}\}", claim["text"])
+        remaining = re.sub(r"\{\{[^{}]+\}\}", "", claim["text"])
         if claim["kind"] == "observation" and re.search(r"\d", remaining):
             issues.append(f"结论 {index + 1} 的数字必须使用结果字段占位符")
         if not set(placeholders) <= set(claim["result_refs"]):
@@ -293,12 +302,8 @@ def check_claims(candidate: dict, result: dict, evidence: list[dict]) -> list[st
         if claim["kind"] == "observation" and not claim["result_refs"]:
             issues.append(f"结论 {index + 1} 缺少计算引用")
         for reference in claim["result_refs"]:
-            current = result
             try:
-                for key in reference.split("."):
-                    current = (
-                        current[int(key)] if isinstance(current, list) else current[key]
-                    )
+                result_value(result, reference)
             except KeyError, IndexError, ValueError, TypeError:
                 issues.append(f"结论 {index + 1} 引用无效：{reference}")
         if not set(claim["evidence_ids"]) <= allowed_evidence:
@@ -313,19 +318,17 @@ def render_claims(candidate, result):
     rendered = copy.deepcopy(candidate)
 
     def replace(match):
-        value = result
-        for key in match.group(1).split("."):
-            value = value[int(key)] if isinstance(value, list) else value[key]
+        value = result_value(result, match.group(1))
         return "不适用" if value is None else str(value)
 
     for claim in rendered["claims"]:
-        claim["text"] = re.sub(r"\{\{([A-Za-z0-9_.]+)\}\}", replace, claim["text"])
+        claim["text"] = re.sub(r"\{\{([^{}]+)\}\}", replace, claim["text"])
     return rendered
 
-def has_verified_execution(candidate: dict) -> bool:
+def has_verified_execution(candidate: dict, *, tool_name: str = "execute_analysis") -> bool:
     """当前候选必须包含独立核算通过的执行记录。"""
     return any(
-        item.get("tool") == "execute_analysis"
+        item.get("tool") == tool_name
         and isinstance(item.get("result"), dict)
         and item["result"].get("verified") is True
         for item in candidate.get("tool_calls", [])

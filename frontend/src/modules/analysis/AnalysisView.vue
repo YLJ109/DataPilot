@@ -29,6 +29,9 @@ import {
 } from './api'
 import { useAnalysis } from './useAnalysis'
 import PlanEditor from './PlanEditor.vue'
+import AnalyticsPlanEditor from './AnalyticsPlanEditor.vue'
+import QueryPlanEditor from './QueryPlanEditor.vue'
+import { analyticsMethodLabel } from './api'
 import PlanSummary from './PlanSummary.vue'
 import AgentConversation from './AgentConversation.vue'
 import AnalysisContextDialog, { type AnalysisContext } from './AnalysisContextDialog.vue'
@@ -44,6 +47,8 @@ const {
   page,
   total,
   disconnected,
+  serviceState,
+  refreshServiceStatus,
   refreshList,
   refreshTask,
   action,
@@ -93,7 +98,13 @@ watch(
 )
 watch(planOpen, async (open) => {
   const current = task.value
-  if (!open || !current) return
+  if (
+    !open ||
+    !current ||
+    !current.dataset_version_id ||
+    current.plan?.analysis_kind === 'source_query'
+  )
+    return
   const serial = ++versionRequest
   try {
     const primary = await getVersion(current.dataset_id, current.dataset_version_id)
@@ -123,6 +134,7 @@ async function submit() {
       {
         dataset_id: inputs.dataset_id,
         dataset_version_id: inputs.dataset_version_id,
+        source_id: inputs.source_id,
         knowledge_version_ids: inputs.knowledge_version_ids,
         related_inputs: inputs.related_inputs,
         budget_cents: inputs.budget_cents,
@@ -204,6 +216,24 @@ async function cancel() {
         />
       </aside>
       <section class="analysis-content" aria-label="分析内容">
+        <NAlert
+          v-if="serviceState !== 'online'"
+          :type="serviceState === 'checking' ? 'info' : 'warning'"
+          role="status"
+        >
+          <template v-if="serviceState === 'offline'"
+            >智能体服务暂不可用，已提交的请求会保留，恢复后继续处理。</template
+          >
+          <template v-else-if="serviceState === 'unknown'"
+            >暂时无法确认智能体服务状态，已提交的请求会保留。<NButton
+              size="small"
+              text
+              @click="refreshServiceStatus"
+              >重试</NButton
+            ></template
+          >
+          <template v-else>正在确认智能体服务状态…</template>
+        </NAlert>
         <NAlert v-if="error" type="error" role="alert" closable @close="error = ''">{{
           error
         }}</NAlert>
@@ -265,7 +295,16 @@ async function cancel() {
             <AppIcon name="check" />
             <div>
               <strong>分析计划待确认</strong
-              ><span>{{ task.plan?.metric }} · 计划 v{{ task.plan_revision }}</span>
+              ><span
+                >{{
+                  task.plan?.analysis_kind === 'source_query'
+                    ? '只读查询'
+                    : task.plan?.analysis_kind === 'analytics'
+                      ? analyticsMethodLabel[task.plan.operation]
+                      : task.plan?.metric
+                }}
+                · 计划 v{{ task.plan_revision }}</span
+              >
             </div>
             <span class="grow" /><NButton type="primary" size="small" @click="planOpen = true"
               >查看并确认</NButton
@@ -284,8 +323,30 @@ async function cancel() {
       @update:show="planOpen = $event"
     >
       <NAlert v-if="error" type="error">{{ error }}</NAlert>
+      <QueryPlanEditor
+        v-if="task?.plan?.analysis_kind === 'source_query' && canEditPlan"
+        :key="`${task.id}-${planKey}`"
+        :plan="task.plan"
+        :busy="busy"
+        @dirty="planDirty = $event"
+        @save="save"
+      />
+      <AnalyticsPlanEditor
+        v-else-if="task?.plan?.analysis_kind === 'analytics' && canEditPlan"
+        :key="`${task.id}-${planKey}`"
+        :plan="task.plan"
+        :columns="columns"
+        :busy="busy"
+        @dirty="planDirty = $event"
+        @save="save"
+      />
       <PlanEditor
-        v-if="task?.plan && canEditPlan"
+        v-else-if="
+          task?.plan &&
+          task.plan.analysis_kind !== 'analytics' &&
+          task.plan.analysis_kind !== 'source_query' &&
+          canEditPlan
+        "
         :key="`${task.id}-${planKey}`"
         :plan="task.plan"
         :columns="columns"
@@ -308,7 +369,9 @@ async function cancel() {
           :loading="busy"
           :disabled="planDirty"
           @click="approve"
-          >确认并执行</NButton
+          >{{
+            task?.plan?.analysis_kind === 'source_query' ? '确认只读查询' : '确认并执行'
+          }}</NButton
         ></template
       >
     </AppModal>

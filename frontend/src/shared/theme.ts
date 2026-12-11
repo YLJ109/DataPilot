@@ -27,8 +27,8 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     heightLarge: '44px',
     heightHuge: '48px',
 
-    borderRadius: '8px',
-    borderRadiusSmall: '6px',
+    borderRadius: '10px',
+    borderRadiusSmall: '8px',
 
     primaryColor: '#2f5fe8',
     primaryColorHover: '#2450c9',
@@ -61,13 +61,13 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     textColor3: '#64748b',
     textColorDisabled: '#94a3b8',
     placeholderColor: '#94a3b8',
-    placeholderColorDisabled: '#cbd5e1',
+    placeholderColorDisabled: '#dce5f1',
     iconColor: '#64748b',
     iconColorHover: '#334155',
     iconColorPressed: '#0f172a',
 
-    borderColor: '#cbd5e1',
-    dividerColor: '#eef2f7',
+    borderColor: '#dce5f1',
+    dividerColor: '#eff3fa',
 
     modalColor: '#ffffff',
     popoverColor: '#ffffff',
@@ -75,29 +75,29 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     tableColor: '#ffffff',
     bodyColor: '#ffffff',
     tagColor: '#eef1f6',
-    actionColor: '#f8fafc',
-    hoverColor: '#f8fafc',
-    pressedColor: '#eef2f7',
+    actionColor: '#f7faff',
+    hoverColor: '#f7faff',
+    pressedColor: '#eff3fa',
 
     boxShadow1: '0 1px 2px rgba(16, 24, 40, 0.05)',
     boxShadow2: '0 4px 12px rgba(16, 24, 40, 0.08)',
-    boxShadow3: '0 12px 32px rgba(16, 24, 40, 0.1)',
+    boxShadow3: '0 16px 48px rgba(52, 82, 140, 0.12)',
   },
   Button: {
     fontWeight: '500',
     fontWeightStrong: '600',
     borderRadiusTiny: '6px',
-    borderRadiusSmall: '6px',
-    borderRadiusMedium: '8px',
-    borderRadiusLarge: '8px',
+    borderRadiusSmall: '8px',
+    borderRadiusMedium: '10px',
+    borderRadiusLarge: '10px',
     paddingTiny: '0 8px',
     paddingSmall: '0 10px',
     paddingMedium: '0 14px',
     paddingLarge: '0 18px',
   },
   Input: {
-    borderRadius: '8px',
-    border: '1px solid #cbd5e1',
+    borderRadius: '10px',
+    border: '1px solid #dce5f1',
     borderHover: '1px solid #b3c0d1',
     borderFocus: '1px solid #2f5fe8',
     borderError: '1px solid #d92d20',
@@ -107,15 +107,15 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
   InputNumber: {
     peers: {
       Input: {
-        borderRadius: '8px',
+        borderRadius: '10px',
       },
     },
   },
   Select: {
     peers: {
       InternalSelection: {
-        borderRadius: '8px',
-        border: '1px solid #cbd5e1',
+        borderRadius: '10px',
+        border: '1px solid #dce5f1',
         borderHover: '1px solid #b3c0d1',
         borderFocus: '1px solid #2f5fe8',
         borderActive: '1px solid #2f5fe8',
@@ -125,16 +125,16 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     },
   },
   Card: {
-    borderRadius: '12px',
+    borderRadius: '18px',
     paddingMedium: '20px',
   },
   Dialog: {
-    borderRadius: '16px',
+    borderRadius: '18px',
     padding: '24px',
     titleFontSizeMedium: '16px',
   },
   Modal: {
-    borderRadius: '16px',
+    borderRadius: '18px',
   },
   Tabs: {
     tabFontWeightActive: '600',
@@ -151,7 +151,7 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     borderRadius: '10px',
   },
   Alert: {
-    borderRadius: '8px',
+    borderRadius: '10px',
   },
   Switch: {
     railBorderRadius: '999px',
@@ -182,8 +182,8 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
     heightLarge: '44px',
     heightHuge: '48px',
 
-    borderRadius: '8px',
-    borderRadiusSmall: '6px',
+    borderRadius: '10px',
+    borderRadiusSmall: '8px',
 
     primaryColor: '#5b86f0',
     primaryColorHover: '#7ba0f5',
@@ -242,9 +242,9 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
     fontWeight: '500',
     fontWeightStrong: '600',
     borderRadiusTiny: '6px',
-    borderRadiusSmall: '6px',
-    borderRadiusMedium: '8px',
-    borderRadiusLarge: '8px',
+    borderRadiusSmall: '8px',
+    borderRadiusMedium: '10px',
+    borderRadiusLarge: '10px',
   },
   Input: {
     color: '#0f1826',
@@ -268,16 +268,16 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
     },
   },
   Card: {
-    borderRadius: '12px',
+    borderRadius: '18px',
     paddingMedium: '20px',
   },
   Dialog: {
-    borderRadius: '16px',
+    borderRadius: '18px',
     padding: '24px',
     titleFontSizeMedium: '16px',
   },
   Modal: {
-    borderRadius: '16px',
+    borderRadius: '18px',
   },
   Tabs: {
     tabFontWeightActive: '600',
@@ -294,7 +294,7 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
     borderRadius: '10px',
   },
   Alert: {
-    borderRadius: '8px',
+    borderRadius: '10px',
   },
   Switch: {
     railBorderRadius: '999px',

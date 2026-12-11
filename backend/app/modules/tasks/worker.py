@@ -16,6 +16,8 @@ from app.modules.tasks.models import AnalysisTask
 from app.modules.tasks.repository import (
     claim_next_task,
     finish_task,
+    record_worker_heartbeat,
+    remove_worker_heartbeat,
     renew_lease,
 )
 
@@ -36,6 +38,8 @@ async def run_once(
     settings: Settings,
     worker_id: str,
     checkpointer: Any = None,
+    *,
+    created_after: datetime | None = None,
 ) -> bool:
     """领取并执行一个任务；没有可执行任务时返回 False。"""
     now = _now()
@@ -47,6 +51,7 @@ async def run_once(
             now + timedelta(seconds=settings.worker_lease_seconds),
             max_per_owner=settings.user_max_running_tasks,
             max_running=settings.global_max_running_tasks,
+            created_after=created_after,
         )
     if claim is None:
         return False
@@ -65,7 +70,7 @@ async def complete_cancellation(session_factory, settings, claim):
 
     async with session_factory() as session:
         record = await session.get(AnalysisTask, claim.id)
-        needs_cleanup = record.approved_revision is not None
+        needs_cleanup = record.approved_revision is not None and (record.plan or {}).get("analysis_kind") not in {"analytics", "source_query"}
     if needs_cleanup:
         await stop_task_executions(settings, claim.id.hex)
     async with session_factory() as session, session.begin():
@@ -175,19 +180,26 @@ class WorkerLoop:
         session_factory: async_sessionmaker[AsyncSession],
         settings: Settings,
         checkpointer: Any = None,
+        *,
+        created_after: datetime | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._settings = settings
         self._checkpointer = checkpointer
+        self._created_after = created_after
         self._worker_id = worker_identity()
         self._stopping = asyncio.Event()
         self._task: asyncio.Task[None] | None = None
+        self._available = asyncio.Event()
 
     @property
     def worker_id(self) -> str:
         return self._worker_id
 
     def start(self) -> None:
+        if self._task is not None:
+            return
+        self._stopping.clear()
         self._task = asyncio.create_task(self._run(), name="datapilot-worker")
 
     async def stop(self) -> None:
@@ -198,14 +210,52 @@ class WorkerLoop:
                 await self._task
             self._task = None
 
-    async def _run(self) -> None:
+    async def _heartbeat(self) -> None:
         while not self._stopping.is_set():
+            try:
+                async with self._session_factory() as session:
+                    await record_worker_heartbeat(session, self._worker_id, self._settings.worker_lease_seconds)
+                self._available.set()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                self._available.clear()
+                logger.exception("worker 心跳失败，停止领取新任务")
+                await self._remove_heartbeat()
+            try:
+                await asyncio.wait_for(self._stopping.wait(), timeout=self._settings.worker_heartbeat_seconds)
+            except TimeoutError:
+                pass
+
+    async def _remove_heartbeat(self) -> None:
+        try:
+            async with self._session_factory() as session:
+                await remove_worker_heartbeat(session, self._worker_id)
+        except Exception:
+            # 数据库不可用时旧记录仍会按数据库时间过期，不发布虚假的新心跳。
+            logger.exception("worker 离线心跳清理失败，将等待记录过期")
+
+    async def _run(self) -> None:
+        heartbeat = asyncio.create_task(self._heartbeat(), name="datapilot-worker-heartbeat")
+        try:
+            await self._poll()
+        finally:
+            self._available.clear()
+            heartbeat.cancel()
+            with suppress(asyncio.CancelledError):
+                await heartbeat
+            await self._remove_heartbeat()
+
+    async def _poll(self) -> None:
+        while not self._stopping.is_set():
+            await self._available.wait()
             try:
                 worked = await run_once(
                     self._session_factory,
                     self._settings,
                     self._worker_id,
                     self._checkpointer,
+                    created_after=self._created_after,
                 )
             except asyncio.CancelledError:
                 raise

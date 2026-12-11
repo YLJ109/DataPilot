@@ -22,7 +22,7 @@ const task = {
 } as Task
 
 it('展示历史消息并在发送成功后清空草稿', async () => {
-  const send = vi.fn().mockResolvedValue(true)
+  const send = vi.fn<(content:string,id:string)=>Promise<boolean>>().mockResolvedValue(true)
   const wrapper = mount(AgentConversation, { props: { task, busy: false, send } })
   expect(wrapper.get('[role="log"]').text()).toContain('请选择年份')
   expect(wrapper.get('textarea').attributes('id')).toBe(wrapper.get('label').attributes('for'))
@@ -36,7 +36,7 @@ it('展示历史消息并在发送成功后清空草稿', async () => {
 })
 
 it('失败后保留草稿和消息标识，运行中禁止发送', async () => {
-  const send = vi.fn().mockResolvedValue(false)
+  const send = vi.fn<(content:string,id:string)=>Promise<boolean>>().mockResolvedValue(false)
   const wrapper = mount(AgentConversation, { props: { task, busy: false, send } })
   wrapper.getComponent(NInput).vm.$emit('update:value', '2026年')
   await flushPromises()

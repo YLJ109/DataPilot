@@ -97,7 +97,7 @@
 .dataset-panel {
   border: 1px solid var(--divider);
   background: #fff;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   min-width: 0;
   overflow: hidden;
 }

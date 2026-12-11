@@ -2,24 +2,29 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia } from 'pinia'
-import { NSelect } from 'naive-ui'
+import { NSelect, NButton } from 'naive-ui'
 import { listDatasets, listVersions } from '@/modules/datasets/api'
 import { listDocuments } from '@/modules/knowledge/api'
 import { listTasks } from './api'
-import AnalysisContextDialog from './AnalysisContextDialog.vue'
+import { listSources } from '@/modules/sources/api'
+import AnalysisContextDialog, { type AnalysisContext } from './AnalysisContextDialog.vue'
 
+vi.mock('@/modules/sources/api', async (load) => ({
+  ...(await load<typeof import('@/modules/sources/api')>()),
+  listSources: vi.fn<typeof listSources>(),
+}))
 vi.mock('@/modules/datasets/api', async (load) => ({
   ...(await load<typeof import('@/modules/datasets/api')>()),
-  listDatasets: vi.fn(),
-  listVersions: vi.fn(),
+  listDatasets: vi.fn<typeof listDatasets>(),
+  listVersions: vi.fn<typeof listVersions>(),
 }))
 vi.mock('@/modules/knowledge/api', async (load) => ({
   ...(await load<typeof import('@/modules/knowledge/api')>()),
-  listDocuments: vi.fn(),
+  listDocuments: vi.fn<typeof listDocuments>(),
 }))
 vi.mock('./api', async (load) => ({
   ...(await load<typeof import('./api')>()),
-  listTasks: vi.fn(),
+  listTasks: vi.fn<typeof listTasks>(),
 }))
 
 afterEach(() => vi.resetAllMocks())
@@ -107,4 +112,36 @@ it('搜索其他资料时保留已选择的知识版本和数据集', async () =
   } finally {
     wrapper.unmount()
   }
+})
+
+it('只读数据库模式提交目标数据集与数据源，不夹带版本和关联输入', async () => {
+  vi.mocked(listDatasets).mockResolvedValue({
+    items: [{ id: 'target', name: '快照目标' }] as Awaited<
+      ReturnType<typeof listDatasets>
+    >['items'],
+    total: 1,
+    page: 1,
+    page_size: 50,
+  })
+  vi.mocked(listDocuments).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
+  vi.mocked(listSources).mockResolvedValue([{ id: 'source', name: '只读合成库' }] as Awaited<
+    ReturnType<typeof listSources>
+  >)
+  const wrapper = mount(AnalysisContextDialog, { props: { show: true } })
+  await flushPromises()
+  wrapper.findAllComponents(NSelect)[0]!.vm.$emit('update:value', 'source')
+  await flushPromises()
+  const selects = wrapper.findAllComponents(NSelect)
+  selects[1]!.vm.$emit('update:value', 'source')
+  selects[2]!.vm.$emit('update:value', 'target')
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('选择已解析版本')
+  const button = wrapper.findAllComponents(NButton).find((b) => b.text() === '使用所选资料')!
+  await button.trigger('click')
+  const value = wrapper.emitted('confirm')?.[0]?.[0] as AnalysisContext
+  expect(value.source_id).toBe('source')
+  expect(value.dataset_id).toBe('target')
+  expect(value.dataset_version_id).toBeUndefined()
+  expect(value.related_inputs).toEqual([])
+  wrapper.unmount()
 })

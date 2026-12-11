@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import PlanEditor from './PlanEditor.vue'
-import type { Plan } from './api'
+import type { SalesPlan as Plan } from './api'
 
 const plan: Plan = {
   metric: '销售额',

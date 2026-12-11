@@ -8,12 +8,15 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.core.config import Settings
 from app.core.database import Base
 from app.modules.artifacts import models as artifact_models  # noqa: F401
+from app.modules.dashboards import models as dashboard_models  # noqa: F401
 from app.modules.datasets import models as dataset_models  # noqa: F401
 from app.modules.evaluations import models as evaluation_models  # noqa: F401
 from app.modules.identity import models  # noqa: F401  导入后登记模型
 from app.modules.knowledge import models as knowledge_models  # noqa: F401
 from app.modules.reports import models as report_models  # noqa: F401
+from app.modules.sources import models as source_models  # noqa: F401
 from app.modules.tasks import models as task_models  # noqa: F401
+from app.modules.workflows import models as workflow_models  # noqa: F401
 
 config = context.config
 

@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     app_name: str = "DataPilot"
     environment: Literal["development", "test", "production"] = "development"
     database_url: SecretStr
+    sources_encryption_key: SecretStr | None = None
+    sources_allowed_hosts: tuple[str, ...] = ()
 
     session_ttl_seconds: int = Field(
         default=28_800,
@@ -75,6 +77,8 @@ class Settings(BaseSettings):
 
     # worker 默认关闭：API 进程不会意外抢任务，需要时用环境变量 WORKER_ENABLED=true 打开
     worker_enabled: bool = False
+    # 仅在已复现默认TLS握手不兼容的网络中启用；不关闭证书/主机名验证。
+    model_tls_group: Literal["default", "x25519"] = "default"
     analysis_timeout_seconds: int = Field(default=180, ge=10, le=600)
     execution_url: str = "http://127.0.0.1:8090"
     execution_token: SecretStr | None = None

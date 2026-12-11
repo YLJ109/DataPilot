@@ -47,6 +47,24 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/dashboards/:id?',
+      name: 'dashboards',
+      component: () => import('@/modules/dashboards/DashboardsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/workflows',
+      name: 'workflows',
+      component: () => import('@/modules/workflows/WorkflowsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/sources',
+      name: 'sources',
+      component: () => import('@/modules/sources/SourcesView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/knowledge',
       name: 'knowledge',
       component: () => import('@/modules/knowledge/KnowledgeView.vue'),

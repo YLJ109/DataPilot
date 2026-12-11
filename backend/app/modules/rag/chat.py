@@ -2,6 +2,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 
 from app.core.config import Settings
+from app.core.provider_http import manage_provider_clients, provider_client_options
 
 SYSTEM_PROMPT = (
     "你是数据分析助手。只能依据给定的资料片段回答，不得编造事实、数字或来源。"
@@ -25,6 +26,8 @@ def create_chat_model(settings: Settings) -> ChatOpenAI:
         timeout=60.0,
         max_retries=0,
         max_tokens=settings.model_max_output_tokens,
+        extra_body={"enable_thinking": False},
+        **provider_client_options(settings),
     )
 
 
@@ -44,6 +47,7 @@ def build_messages(question: str, snippets: list[str]):
     ]
 
 
+@manage_provider_clients
 async def generate_answer_text(
     settings: Settings,
     question: str,

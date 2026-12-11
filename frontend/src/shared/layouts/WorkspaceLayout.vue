@@ -17,6 +17,8 @@ type IconName =
   | 'activity'
   | 'clipboard'
   | 'settings'
+  | 'plug'
+  | 'workflow'
 
 const props = withDefaults(
   defineProps<{
@@ -35,7 +37,10 @@ const router = useRouter()
 const primaryNav: { label: string; path: string; icon: IconName }[] = [
   { label: '智能体对话', path: '/analysis', icon: 'chat' },
   { label: '数据集', path: '/datasets', icon: 'database' },
+  { label: '数据源', path: '/sources', icon: 'plug' },
   { label: '知识库', path: '/knowledge', icon: 'book' },
+  { label: '业务看板', path: '/dashboards', icon: 'dashboard' },
+  { label: '分析工作流', path: '/workflows', icon: 'workflow' },
   { label: '报告', path: '/reports', icon: 'chart' },
   { label: '运行记录', path: '/runs', icon: 'activity' },
   { label: '评测中心', path: '/evaluations', icon: 'clipboard' },
@@ -74,9 +79,14 @@ async function signOut() {
 
     <aside class="workspace-sidebar">
       <div class="sidebar-head">
-        <RouterLink class="workspace-brand" to="/" :title="'数析'">
+        <RouterLink
+          class="workspace-brand"
+          to="/"
+          title="DataPilot · 数智领航"
+          aria-label="DataPilot · 数智领航"
+        >
           <BrandMark />
-          <span class="brand-text">数析</span>
+          <span class="brand-text"><strong>DataPilot</strong><small>数智领航</small></span>
         </RouterLink>
         <button
           class="native-button sidebar-collapse"
@@ -151,6 +161,7 @@ async function signOut() {
             <slot name="context" />
           </template>
         </div>
+        <div v-if="$slots.search" class="workspace-topbar-search"><slot name="search" /></div>
         <div class="workspace-topbar-actions"><slot name="actions" /></div>
       </header>
       <main class="workspace-main">
@@ -168,7 +179,7 @@ async function signOut() {
   transition: grid-template-columns var(--dur-slow) var(--ease);
 }
 .workspace.is-collapsed {
-  grid-template-columns: 68px minmax(0, 1fr);
+  grid-template-columns: 92px minmax(0, 1fr);
 }
 
 /* 填满视口：页面内部滚动，整页不出现滚动条 */
@@ -206,13 +217,16 @@ async function signOut() {
 /* ---------- 侧栏 ---------- */
 .workspace-sidebar {
   position: sticky;
-  top: 0;
+  top: 20px;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
-  padding: 14px 12px;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+  height: calc(100dvh - 40px);
+  margin: 20px 0 20px 20px;
+  padding: 16px 12px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8px 32px rgba(58, 88, 144, 0.04);
   overflow: hidden;
 }
 .sidebar-head {
@@ -246,9 +260,20 @@ async function signOut() {
   height: 28px;
 }
 .brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
   overflow: hidden;
   white-space: nowrap;
   transition: opacity var(--dur) var(--ease);
+}
+.brand-text strong {
+  font-size: 17px;
+}
+.brand-text small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 .sidebar-collapse {
   display: grid;
@@ -271,7 +296,7 @@ async function signOut() {
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
 .nav-group-label {
@@ -288,9 +313,9 @@ async function signOut() {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 38px;
-  padding: 0 10px;
-  border-radius: var(--radius);
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
   color: var(--ink-3);
   font-size: var(--text-base);
   font-weight: 500;
@@ -305,19 +330,12 @@ async function signOut() {
   color: var(--ink-1);
 }
 .sidebar-nav a.router-link-active {
-  background: var(--selected);
+  background: linear-gradient(105deg, #eef4ff, #e5edff);
   color: var(--brand-700);
   font-weight: 600;
-}
-.sidebar-nav a.router-link-active::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 9px;
-  bottom: 9px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--brand-600);
+  box-shadow:
+    inset 0 0 0 1px #e0e9fb,
+    0 3px 8px rgba(71, 109, 188, 0.04);
 }
 .sidebar-nav a:focus-visible {
   outline: 2px solid var(--brand-500);
@@ -426,14 +444,13 @@ async function signOut() {
   top: 0;
   z-index: 20;
   height: var(--topbar-h);
+  min-height: var(--topbar-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   padding: 0 var(--page-padding);
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: saturate(180%) blur(12px);
-  border-bottom: 1px solid var(--line);
+  background: transparent;
 }
 .topbar-menu {
   display: none;
@@ -454,7 +471,8 @@ async function signOut() {
   align-items: center;
   gap: 9px;
   min-width: 0;
-  font-size: var(--text-base);
+  max-width: 340px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 .workspace-location :deep(strong) {
@@ -465,8 +483,9 @@ async function signOut() {
   white-space: nowrap;
 }
 .location-section {
-  font-weight: 500;
-  color: var(--ink-2);
+  font-weight: 600;
+  color: var(--ink-1);
+  white-space: nowrap;
 }
 .location-divider {
   color: var(--ink-4);
@@ -476,6 +495,20 @@ async function signOut() {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+.workspace-topbar-search {
+  flex: 1;
+  min-width: 160px;
+  max-width: 400px;
+  margin-left: auto;
+}
+.workspace-topbar-search :deep(form) {
+  width: 100%;
+}
+.workspace-topbar-search :deep(.toolbar-search) {
+  width: 100%;
+  max-width: 100%;
+  background: rgba(255, 255, 255, 0.8);
 }
 .workspace-main {
   flex: 1;

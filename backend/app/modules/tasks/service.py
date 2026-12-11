@@ -7,6 +7,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exception_handlers import ApiError
+from app.modules.agents.contracts import SourceQueryPlan
 from app.modules.datasets.analysis import analysis_version
 from app.modules.knowledge.repository import find_owned_version
 from app.modules.tasks.conversation import append_message, conversation_messages
@@ -32,6 +33,9 @@ async def create_task(
     from app.modules.tasks.billing import priced
 
     payload = data.model_dump(mode="json")
+    if data.source_id is None:
+        # 新可选字段不改变历史普通任务的幂等指纹。
+        payload.pop("source_id", None)
     fingerprint = hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode()
     ).hexdigest()
@@ -83,9 +87,20 @@ async def create_task(
                 "task_queue_full",
                 "未结束任务数量已达到上限，请先完成或取消已有任务",
             )
-        version = await analysis_version(
-            session, owner_id, data.dataset_id, data.dataset_version_id
-        )
+        version = None
+        if data.source_id is not None:
+            if data.dataset_id is None or data.dataset_version_id is not None or data.related_inputs or evaluation_plan is not None:
+                raise ApiError(422, "invalid_source_task", "数据源查询必须指定快照目标数据集，不能同时绑定版本、关联表或模板计划")
+            from app.modules.datasets.repository import find_owned_dataset
+            from app.modules.sources.service import owned
+
+            if await find_owned_dataset(session, owner_id, data.dataset_id) is None:
+                raise ApiError(404, "dataset_not_found", "快照目标数据集不存在")
+            await owned(session, owner_id, data.source_id)
+        else:
+            version = await analysis_version(
+                session, owner_id, data.dataset_id, data.dataset_version_id
+            )
         for related in data.related_inputs:
             await analysis_version(
                 session, owner_id, related.dataset_id, related.version_id
@@ -96,7 +111,8 @@ async def create_task(
         task = AnalysisTask(
             owner_id=owner_id,
             dataset_id=data.dataset_id,
-            dataset_version_id=version.id,
+            dataset_version_id=version.id if version is not None else None,
+            source_id=data.source_id,
             related_inputs=[
                 item.model_dump(mode="json") for item in data.related_inputs
             ],
@@ -118,7 +134,7 @@ async def create_task(
         await session.flush()
         await session.refresh(task)
         await insert_event(
-            session, task.id, "task_created", {"dataset_version_id": str(version.id)}
+            session, task.id, "task_created", {"dataset_version_id": str(version.id) if version is not None else None}
         )
         await append_message(session, task.id, "user", data.question, 1)
         return TaskOutput.model_validate(task), True
@@ -144,6 +160,25 @@ async def update_plan(
         check_revision(task, data.revision)
         if task.status not in {"awaiting_input", "awaiting_approval", "failed"}:
             raise ApiError(409, "task_not_editable", "当前任务不能修改计划")
+        if isinstance(data.plan, SourceQueryPlan):
+            if task.source_id is None or task.dataset_version_id is not None:
+                raise ApiError(422, "invalid_source_plan", "只有未冻结的数据源任务可以修改查询计划")
+            from app.modules.sources.service import owned
+
+            source = await owned(session, owner_id, task.source_id)
+            from app.modules.tasks.source_query import validate_query_plan
+
+            validate_query_plan(data.plan.model_dump(mode="json"), source.allowed_tables)
+            task.plan = data.plan.model_dump(mode="json")
+            task.plan_revision += 1
+            task.approved_revision = None
+            task.status, task.phase = "awaiting_approval", "query_approval"
+            task.result, task.error_code, task.finished_at = None, None, None
+            await insert_event(session, task.id, "plan_updated", {"revision": task.plan_revision})
+            await session.flush()
+            return TaskOutput.model_validate(task)
+        if task.dataset_version_id is None:
+            raise ApiError(422, "invalid_source_plan", "请先确认数据源查询并冻结快照，再确认分析计划")
         version = await analysis_version(
             session, owner_id, task.dataset_id, task.dataset_version_id
         )

@@ -4,7 +4,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.modules.agents.contracts import AnalysisPlan, RelatedInput
+from app.modules.agents.contracts import (
+    AnalysisPlan,
+    AnalyticsPlan,
+    RelatedInput,
+    SourceQueryPlan,
+)
 
 TaskStatus = Literal[
     "pending",
@@ -18,12 +23,18 @@ TaskStatus = Literal[
 ]
 
 
+class TaskServiceStatus(BaseModel):
+    available: bool
+    reason: Literal["worker_offline"] | None
+
+
 class TaskCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     question: str = Field(min_length=1, max_length=2000)
     dataset_id: UUID | None = None
     dataset_version_id: UUID | None = None
+    source_id: UUID | None = None
     knowledge_version_ids: list[UUID] = Field(default_factory=list, max_length=10)
     related_inputs: list[RelatedInput] = Field(default_factory=list, max_length=3)
     budget_cents: int = Field(default=0, ge=0, le=100_000)
@@ -52,6 +63,7 @@ class TaskOutput(BaseModel):
     id: UUID
     dataset_id: UUID | None
     dataset_version_id: UUID | None
+    source_id: UUID | None
     knowledge_version_ids: list[UUID]
     related_inputs: list[dict]
     plan_revision: int
@@ -97,7 +109,7 @@ class TaskEventOutput(BaseModel):
 class PlanUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     revision: int = Field(ge=1)
-    plan: AnalysisPlan
+    plan: AnalysisPlan | AnalyticsPlan | SourceQueryPlan
 
 
 class RevisionCommand(BaseModel):

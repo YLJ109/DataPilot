@@ -14,6 +14,7 @@ from app.modules.tasks.repository import (
     list_steps,
     list_tasks_page,
     summarize_usage,
+    worker_available,
 )
 from app.modules.tasks.schemas import (
     PlanUpdate,
@@ -25,6 +26,7 @@ from app.modules.tasks.schemas import (
     TaskMessage,
     TaskOutput,
     TaskPage,
+    TaskServiceStatus,
     TaskStatus,
     TaskSupplement,
 )
@@ -86,6 +88,13 @@ async def list_tasks(
         page=page,
         page_size=page_size,
     )
+
+
+@router.get("/service-status")
+async def service_status(user: CurrentUserDep, session: SessionDep, response: Response) -> TaskServiceStatus:
+    available = await worker_available(session)
+    response.headers["Cache-Control"] = "no-store"
+    return TaskServiceStatus(available=available, reason=None if available else "worker_offline")
 
 
 @router.get("/{task_id}")

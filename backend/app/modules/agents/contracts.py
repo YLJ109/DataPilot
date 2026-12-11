@@ -6,6 +6,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.modules.analytics.schemas import (
+    AnomalyParameters,
+    CorrelationParameters,
+    DescribeParameters,
+    ForecastParameters,
+)
+
 
 class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -95,9 +102,56 @@ class AnalysisPlan(Contract):
         return self
 
 
+class AnalyticsPlan(Contract):
+    analysis_kind: Literal["analytics"] = "analytics"
+    operation: Literal["describe", "correlation", "anomalies", "forecast"]
+    parameters: DescribeParameters | CorrelationParameters | AnomalyParameters | ForecastParameters
+    evidence_ids: list[str] = Field(default_factory=list, max_length=30)
+    limitations: list[str] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def operation_parameters_match(self) -> Self:
+        expected = {"describe": DescribeParameters, "correlation": CorrelationParameters,
+                    "anomalies": AnomalyParameters, "forecast": ForecastParameters}[self.operation]
+        if not isinstance(self.parameters, expected):
+            raise ValueError("通用分析操作与参数类型不匹配")
+        return self
+
+
+class QueryTable(Contract):
+    schema_name: str = Field(min_length=1, max_length=128)
+    table_name: str = Field(min_length=1, max_length=128)
+
+
+class SourceQueryPlan(Contract):
+    analysis_kind: Literal["source_query"] = "source_query"
+    sql: str = Field(min_length=1, max_length=12000)
+    tables: list[QueryTable] = Field(min_length=1, max_length=30)
+    definition: str = Field(min_length=1, max_length=2000)
+    limitations: list[str] = Field(default_factory=list, max_length=20)
+
+
+class SourceQueryProposal(Contract):
+    status: Literal["ready", "needs_input"]
+    plan: SourceQueryPlan | None = None
+    questions: list[str] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def complete(self) -> Self:
+        if self.status == "ready" and self.plan is None:
+            raise ValueError("可确认的查询提案必须包含SQL计划")
+        if self.status == "needs_input" and not self.questions:
+            raise ValueError("需要补充时必须说明问题")
+        return self
+
+
+def parse_plan(value):
+    return (AnalyticsPlan if value.get("analysis_kind") == "analytics" else AnalysisPlan).model_validate(value)
+
+
 class Proposal(Contract):
     status: Literal["ready", "needs_input"]
-    plan: AnalysisPlan | None = None
+    plan: AnalysisPlan | AnalyticsPlan | None = None
     questions: list[str] = Field(default_factory=list, max_length=10)
     conflicts: list[str] = Field(default_factory=list, max_length=10)
 
@@ -115,12 +169,12 @@ class Proposal(Contract):
 class Claim(Contract):
     text: str = Field(
         min_length=1, max_length=2000,
-        description="observation中的所有数字必须用{{baseline_total}}或{{groups.0.delta}}等占位符，不能直接写80%、2026等数字。",
+        description="observation所有数字必须用{{baseline_total}}等结果占位符；通用字段可用{{/columns/净额.CNY/mean}}形式JSON Pointer，不能直接写数字。",
     )
     kind: Literal["observation", "hypothesis", "limitation"]
     result_refs: list[str] = Field(
         default_factory=list, max_length=20,
-        description="以计算结果为根的字段路径，例如baseline_total、groups.0.delta；禁止加calculation.前缀，必须包含文案所有占位符路径。",
+        description="以计算结果为根的点路径或JSON Pointer，例如baseline_total、groups.0.delta、/columns/净额.CNY/mean；禁止加calculation.前缀，必须包含文案所有占位符路径。",
     )
     evidence_ids: list[str] = Field(default_factory=list, max_length=20)
 

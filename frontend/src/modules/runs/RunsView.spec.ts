@@ -7,7 +7,7 @@ import { listTasks } from '@/modules/analysis/api'
 
 vi.mock('@/modules/analysis/api', async (load) => ({
   ...(await load<typeof import('@/modules/analysis/api')>()),
-  listTasks: vi.fn(),
+  listTasks: vi.fn<typeof listTasks>(),
 }))
 let wrapper: VueWrapper
 afterEach(() => {

@@ -16,6 +16,61 @@ from app.modules.knowledge.models import (
 )
 
 
+async def summarize_library(session: AsyncSession, owner_id: UUID) -> dict:
+    """全库真实元数据；归档资料不计入在库版本及索引覆盖率。"""
+    documents = select(KnowledgeDocument.id).where(
+        KnowledgeDocument.owner_id == owner_id,
+        KnowledgeDocument.archived_at.is_(None),
+    )
+    versions = select(KnowledgeVersion.id).where(
+        KnowledgeVersion.document_id.in_(documents)
+    )
+    counts = (
+        (
+            await session.execute(
+                select(
+                    select(func.count())
+                    .select_from(KnowledgeDocument)
+                    .where(KnowledgeDocument.id.in_(documents))
+                    .scalar_subquery()
+                    .label("documents_total"),
+                    select(func.count())
+                    .select_from(KnowledgeVersion)
+                    .where(KnowledgeVersion.id.in_(versions))
+                    .scalar_subquery()
+                    .label("versions_total"),
+                    select(func.count())
+                    .select_from(KnowledgeChunk)
+                    .where(KnowledgeChunk.version_id.in_(versions))
+                    .scalar_subquery()
+                    .label("chunks_total"),
+                    select(func.count())
+                    .select_from(KnowledgeVersion)
+                    .where(
+                        KnowledgeVersion.id.in_(versions),
+                        KnowledgeVersion.trust_level == "unreviewed",
+                    )
+                    .scalar_subquery()
+                    .label("needs_review_versions"),
+                    select(
+                        func.count(func.distinct(KnowledgeIndexGeneration.version_id))
+                    )
+                    .where(
+                        KnowledgeIndexGeneration.version_id.in_(versions),
+                        KnowledgeIndexGeneration.is_active,
+                        KnowledgeIndexGeneration.status == "ready",
+                    )
+                    .scalar_subquery()
+                    .label("indexed_versions"),
+                )
+            )
+        )
+        .mappings()
+        .one()
+    )
+    return dict(counts)
+
+
 async def insert_document(
     session: AsyncSession,
     document: KnowledgeDocument,
@@ -179,14 +234,12 @@ async def find_building_generation(
     )
 
 
-
 async def insert_index_generation(
     session: AsyncSession,
     generation: KnowledgeIndexGeneration,
 ) -> None:
     session.add(generation)
     await session.flush()
-
 
 
 async def find_index_generation(
@@ -204,7 +257,6 @@ async def find_index_generation(
     return await session.scalar(statement)
 
 
-
 async def list_embedding_chunk_ids(
     session: AsyncSession,
     generation_id: UUID,
@@ -216,7 +268,6 @@ async def list_embedding_chunk_ids(
             )
         )
     )
-
 
 
 async def deactivate_index(
@@ -233,7 +284,6 @@ async def deactivate_index(
     )
 
 
-
 async def find_active_generation(
     session: AsyncSession, version_id: UUID
 ) -> KnowledgeIndexGeneration | None:
@@ -243,7 +293,6 @@ async def find_active_generation(
         KnowledgeIndexGeneration.is_active.is_(True),
     )
     return await session.scalar(statement)
-
 
 
 async def find_stale_building_generations(
@@ -258,7 +307,6 @@ async def find_stale_building_generations(
             )
         )
     )
-
 
 
 async def active_generations_by_versions(
@@ -277,7 +325,6 @@ async def active_generations_by_versions(
         )
     ).all()
     return {generation.version_id: generation for generation in rows}
-
 
 
 async def insert_chunks(
@@ -307,7 +354,6 @@ async def insert_chunks(
     return len(chunks)
 
 
-
 async def list_chunks(
     session: AsyncSession,
     version_id: UUID,
@@ -333,8 +379,11 @@ async def list_chunks(
 
 
 async def list_generation_chunks(
-    session: AsyncSession, owner_id: UUID, version_id: UUID,
-    generation_id: UUID, query_vector: list[float],
+    session: AsyncSession,
+    owner_id: UUID,
+    version_id: UUID,
+    generation_id: UUID,
+    query_vector: list[float],
 ) -> list[tuple[KnowledgeChunk, float]]:
     """同一已授权激活代次的语料和距离，供有界检索对照复用查询向量。"""
     distance = KnowledgeEmbedding.embedding.cosine_distance(query_vector)
@@ -342,7 +391,10 @@ async def list_generation_chunks(
         select(KnowledgeChunk, distance)
         .select_from(KnowledgeEmbedding)
         .join(KnowledgeChunk, KnowledgeChunk.id == KnowledgeEmbedding.chunk_id)
-        .join(KnowledgeIndexGeneration, KnowledgeIndexGeneration.id == KnowledgeEmbedding.generation_id)
+        .join(
+            KnowledgeIndexGeneration,
+            KnowledgeIndexGeneration.id == KnowledgeEmbedding.generation_id,
+        )
         .join(KnowledgeVersion, KnowledgeVersion.id == KnowledgeChunk.version_id)
         .join(KnowledgeDocument, KnowledgeDocument.id == KnowledgeVersion.document_id)
         .where(
@@ -358,7 +410,6 @@ async def list_generation_chunks(
         .limit(1001)
     )
     return [(chunk, float(value)) for chunk, value in rows]
-
 
 
 async def search_chunks(
@@ -393,7 +444,6 @@ async def search_chunks(
     return list((await session.scalars(statement)).all())
 
 
-
 async def count_chunks_by_versions(
     session: AsyncSession,
     version_ids: list[UUID],
@@ -408,4 +458,3 @@ async def count_chunks_by_versions(
         )
     ).all()
     return {version_id: count for version_id, count in rows}
-

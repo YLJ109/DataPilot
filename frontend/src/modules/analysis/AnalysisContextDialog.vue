@@ -3,11 +3,13 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { NAlert, NButton, NCollapse, NCollapseItem, NInputNumber, NSelect } from 'naive-ui'
 import AppModal from '@/shared/ui/AppModal.vue'
 import { listDatasets, listVersions, type Version } from '@/modules/datasets/api'
+import { listSources, type Source } from '@/modules/sources/api'
 import { listDocuments } from '@/modules/knowledge/api'
 
 export interface AnalysisContext {
   dataset_id: string
-  dataset_version_id: string
+  dataset_version_id?: string
+  source_id?: string
   knowledge_version_ids: string[]
   related_inputs: { dataset_id: string; version_id: string }[]
   label: string
@@ -15,6 +17,28 @@ export interface AnalysisContext {
 }
 const props = defineProps<{ show: boolean }>()
 const emit = defineEmits<{ 'update:show': [value: boolean]; confirm: [value: AnalysisContext] }>()
+const mode = ref<'version' | 'source'>('version')
+const sourceId = ref<string | null>(null)
+const sources = ref<Source[]>([])
+let sourceRequest = 0
+async function loadSources() {
+  const current = ++sourceRequest
+  try {
+    const result = await listSources()
+    if (alive && current === sourceRequest) sources.value = result
+  } catch (reason) {
+    if (alive && current === sourceRequest)
+      error.value = reason instanceof Error ? reason.message : '数据源加载失败'
+  }
+}
+watch(mode, () => {
+  datasetId.value = null
+  versionId.value = null
+  sourceId.value = null
+  relatedIds.value = []
+  if (mode.value === 'source') void loadSources()
+  void searchDatasets()
+})
 const datasetId = ref<string | null>(null)
 const versionId = ref<string | null>(null)
 const knowledgeIds = ref<string[]>([])
@@ -35,15 +59,16 @@ let relatedRequest = 0
 const ready = computed(
   () =>
     datasetId.value &&
-    versionId.value &&
-    relatedIds.value.every((id) => relatedVersionIds.value[id]),
+    (mode.value === 'source'
+      ? sourceId.value
+      : versionId.value && relatedIds.value.every((id) => relatedVersionIds.value[id])),
 )
 async function searchDatasets(q = '') {
   const serial = ++datasetRequest
   try {
     const result = await listDatasets({
       q,
-      status: 'ready',
+      status: mode.value === 'version' ? 'ready' : '',
       sort: 'recent',
       page: 1,
       page_size: 50,
@@ -99,7 +124,7 @@ watch(datasetId, async (id) => {
   versionId.value = null
   versions.value = []
   relatedIds.value = relatedIds.value.filter((value) => value !== id)
-  if (!id) return
+  if (!id || mode.value === 'source') return
   try {
     const result = await listVersions(id)
     if (alive && serial === versionRequest)
@@ -132,19 +157,25 @@ function confirm() {
   if (!ready.value) return
   emit('confirm', {
     dataset_id: datasetId.value!,
-    dataset_version_id: versionId.value!,
+    ...(mode.value === 'source'
+      ? { source_id: sourceId.value! }
+      : { dataset_version_id: versionId.value! }),
     knowledge_version_ids: [...knowledgeIds.value],
     budget_cents: Math.round((budget.value || 0) * 100),
-    related_inputs: relatedIds.value.map((id) => ({
+    related_inputs: (mode.value === 'source' ? [] : relatedIds.value).map((id) => ({
       dataset_id: id,
       version_id: relatedVersionIds.value[id]!,
     })),
-    label: `${datasets.value.find((item) => item.value === datasetId.value)?.label || '数据集'} · v${versions.value.find((item) => item.id === versionId.value)?.version_no || ''}`,
+    label:
+      mode.value === 'source'
+        ? `${sources.value.find((s) => s.id === sourceId.value)?.name || '只读数据源'} → ${datasets.value.find((d) => d.value === datasetId.value)?.label || '目标数据集'}`
+        : `${datasets.value.find((item) => item.value === datasetId.value)?.label || '数据集'} · v${versions.value.find((item) => item.id === versionId.value)?.version_no || ''}`,
   })
   emit('update:show', false)
 }
 onBeforeUnmount(() => {
   alive = false
+  sourceRequest++
   datasetRequest++
   knowledgeRequest++
   versionRequest++
@@ -155,9 +186,26 @@ onBeforeUnmount(() => {
   <AppModal :show="show" title="选择分析资料" @update:show="emit('update:show', $event)">
     <form class="form-stack" @submit.prevent="confirm">
       <NAlert v-if="error" type="error" role="alert">{{ error }}</NAlert>
-      <div class="form-columns">
+      <label
+        >数据来源<NSelect
+          v-model:value="mode"
+          :options="[
+            { label: '已上传版本', value: 'version' },
+            { label: '只读数据库', value: 'source' },
+          ]" /></label
+      ><label v-if="mode === 'source'"
+        >只读连接<NSelect
+          v-model:value="sourceId"
+          :options="sources.map((s) => ({ label: s.name, value: s.id }))"
+          placeholder="选择已配置数据源"
+      /></label>
+      <p v-if="mode === 'source'" class="muted">
+        先由智能体生成查询，确认 SQL 后读取允许范围并保存快照，再确认分析计划。原数据库不修改。
+      </p>
+      <div :class="mode === 'version' ? 'form-columns' : undefined">
         <label
-          >数据集<NSelect
+          >{{ mode === 'source' ? '快照目标数据集' : '数据集'
+          }}<NSelect
             v-model:value="datasetId"
             filterable
             remote
@@ -166,7 +214,7 @@ onBeforeUnmount(() => {
             placeholder="选择数据集"
             @search="searchDatasets"
         /></label>
-        <label
+        <label v-if="mode === 'version'"
           >数据版本<NSelect
             v-model:value="versionId"
             filterable
@@ -186,7 +234,7 @@ onBeforeUnmount(() => {
           placeholder="选择已审核并索引的知识版本"
           @search="searchKnowledge"
       /></label>
-      <NCollapse
+      <NCollapse v-if="mode === 'version'"
         ><NCollapseItem title="关联数据（可选）" name="related">
           <div class="form-stack">
             <label

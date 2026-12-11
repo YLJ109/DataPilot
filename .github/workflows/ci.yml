@@ -21,18 +21,18 @@ jobs:
         working-directory: backend
     env:
       ENVIRONMENT: test
-      DATABASE_URL: postgresql+asyncpg://datapilot:ci_password@127.0.0.1:5432/datapilot_test
+      DATABASE_URL: postgresql+asyncpg://datapilot:ci_password@127.0.0.1:5432/datapilot_browser_ci
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg18-trixie
         env:
-          POSTGRES_DB: datapilot_test
+          POSTGRES_DB: datapilot_browser_ci
           POSTGRES_USER: datapilot
           POSTGRES_PASSWORD: ci_password
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U datapilot -d datapilot_test"
+          --health-cmd "pg_isready -U datapilot -d datapilot_browser_ci"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
@@ -45,7 +45,7 @@ jobs:
           version: "0.13.8"
       - run: uv python install 3.14
       - run: uv sync --locked
-      - run: uv run --locked ruff check app migrations tests scripts executor.py executor_cleanup.py
+      - run: uv run --locked ruff check app migrations tests scripts executor.py executor_cleanup.py ../frontend/e2e/seed-reports.py
       - run: uv run --locked pytest -q
       - name: Check migrations on disposable database
         run: |
@@ -99,6 +99,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm exec -- oxlint .
       - run: npm exec -- eslint .
       - run: npm run test:unit -- --run
       - run: npm run build

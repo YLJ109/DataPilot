@@ -123,7 +123,9 @@ async function addCase() {
   busy.value = true
   try {
     const task = await getTask(taskId.value)
-    if (!task.plan) throw new Error('任务缺少确认计划')
+    if (!task.plan || !task.dataset_version_id) throw new Error('任务缺少已冻结数据或确认计划')
+    if (task.plan.analysis_kind === 'analytics' || task.plan.analysis_kind === 'source_query')
+      throw new Error('该对比题集使用基期和对比期标准答案，请选择销售对比计划')
     if (draftCases.value.length >= 60) throw new Error('每个题集最多60题')
     for (const value of [baseline.value, comparison.value]) {
       if (value !== '不适用' && !/^[+-]?\d+(\.\d{1,8})?$/.test(value.trim()))
@@ -244,15 +246,18 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <WorkspaceLayout section="评测中心" section-icon="clipboard" section-path="/evaluations"
-    ><div class="workspace-page">
+  <WorkspaceLayout section="评测中心" section-icon="clipboard" section-path="/evaluations">
+    <template v-if="!route.params.id" #actions
+      ><NButton type="primary" @click="openCreate">新建题集</NButton></template
+    >
+    <div class="workspace-page">
       <div class="page-toolbar">
         <RouterLink v-if="route.params.id" to="/evaluations">← 题集列表</RouterLink
         ><span v-else class="muted">{{ total }} 个冻结题集</span><span class="grow" /><NButton
           :loading="loading"
           @click="load"
           >刷新</NButton
-        ><NButton v-if="!route.params.id" type="primary" @click="openCreate">新建题集</NButton>
+        >
       </div>
       <NAlert v-if="error" type="error" role="alert">{{ error }}</NAlert>
       <p v-if="loading" role="status">正在加载…</p>

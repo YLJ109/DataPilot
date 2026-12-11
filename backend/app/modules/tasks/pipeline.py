@@ -5,10 +5,10 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from app.modules.agents.contracts import (
-    AnalysisPlan,
     AnalysisResult,
     Proposal,
     VerificationResult,
+    parse_plan,
 )
 from app.modules.agents.runtime import run_role
 from app.modules.artifacts.service import get_file_source
@@ -46,14 +46,16 @@ logger = logging.getLogger(__name__)
 async def execute_pipeline(session_factory, settings, claim, checkpointer):
     async with session_factory() as session:
         task = await session.get(AnalysisTask, claim.id)
-        if task.dataset_version_id is None:
+        pending_source = task.source_id is not None and task.dataset_version_id is None
+        if task.dataset_version_id is None and not pending_source:
             raise StepFailed(
                 "legacy_task", "旧任务没有冻结数据版本，请保留记录并新建分析"
             )
-        version = await analysis_version(
+        version = None if pending_source else await analysis_version(
             session, claim.owner_id, task.dataset_id, task.dataset_version_id
         )
-        profile = version.profile
+        profile = version.profile if version is not None else {}
+        source_id = task.source_id
         related_profiles, related_sources = {}, {}
         for item in task.related_inputs:
             related = await analysis_version(
@@ -67,7 +69,7 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
                 session, claim.owner_id, related.artifact_id, settings.storage_dir
             )
         related_inputs = list(task.related_inputs)
-        source = await get_file_source(
+        source = None if version is None else await get_file_source(
             session, claim.owner_id, version.artifact_id, settings.storage_dir
         )
         revision, approved, plan = task.plan_revision, task.approved_revision, task.plan
@@ -199,7 +201,8 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
             payload=payload,
             schema=schema,
             reserve_call=reserve_call,
-            execute_code=execute_code if name == "analyst" else None,
+            execute_code=execute_code if name == "analyst" and not is_analytics else None,
+            execute_analytics=execute_analytics if name == "analyst" and is_analytics else None,
             record_usage=record_usage,
         )
 
@@ -220,6 +223,26 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
             }
         except (ValueError, KeyError, TypeError, ArithmeticError, StepFailed) as error:
             return {"error": getattr(error, "message", "计算结果格式或内容无效")}
+
+    async def execute_analytics():
+        result = await calculate_analytics()
+        from app.modules.analytics.validation import validate_result
+
+        checks = await asyncio.to_thread(validate_result, rows, plan, result)
+        if not checks["passed"]:
+            return {"error": "通用分析程序不变量检查未通过", "validation": checks}
+        return {"verified": True, "calculation": result, "validation": checks}
+
+    async def calculate_analytics():
+        from app.modules.analytics import service as analytics
+
+        try:
+            result = await asyncio.to_thread(getattr(analytics, plan["operation"]), rows, plan["parameters"])
+            if related_inputs:
+                result["limitations"] = [*result["limitations"], "本计划仅使用冻结主表，未合并已绑定的关联表。"]
+            return result
+        except (ValueError, ArithmeticError) as error:
+            raise StepFailed("analytics_not_computable", str(error)) from None
 
     async def retrieve():
         from app.modules.rag.embeddings import track_embedding_usage
@@ -261,13 +284,21 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
             )
         return {"items": items}
 
-    if approved == revision:
+    is_analytics = (plan or {}).get("analysis_kind") == "analytics"
+    if pending_source:
+        from app.modules.tasks.source_query import run_source_stage
+
+        await run_source_stage(session_factory, settings, claim, source_id=source_id,
+                               revision=revision, approved=approved, plan=plan,
+                               conversation=conversation, step=step, role=role)
+        return
+    if approved == revision and not is_analytics:
         # 执行器不可用时先停止，不先支付检索/模型费用。
         await claim_execution_lease(settings, claim.id.hex, claim.fencing_token)
     evidence = (await step(1, "retrieval", retrieve))["items"]
 
     def validated_plan(value):
-        parsed = AnalysisPlan.model_validate(value)
+        parsed = parse_plan(value)
         from app.modules.validation.plan import validate_plan_columns
 
         try:
@@ -303,6 +334,9 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
                 raise LeaseLost
             current.plan = data["plan"]
             current.result = {
+                "analysis_kind": "analytics"
+                if (data["plan"] or {}).get("analysis_kind") == "analytics"
+                else "sales",
                 "questions": data["questions"],
                 "conflicts": data.get("conflicts", []),
                 "evidence": evidence,
@@ -349,24 +383,28 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
 
     related_rows = {
         identifier: await asyncio.to_thread(read_analysis_rows, value)
-        for identifier, value in related_sources.items()
+        for identifier, value in related_sources.items() if not is_analytics
     }
     rows, join_validation = await asyncio.to_thread(
-        prepare_rows, rows, related_rows, plan.get("joins", [])
+        prepare_rows, rows, related_rows, [] if is_analytics else plan.get("joins", [])
     )
     execution_id = f"{claim.id.hex}-r{revision}-f{claim.fencing_token}"
     calculation = await step(
-        3, "calculation", lambda: execute(settings, execution_id, rows, plan)
+        3, "calculation", calculate_analytics if is_analytics else lambda: execute(settings, execution_id, rows, plan)
     )
 
     async def validate():
-        result = await asyncio.to_thread(independent_check, rows, plan, calculation)
+        if is_analytics:
+            from app.modules.analytics.validation import validate_result
+            result = await asyncio.to_thread(validate_result, rows, plan, calculation)
+        else:
+            result = await asyncio.to_thread(independent_check, rows, plan, calculation)
         if not result["passed"]:
             raise StepFailed("validation_failed", "独立数值核算不一致，报告未发布")
         return result
 
     validation = await step(4, "validation", validate)
-    if "recomputed" not in validation:
+    if not is_analytics and "recomputed" not in validation:
         # 旧步骤仍保留；为旧任务补充新版公开核算证据，不覆盖历史记录。
         validation = await validate()
     payload = {
@@ -382,10 +420,15 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
             "instructions": "执行工具必须根据stdin的rows和plan完整计算，stdout输出result对象，形状与calculation一致。统计指标见plan.metric_kind。delta=对比期-基期；growth_rate=delta/基期；分组contribution=该组delta/总delta，绝不能除以基期金额。非可加指标average_order/refund_rate的贡献率为null。使用Decimal；金额保留两位，增长率/退款率/贡献率保留Decimal除法精度并用str序列化，严禁转float或预先round。比例是小数比值，不乘100。零分母返回null；不要直接复制已知合计作为执行结果。"
         },
     }
+    if is_analytics:
+        payload["result_contract"] = {
+            "instructions": "必须调用execute_analytics获得确认计划的实际结果；字段路径以calculation对象为根，可用JSON Pointer引用中文/含点字段。有限程序不变量不是完整独立统计核算；必须披露结果limitations、排除记录、相关不代表因果、异常不等于错误、预测留出误差不代表未来保证。",
+        }
     candidate = await step(
         5, "analysis", lambda: role("analyst", AnalysisResult, payload)
     )
-    if not has_verified_execution(candidate):
+    execution_tool = "execute_analytics" if is_analytics else "execute_analysis"
+    if not has_verified_execution(candidate, tool_name=execution_tool):
         raise StepFailed(
             "analysis_not_executed", "分析 Agent 未提交经过独立核算的执行结果"
         )
@@ -450,18 +493,19 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
                 2,
             ),
         )
-        if not has_verified_execution(candidate):
+        if not has_verified_execution(candidate, tool_name=execution_tool):
             raise StepFailed(
                 "repair_not_executed", "修正结果未经独立执行核算，报告未发布"
             )
 
     content = {
+        "analysis_kind": "analytics" if is_analytics else "sales",
         "dataset_id": str(claim.dataset_id),
         "dataset_version_id": str(version_id),
         "source_sha256": source.sha256,
-        "related_inputs": related_inputs,
+        "related_inputs": [] if is_analytics else related_inputs,
         "related_sha256": {
-            identifier: value.sha256 for identifier, value in related_sources.items()
+            identifier: value.sha256 for identifier, value in related_sources.items() if not is_analytics
         },
         "join_validation": join_validation,
         "knowledge_version_ids": knowledge_ids,

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { NAlert, NButton, NModal, NPagination } from 'naive-ui'
 import AppIcon from '@/shared/ui/AppIcon.vue'
+import DatasetCleanDialog from './DatasetCleanDialog.vue'
 import { ApiError } from '@/shared/errors'
 import {
   getVersion,
@@ -38,6 +39,14 @@ const uploading = ref(false)
 const file = ref<File | null>(null)
 const input = ref<HTMLInputElement>()
 const uploadOpen = ref(false)
+const cleanOpen = ref(false)
+async function cleaned(version: VersionDetail) {
+  cleanOpen.value = false
+  page.value = 1
+  selected.value = version.id
+  await load()
+  emit('changed')
+}
 function closeUpload() {
   if (busy.value) return
   uploadOpen.value = false
@@ -462,14 +471,15 @@ onBeforeUnmount(() => {
               </tbody>
             </table>
           </div>
-          <p
-            v-if="tab === 'quality' && detail.profile.duplicate_rows !== undefined"
-            class="preview-note"
-          >
-            重复记录 {{ detail.profile.duplicate_rows }} 行；候选唯一键：{{
-              detail.profile.candidate_keys?.join('、') || '无'
-            }}。候选键仍需按业务粒度确认。
-          </p>
+          <div v-if="tab === 'quality'" class="preview-note quality-summary">
+            <span v-if="detail.profile.duplicate_rows !== undefined"
+              >重复记录 {{ detail.profile.duplicate_rows }} 行；候选唯一键：{{
+                detail.profile.candidate_keys?.join('、') || '无'
+              }}。候选键仍需按业务粒度确认。</span
+            >
+            <span v-else>清洗结果创建新版本，原版本保持不变。</span>
+            <NButton size="small" secondary @click="cleanOpen = true">清洗数据</NButton>
+          </div>
           <p class="preview-note">
             {{
               tab === 'preview'
@@ -480,6 +490,13 @@ onBeforeUnmount(() => {
         </template>
       </template>
     </template>
+    <DatasetCleanDialog
+      v-if="cleanOpen && detail?.status === 'ready' && detail.profile"
+      :dataset-id="dataset.id"
+      :version="detail"
+      @close="cleanOpen = false"
+      @created="cleaned"
+    />
   </section>
 </template>
 
@@ -488,7 +505,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  max-height: calc(100dvh - 180px);
   min-height: 0;
   overflow: hidden;
 }
@@ -497,7 +514,7 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--divider);
 }
 .detail-panel .data-table-wrap {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 0;
 }
 .detail-panel > .section-empty,
@@ -572,6 +589,18 @@ onBeforeUnmount(() => {
   font-size: 12px;
   flex: 0 0 auto;
   border-top: 1px solid var(--divider);
+}
+.quality-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.quality-summary > span {
+  min-width: 0;
+}
+.quality-summary > .n-button {
+  flex-shrink: 0;
 }
 .parse-failure {
   margin: 16px;

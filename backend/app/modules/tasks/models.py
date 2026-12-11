@@ -37,6 +37,14 @@ def status_check(column: str, values: tuple[str, ...], name: str) -> CheckConstr
     return CheckConstraint(f"{column} IN ({joined})", name=name)
 
 
+class WorkerHeartbeat(Base):
+    __tablename__ = "worker_heartbeats"
+
+    worker_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    heartbeat_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+
+
 class AnalysisTask(Base):
     __tablename__ = "analysis_tasks"
 
@@ -51,6 +59,9 @@ class AnalysisTask(Base):
     question: Mapped[str] = mapped_column(Text)
     dataset_version_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("dataset_versions.id", ondelete="RESTRICT"), index=True
+    )
+    source_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("data_sources.id", ondelete="SET NULL"), index=True
     )
     knowledge_version_ids: Mapped[list] = mapped_column(JSONB, default=list)
     related_inputs: Mapped[list] = mapped_column(JSONB, default=list)

@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from langchain_openai import OpenAIEmbeddings
 
 from app.core.config import Settings
+from app.core.provider_http import manage_provider_clients, provider_client_options
 from app.modules.rag.errors import KnowledgeIndexRejected
 
 usage_callbacks = ContextVar("embedding_usage_callbacks", default=None)
@@ -37,9 +38,11 @@ def create_embeddings(settings: Settings) -> OpenAIEmbeddings:
         model_kwargs={"encoding_format": "float"},
         timeout=30.0,
         max_retries=0,
+        **provider_client_options(settings),
     )
 
 
+@manage_provider_clients
 async def embed_texts(settings: Settings, texts: list[str]) -> list[list[float]]:
     if not texts or any(not text.strip() for text in texts):
         raise KnowledgeIndexRejected("向量化内容不能为空")

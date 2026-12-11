@@ -1,10 +1,12 @@
 """独立 worker 入口：python -m app.worker。"""
 
+import argparse
 import asyncio
 import logging
 import selectors
 import signal
 import sys
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
@@ -15,7 +17,17 @@ from app.modules.identity import models as identity_models  # noqa: F401
 from app.modules.tasks.worker import WorkerLoop
 
 
-async def main():
+def created_after_argument(value):
+    try:
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError
+        return parsed
+    except ValueError:
+        raise argparse.ArgumentTypeError("--created-after必须是含时区的ISO8601时间") from None
+
+
+async def main(created_after=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = Settings()
     engine = create_db_engine(settings.database_url.get_secret_value())
@@ -29,7 +41,8 @@ async def main():
     try:
         async with open_checkpointer(settings) as saver:
             worker = WorkerLoop(
-                async_sessionmaker(engine, expire_on_commit=False), settings, saver
+                async_sessionmaker(engine, expire_on_commit=False), settings, saver,
+                created_after=created_after,
             )
             worker.start()
             try:
@@ -41,10 +54,13 @@ async def main():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--created-after", type=created_after_argument)
+    args = parser.parse_args()
     if sys.platform == "win32":
         asyncio.run(
-            main(),
+            main(args.created_after),
             loop_factory=lambda: asyncio.SelectorEventLoop(selectors.SelectSelector()),
         )
     else:
-        asyncio.run(main())
+        asyncio.run(main(args.created_after))

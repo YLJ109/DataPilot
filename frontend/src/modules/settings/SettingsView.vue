@@ -108,7 +108,7 @@ async function signOut() {
         <dl class="profile-meta">
           <div>
             <dt>产品</dt>
-            <dd>数析 · DataPilot</dd>
+            <dd>DataPilot · 数智领航</dd>
           </div>
           <div>
             <dt>定位</dt>

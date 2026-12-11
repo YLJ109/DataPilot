@@ -53,16 +53,20 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <WorkspaceLayout section="运行记录" section-icon="activity" section-path="/runs"
-    ><div class="workspace-page">
+  <WorkspaceLayout section="运行记录" section-icon="activity" section-path="/runs">
+    <template v-if="!route.params.id" #search
+      ><form @submit.prevent="applySearch">
+        <SearchField
+          v-model="search"
+          label="搜索运行记录"
+          placeholder="搜索问题"
+          @search="applySearch"
+        /></form
+    ></template>
+    <div class="workspace-page">
       <div class="page-toolbar">
         <form v-if="!route.params.id" class="toolbar-filters" @submit.prevent="applySearch">
-          <SearchField
-            v-model="search"
-            label="搜索运行记录"
-            placeholder="搜索问题"
-            @search="applySearch"
-          /><NSelect
+          <NSelect
             v-model:value="status"
             clearable
             style="width: 150px"

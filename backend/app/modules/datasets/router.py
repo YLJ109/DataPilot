@@ -1,7 +1,16 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Header,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -18,6 +27,8 @@ from app.modules.datasets.errors import (
     DatasetVersionNotFound,
 )
 from app.modules.datasets.schemas import (
+    CleaningApplyRequest,
+    CleaningPreviewRequest,
     DatasetCreate,
     DatasetList,
     DatasetOutput,
@@ -40,6 +51,65 @@ router = APIRouter(
 )
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+@router.post(
+    "/{dataset_id}/versions/{version_id}/cleaning/preview",
+    dependencies=[Depends(require_trusted_origin)],
+)
+async def preview_cleaning(
+    dataset_id: UUID,
+    version_id: UUID,
+    data: CleaningPreviewRequest,
+    request: Request,
+    response: Response,
+    user: CurrentUserDep,
+    session: SessionDep,
+):
+    from app.modules.datasets.cleaning import clean_version
+
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return await clean_version(
+            session, user.id, dataset_id, version_id, data, request.app.state.settings
+        )
+    except UploadRejected as error:
+        raise ApiError(error.status_code, error.code, error.message) from None
+
+
+@router.post(
+    "/{dataset_id}/versions/{version_id}/cleaning/apply",
+    status_code=201,
+    response_model=DatasetVersionDetail,
+    dependencies=[Depends(require_trusted_origin)],
+)
+async def apply_cleaning(
+    dataset_id: UUID,
+    version_id: UUID,
+    data: CleaningApplyRequest,
+    request: Request,
+    response: Response,
+    user: CurrentUserDep,
+    session: SessionDep,
+    idempotency_key: Annotated[
+        str, Header(alias="Idempotency-Key", min_length=8, max_length=64)
+    ],
+):
+    from app.modules.datasets.cleaning import clean_version
+
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return await clean_version(
+            session,
+            user.id,
+            dataset_id,
+            version_id,
+            data,
+            request.app.state.settings,
+            idempotency_key=idempotency_key,
+        )
+    except UploadRejected as error:
+        raise ApiError(error.status_code, error.code, error.message) from None
 
 
 @router.get("", response_model=DatasetList)

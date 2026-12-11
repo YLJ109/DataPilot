@@ -13,7 +13,7 @@ import {
 
 vi.mock('./api', async (load) => ({
   ...(await load<typeof import('./api')>()),
-  getEvaluation: vi.fn(),
+  getEvaluation: vi.fn<typeof getEvaluation>(),
 }))
 let wrapper: VueWrapper
 afterEach(() => {

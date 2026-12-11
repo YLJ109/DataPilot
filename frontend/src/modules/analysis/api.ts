@@ -1,7 +1,15 @@
 import type { Page } from '@/shared/types'
 import { http, responseData as data } from '@/shared/http'
 
-export interface Plan {
+export interface AgentServiceStatus {
+  available: boolean
+  reason: 'worker_offline' | null
+}
+export const getAgentServiceStatus = (signal?: AbortSignal) =>
+  data(http.get<AgentServiceStatus>('/tasks/service-status', { signal }))
+
+export interface SalesPlan {
+  analysis_kind?: 'sales'
   metric_kind?: 'net_sales' | 'sales' | 'orders' | 'average_order' | 'refunds' | 'refund_rate'
   order_column?: string | null
   refund_column?: string | null
@@ -29,6 +37,37 @@ export interface Plan {
   }[]
   subtract_columns?: string[]
 }
+export type AnalyticsOperation = 'describe' | 'correlation' | 'anomalies' | 'forecast'
+export interface AnalyticsPlan {
+  analysis_kind: 'analytics'
+  operation: AnalyticsOperation
+  parameters: {
+    columns?: string[]
+    x_column?: string
+    y_column?: string
+    column?: string
+    date_column?: string
+    value_column?: string
+    frequency?: 'day' | 'week' | 'month'
+    horizon?: number
+  }
+  evidence_ids: string[]
+  limitations: string[]
+}
+export interface SourceQueryPlan {
+  analysis_kind: 'source_query'
+  sql: string
+  definition: string
+  tables: { schema_name: string; table_name: string }[]
+  limitations: string[]
+}
+export type Plan = SalesPlan | AnalyticsPlan | SourceQueryPlan
+export const analyticsMethodLabel: Record<AnalyticsOperation, string> = {
+  describe: '描述统计',
+  correlation: '相关分析',
+  anomalies: '异常检测',
+  forecast: '趋势预测',
+}
 export interface Step {
   id: string
   step_no: number
@@ -47,7 +86,8 @@ export interface Task {
   id: string
   question: string
   dataset_id: string
-  dataset_version_id: string
+  dataset_version_id: string | null
+  source_id?: string | null
   knowledge_version_ids: string[]
   status: string
   phase: string
@@ -102,7 +142,8 @@ export const createTask = (
   payload: {
     question: string
     dataset_id: string
-    dataset_version_id: string
+    dataset_version_id?: string
+    source_id?: string
     knowledge_version_ids: string[]
     related_inputs?: { dataset_id: string; version_id: string }[]
     budget_cents?: number
@@ -131,6 +172,7 @@ export const statusLabel: Record<string, string> = {
 }
 export const phaseLabel: Record<string, string> = {
   planning: '检索与规划',
+  query_approval: '查询确认',
   approval: '计划确认',
   clarification: '补充信息',
   execution: '计算与复核',

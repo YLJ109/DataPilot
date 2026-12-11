@@ -3,7 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia } from 'pinia'
 import { NButton } from 'naive-ui'
-import { getTask, listTasks, approveTask, type Task } from './api'
+import { getAgentServiceStatus, getTask, listTasks, approveTask, type Task } from './api'
 import { getVersion } from '@/modules/datasets/api'
 import AnalysisView from './AnalysisView.vue'
 import PlanEditor from './PlanEditor.vue'
@@ -13,13 +13,14 @@ import PlanSummary from './PlanSummary.vue'
 
 vi.mock('./api', async (load) => ({
   ...(await load<typeof import('./api')>()),
-  getTask: vi.fn(),
-  listTasks: vi.fn(),
-  approveTask: vi.fn(),
+  getTask: vi.fn<typeof getTask>(),
+  listTasks: vi.fn<typeof listTasks>(),
+  approveTask: vi.fn<typeof approveTask>(),
+  getAgentServiceStatus: vi.fn<typeof getAgentServiceStatus>(),
 }))
 vi.mock('@/modules/datasets/api', async (load) => ({
   ...(await load<typeof import('@/modules/datasets/api')>()),
-  getVersion: vi.fn(),
+  getVersion: vi.fn<typeof getVersion>(),
 }))
 const task = {
   id: 'task-1',
@@ -51,6 +52,7 @@ const task = {
 } as Task
 let wrapper: VueWrapper
 beforeEach(() => {
+  vi.mocked(getAgentServiceStatus).mockResolvedValue({ available: true, reason: null })
   vi.mocked(getTask).mockResolvedValue(task)
   vi.mocked(listTasks).mockResolvedValue({ items: [task], total: 1, page: 1, page_size: 20 })
   vi.mocked(getVersion).mockResolvedValue({ profile: { columns: ['日期', '金额'] } } as Awaited<
@@ -95,6 +97,36 @@ it('正文保留聊天，完整计划和执行详情按需打开', async () => {
   await flushPromises()
   expect(wrapper.findComponent(PlanEditor).exists()).toBe(true)
   expect(approveTask).not.toHaveBeenCalled()
+})
+it('真实服务状态离线时解释排队原因，仍可取消', async () => {
+  vi.mocked(getAgentServiceStatus).mockResolvedValue({ available: false, reason: 'worker_offline' })
+  vi.mocked(getTask).mockResolvedValue({ ...task, status: 'pending' })
+  await page()
+  expect(wrapper.text()).toContain('智能体服务暂不可用，已提交的请求会保留，恢复后继续处理。')
+  expect(
+    wrapper
+      .findAllComponents(NButton)
+      .find((item) => item.text() === '取消')!
+      .props('disabled'),
+  ).not.toBe(true)
+})
+it('服务在线不显示停机警告', async () => {
+  await page()
+  expect(wrapper.text()).not.toContain('智能体服务暂不可用')
+  expect(wrapper.text()).not.toContain('暂时无法确认智能体服务状态')
+  expect(wrapper.text()).not.toContain('正在确认智能体服务状态')
+})
+it('查询失败显示状态未知而非离线，重试成功后恢复', async () => {
+  vi.mocked(getAgentServiceStatus).mockRejectedValueOnce(new Error('服务查询失败'))
+  await page()
+  expect(wrapper.text()).toContain('暂时无法确认智能体服务状态')
+  expect(wrapper.text()).not.toContain('智能体服务暂不可用')
+  await wrapper
+    .findAllComponents(NButton)
+    .find((item) => item.text() === '重试')!
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('暂时无法确认智能体服务状态')
 })
 it('完成后的计划显示业务摘要，不显示一屏禁用表单', async () => {
   vi.mocked(getTask).mockResolvedValue({ ...task, status: 'succeeded' })

@@ -11,16 +11,20 @@ from app.core.config import Settings
 from app.core.database import create_db_engine
 from app.core.exception_handlers import install_error_handlers
 from app.core.request_log import RequestLog
+from app.modules.analytics.router import router as analytics_router
 from app.modules.artifacts import models as artifact_models  # noqa: F401
 from app.modules.artifacts.upload_limits import UploadBodyLimit
+from app.modules.dashboards.router import router as dashboards_router
 from app.modules.datasets.router import router as datasets_router
 from app.modules.evaluations.router import router as evaluations_router
 from app.modules.identity.router import router as identity_router
 from app.modules.knowledge import models as knowledge_models  # noqa: F401
 from app.modules.knowledge.api.router import router as knowledge_router
 from app.modules.reports.router import router as reports_router
+from app.modules.sources.router import router as sources_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.tasks.worker import WorkerLoop
+from app.modules.workflows.router import router as workflows_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -45,8 +49,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
             if settings.worker_enabled:
                 import sys
+
                 if sys.platform == "win32":
-                    raise RuntimeError("Windows 请设置 WORKER_ENABLED=false，并使用 python -m app.worker 启动独立 worker")
+                    raise RuntimeError(
+                        "Windows 请设置 WORKER_ENABLED=false，并使用 python -m app.worker 启动独立 worker"
+                    )
                 # checkpointer 只在跑 worker 时打开：API-only 启动不建它的表
                 checkpointer = await resources.enter_async_context(
                     open_checkpointer(settings)
@@ -77,10 +84,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     app.include_router(identity_router)
     app.include_router(datasets_router)
+    app.include_router(dashboards_router)
+    app.include_router(analytics_router)
     app.include_router(knowledge_router)
     app.include_router(tasks_router)
     app.include_router(reports_router)
     app.include_router(evaluations_router)
+    app.include_router(sources_router)
+    app.include_router(workflows_router)
 
     @app.get("/health", include_in_schema=False)
     async def health():

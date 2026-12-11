@@ -11,6 +11,7 @@ from langchain_openai import ChatOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
+from app.core.provider_http import manage_provider_clients, provider_client_options
 from app.modules.agents.errors import AgentFailed
 from app.modules.agents.tools import ToolContext, ToolError, execute_tool
 
@@ -31,6 +32,8 @@ def create_model(settings: Settings) -> ChatOpenAI:
         timeout=60.0,
         max_retries=0,
         max_tokens=settings.model_max_output_tokens,
+        extra_body={"enable_thinking": False},
+        **provider_client_options(settings),
     )
 
 
@@ -109,6 +112,7 @@ def extract_trace(messages: list[Any]) -> list[dict[str, Any]]:
     return trace
 
 
+@manage_provider_clients
 async def run_role(
     settings: Settings,
     session_factory,
@@ -125,6 +129,7 @@ async def run_role(
     schema,
     reserve_call,
     execute_code=None,
+    execute_analytics=None,
     record_usage=None,
 ) -> dict:
     """一个角色一个持久线程；恢复已有节点，不重复追加用户消息。"""
@@ -143,6 +148,8 @@ async def run_role(
     instructions = dict(ROLE_PROMPTS)
     if role not in instructions:
         raise AgentFailed("invalid_role", "未知分析角色")
+    execution_tool = "execute_analytics" if execute_analytics is not None else "execute_analysis"
+    requires_execution = execute_code is not None or execute_analytics is not None
 
     @wrap_model_call
     async def model_budget(request, handler):
@@ -171,18 +178,18 @@ async def run_role(
                 )
             messages.append(message)
         request = request.override(messages=messages)
-        if execute_code is not None and not any(
+        if requires_execution and not any(
             isinstance(message, ToolMessage)
-            and message.name == "execute_analysis"
+            and message.name == execution_tool
             and isinstance(result := _decode(message.content), dict)
             and result.get("verified") is True
             for message in messages
         ):
             # 必须先产生程序核算通过的执行记录，不能仅靠提示词要求调用工具。
             request = request.override(response_format=None, tool_choice={
-                "type": "function", "function": {"name": "execute_analysis"},
+                "type": "function", "function": {"name": execution_tool},
             })
-        elif execute_code is not None:
+        elif requires_execution:
             # 当前角色已有核算通过的执行记录，下一次只提交结构化结论。
             request = request.override(tools=[])
         if (
@@ -258,6 +265,16 @@ async def run_role(
 
     # 规划阶段核对原始字段；分析和复核使用已冻结的计划及计算证据。
     role_tools = build_tools(context, session_factory) if role == "planner" else []
+    if execute_analytics is not None:
+        controlled_analytics = execute_analytics
+
+        @tool("execute_analytics")
+        async def execute_analytics_tool() -> str:
+            """执行已确认冻结计划的通用统计。不接受代码或参数，不允许更换列、算法或预测范围。返回真实计算结果和有限程序校验；不能把校验覆盖说成完整独立数学证明。"""
+            return json.dumps(await controlled_analytics(), ensure_ascii=False)
+
+        role_tools.append(execute_analytics_tool)
+        instructions[role] += " 当前为通用分析，必须调用execute_analytics取得真实结果；只能引用已确认计划的实际字段，必须说明统计/预测限制，不得虚构销售基期或金额。"
     if execute_code is not None:
 
         @tool

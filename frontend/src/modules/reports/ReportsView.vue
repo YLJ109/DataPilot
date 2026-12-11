@@ -17,6 +17,10 @@ import WorkspaceLayout from '@/shared/layouts/WorkspaceLayout.vue'
 import { exportReport, getReport, listReports, type Report } from './api'
 import { formatValue } from '@/modules/analysis/metrics'
 import './reports.css'
+import AnalyticsResult from './AnalyticsResult.vue'
+import SourceQueryEvidence from './SourceQueryEvidence.vue'
+import PlanSummary from '@/modules/analysis/PlanSummary.vue'
+import type { AnalyticsCalculation } from './api'
 
 const resultLabel: Record<string, string> = {
   baseline_total: '基期值',
@@ -39,7 +43,21 @@ const loading = ref(false)
 const exporting = ref(false)
 const evidenceOpen = ref(false)
 let controller: AbortController | undefined
-const content = computed(() => report.value?.content)
+const reportContent = computed(() => report.value?.content)
+const content = computed(() =>
+  reportContent.value?.analysis_kind === 'analytics' ? undefined : reportContent.value,
+)
+const analyticsContent = computed(() =>
+  reportContent.value?.analysis_kind === 'analytics' ? reportContent.value : undefined,
+)
+const analyticsResult = computed(() =>
+  analyticsContent.value
+    ? ({
+        ...analyticsContent.value.calculation,
+        operation: analyticsContent.value.plan.operation,
+      } as AnalyticsCalculation)
+    : null,
+)
 function referenceLabel(reference: string) {
   const parts = reference.split('.')
   if (parts[0] === 'groups') {
@@ -104,15 +122,14 @@ onBeforeUnmount(() => controller?.abort())
 
 <template>
   <WorkspaceLayout section="报告" section-icon="chart" section-path="/reports">
+    <template v-if="!route.params.id" #search
+      ><form @submit.prevent="submitSearch">
+        <SearchField v-model="search" label="搜索报告" @search="submitSearch" /></form
+    ></template>
     <div class="workspace-page">
       <NAlert v-if="error" type="error" role="alert">{{ error }}</NAlert>
       <div class="page-toolbar">
-        <template v-if="!route.params.id"
-          ><form class="toolbar-filters" @submit.prevent="submitSearch">
-            <SearchField v-model="search" label="搜索报告" @search="submitSearch" />
-          </form>
-          <span class="grow"
-        /></template>
+        <span v-if="!route.params.id" class="grow" />
         <template v-else
           ><RouterLink to="/reports">返回报告列表</RouterLink><span class="grow" />
           <NButton :disabled="!report" @click="evidenceOpen = true">口径与证据</NButton>
@@ -166,6 +183,56 @@ onBeforeUnmount(() => controller?.abort())
         </p>
         <NPagination v-if="total > 20" v-model:page="page" :item-count="total" :page-size="20" />
       </template>
+      <template v-else-if="report && analyticsContent && analyticsResult"
+        ><section class="content-panel">
+          <h2>{{ report.title }}</h2>
+          <p class="muted">已发布报告 · 计划 v{{ report.plan_revision }}</p>
+        </section>
+        <section class="content-panel"><AnalyticsResult :result="analyticsResult" /></section>
+        <section class="content-panel">
+          <h3>分析结论</h3>
+          <ul>
+            <li v-for="(claim, index) in analyticsContent.analysis.claims" :key="index">
+              <strong v-if="claim.kind !== 'observation'"
+                >{{ claim.kind === 'hypothesis' ? '待验证假设' : '限制' }}：</strong
+              >{{ claim.text }}
+            </li>
+          </ul>
+        </section>
+        <NDrawer v-model:show="evidenceOpen" width="min(720px, 100vw)"
+          ><NDrawerContent title="计划、证据与检查" closable
+            ><PlanSummary :plan="analyticsContent.plan" /><SourceQueryEvidence
+              v-if="analyticsContent.source_query"
+              :evidence="analyticsContent.source_query"
+            />
+            <h3>知识证据</h3>
+            <section
+              v-for="evidence in analyticsContent.evidence"
+              :key="evidence.id"
+              class="evidence-block"
+            >
+              <small>{{ evidence.id }}</small>
+              <p class="evidence-text">{{ evidence.content }}</p>
+            </section>
+            <p v-if="!analyticsContent.evidence.length" class="muted">该报告没有知识片段引用。</p>
+            <h3>程序检查</h3>
+            <p>
+              {{ analyticsContent.validation.coverage || '检查计算结果的不变量；不等于独立重算。' }}
+            </p>
+            <p v-for="(passed, name) in analyticsContent.validation.checks" :key="name">
+              {{ name }}：{{ passed ? '通过' : '未通过' }}
+            </p>
+            <p v-for="limit in analyticsContent.validation.limitations" :key="limit" class="muted">
+              {{ limit }}
+            </p>
+            <small
+              >数据版本：{{ analyticsContent.dataset_version_id }} · SHA256：{{
+                analyticsContent.source_sha256
+              }}</small
+            ></NDrawerContent
+          ></NDrawer
+        ></template
+      >
       <template v-else-if="report && content">
         <NAlert v-if="report.status === 'invalidated'" type="warning"
           >报告引用的知识已撤回或失效，保留历史结果，暂不可导出。</NAlert
@@ -280,7 +347,11 @@ onBeforeUnmount(() => controller?.abort())
         <NDrawer v-model:show="evidenceOpen" width="min(720px, 100vw)"
           ><NDrawerContent title="口径与证据" closable
             ><NTabs type="line" animated>
-              <NTabPane name="plan" tab="分析口径">
+              <NTabPane name="plan" tab="分析口径"
+                ><SourceQueryEvidence
+                  v-if="content.source_query"
+                  :evidence="content.source_query"
+                />
                 <section>
                   <p>{{ content.plan.definition }}</p>
                   <p>

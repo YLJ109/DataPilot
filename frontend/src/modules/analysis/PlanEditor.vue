@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { NButton, NInput, NSelect } from 'naive-ui'
-import type { Plan } from './api'
+import type { SalesPlan as Plan } from './api'
 import { metricOptions } from './metrics'
 const props = defineProps<{
   plan: Plan

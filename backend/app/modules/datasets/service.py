@@ -88,7 +88,10 @@ async def create_uploaded_version(
     owner_id: UUID,
     dataset_id: UUID,
     stored: StoredFile,
+    *,
+    after_create=None,
 ) -> DatasetVersionOutput:
+    """注册上传；after_create在提交前执行，异常会回滚版本和调用方记录。"""
     async with session.begin():
         # 检查归属，并锁住当前数据集行
         dataset = await find_owned_dataset(
@@ -111,6 +114,10 @@ async def create_uploaded_version(
             status="uploaded",
         )
         await insert_version(session, version)
+
+        # 来源冻结记录与新版本共用事务，避免进程中断后重复生成快照。
+        if after_create is not None:
+            await after_create(session, version.id)
 
         result = DatasetVersionOutput.model_validate(version)
 
@@ -246,9 +253,13 @@ async def delete_dataset(session, owner_id, dataset_id, storage_dir):
         )
         if dataset is None:
             raise DatasetNotFound
-        if await references_dataset(session, owner_id, dataset_id) or await evaluation_references(session, owner_id, dataset_id):
+        if await references_dataset(
+            session, owner_id, dataset_id
+        ) or await evaluation_references(session, owner_id, dataset_id):
             raise ApiError(
-                409, "dataset_referenced", "数据集已被分析任务或冻结题集引用，请保留原始证据"
+                409,
+                "dataset_referenced",
+                "数据集已被分析任务或冻结题集引用，请保留原始证据",
             )
         versions = await repository.list_versions(session, dataset_id, for_update=True)
         if any(version.status == "processing" for version in versions):

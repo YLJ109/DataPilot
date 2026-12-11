@@ -32,7 +32,11 @@ async def open_checkpointer(settings: Settings) -> AsyncIterator[Any]:
                     for name in (
                         "Proposal", "AnalysisPlan", "Period", "JoinPlan", "Claim",
                         "AnalysisResult", "VerificationIssue", "VerificationResult",
+                        "AnalyticsPlan", "QueryTable", "SourceQueryPlan", "SourceQueryProposal",
                     )
+                ] + [
+                    ("app.modules.analytics.schemas", name)
+                    for name in ("DescribeParameters", "CorrelationParameters", "AnomalyParameters", "ForecastParameters")
                 ]
             ),
         )

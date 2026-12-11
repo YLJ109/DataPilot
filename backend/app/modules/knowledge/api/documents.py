@@ -22,6 +22,7 @@ from app.modules.artifacts.service import discard_upload, store_upload
 from app.modules.datasets.errors import DatasetNotFound
 from app.modules.identity.dependencies import CurrentUserDep, require_trusted_origin
 from app.modules.knowledge.errors import KnowledgeReviewRejected
+from app.modules.knowledge.repository import summarize_library
 from app.modules.knowledge.schemas import (
     ChunkOutput,
     ChunkPage,
@@ -50,6 +51,12 @@ from app.modules.rag.loader import load_markdown
 
 router = APIRouter()
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+@router.get("/summary")
+async def library_summary(user: CurrentUserDep, session: SessionDep, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return await summarize_library(session, user.id)
 
 
 @router.put(
