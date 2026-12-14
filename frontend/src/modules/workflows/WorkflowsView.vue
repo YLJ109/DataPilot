@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   NAlert,
@@ -7,6 +7,7 @@ import {
   NCheckbox,
   NDrawer,
   NDrawerContent,
+  NDropdown,
   NInput,
   NInputNumber,
   NPagination,
@@ -18,6 +19,7 @@ import SearchField from '@/shared/ui/SearchField.vue'
 import WorkspaceLayout from '@/shared/layouts/WorkspaceLayout.vue'
 import { versionPolicyLabel, dispatchError, runStatus, workflowStatus, getWorkflow } from './api'
 import { useWorkflows } from './useWorkflows'
+import type { Workflow } from './api'
 
 const state = useWorkflows()
 const route = useRoute()
@@ -89,6 +91,38 @@ const {
   openHistory,
   loadHistory,
 } = state
+const customInterval = ref(false)
+watch(editorOpen, (show) => {
+  if (show) customInterval.value = ![60, 1440, 10080].includes(form.interval_minutes || 0)
+})
+const intervalPreset = computed({
+  get: () => (customInterval.value ? 'custom' : String(form.interval_minutes)),
+  set: (value: string) => {
+    customInterval.value = value === 'custom'
+    if (!customInterval.value) form.interval_minutes = Number(value)
+  },
+})
+function intervalLabel(minutes: number) {
+  return (
+    ({ 60: '每小时', 1440: '每天', 10080: '每周' } as Record<number, string>)[minutes] ||
+    `每 ${minutes} 分钟`
+  )
+}
+function moreOptions(item: Workflow) {
+  return [
+    { label: '编辑设置', key: 'edit' },
+    {
+      label: item.status === 'active' ? '暂停自动运行' : '启用自动运行',
+      key: item.status === 'active' ? 'pause' : 'resume',
+      disabled: item.status !== 'active' && item.run_count >= item.max_runs,
+    },
+    { label: '归档', key: 'archive' },
+  ]
+}
+function selectMore(key: string, item: Workflow) {
+  if (key === 'edit') openEdit(item)
+  else if (key === 'pause' || key === 'resume' || key === 'archive') openAction(key, item)
+}
 const reportOptions = computed(() => {
   const rows = new Map(reports.value.map((report) => [report.id, report]))
   if (selectedReport.value) rows.set(selectedReport.value.id, selectedReport.value)
@@ -174,9 +208,8 @@ const budgetLabel = (cents: number) =>
                 >
               </td>
               <td>
-                每 {{ item.interval_minutes }} 分钟<small
-                  >已接受 {{ item.run_count }} / {{ item.max_runs }} 次</small
-                >
+                {{ intervalLabel(item.interval_minutes)
+                }}<small>已接受 {{ item.run_count }} / {{ item.max_runs }} 次</small>
               </td>
               <td>{{ budgetLabel(item.budget_cents) }}</td>
               <td>{{ formatTime(item.next_run_at) }}</td>
@@ -189,25 +222,15 @@ const budgetLabel = (cents: number) =>
                     >立即运行</NButton
                   >
                   <NButton size="small" quaternary @click="openHistory(item)">历史</NButton>
-                  <NButton size="small" quaternary @click="openEdit(item)">编辑</NButton>
-                  <NButton
-                    v-if="item.status === 'active'"
-                    size="small"
-                    quaternary
-                    @click="openAction('pause', item)"
-                    >暂停</NButton
+                  <NDropdown
+                    trigger="click"
+                    :options="moreOptions(item)"
+                    @select="(key) => selectMore(key, item)"
                   >
-                  <NButton
-                    v-else
-                    size="small"
-                    quaternary
-                    :disabled="item.run_count >= item.max_runs"
-                    @click="openAction('resume', item)"
-                    >启用</NButton
-                  >
-                  <NButton size="small" quaternary @click="openAction('archive', item)"
-                    >归档</NButton
-                  >
+                    <NButton size="small" quaternary :aria-label="`${item.name}的更多操作`"
+                      >更多</NButton
+                    >
+                  </NDropdown>
                 </div>
               </td>
             </tr>
@@ -216,7 +239,7 @@ const budgetLabel = (cents: number) =>
       </div>
       <section v-else-if="!error" class="content-panel empty-state">
         <h2>还没有分析工作流</h2>
-        <p>选择已成功发布的双Agent报告，保存确认口径与版本策略，再按需授权运行。</p>
+        <p>把已完成并通过复核的报告保存为定期分析任务。</p>
         <NButton @click="openCreate">从报告创建</NButton>
       </section>
     </div>
@@ -268,70 +291,86 @@ const budgetLabel = (cents: number) =>
             :maxlength="120"
             placeholder="例如：销售月报复核"
         /></label>
-        <div class="form-columns">
-          <label
-            >运行间隔（分钟）<NInputNumber
-              v-model:value="form.interval_minutes"
-              :min="15"
-              :max="43200"
-              :precision="0" /></label
-          ><label
-            >最多接受运行次数<NInputNumber
-              v-model:value="form.max_runs"
-              :min="editing?.run_count || 1"
-              :max="1000"
-              :precision="0"
-          /></label>
-        </div>
         <label
-          >单次预算上限（元）<NInputNumber
-            v-model:value="form.budget_yuan"
-            :min="0"
-            :max="1000"
-            :precision="2"
+          >运行频率<NSelect
+            v-model:value="intervalPreset"
+            :options="[
+              { label: '每小时', value: '60' },
+              { label: '每天', value: '1440' },
+              { label: '每周', value: '10080' },
+              { label: '自定义间隔', value: 'custom' },
+            ]"
         /></label>
-        <p class="muted">
-          0表示使用模型与工具调用次数上限，不表示免费；无法确认的供应商费用不会记为零。执行可能产生模型费用，排程与手动运行共用次数上限。
-        </p>
-        <NCheckbox v-model:checked="form.rolling_enabled" :disabled="!canRoll"
-          >按完整期间滚动比较</NCheckbox
-        >
-        <p v-if="!canRoll" class="muted">滚动期间仅用于没有关联数据的销售对比计划。</p>
-        <div v-if="form.rolling_enabled" class="form-columns">
-          <label
-            >期间单位<NSelect
-              v-model:value="form.rolling_unit"
-              :options="[
-                { label: '日', value: 'day' },
-                { label: '周', value: 'week' },
-                { label: '月', value: 'month' },
-              ]" /></label
-          ><label
-            >完整期间数量<NInputNumber
-              v-model:value="form.rolling_count"
-              :min="1"
-              :max="24"
-              :precision="0" /></label
-          ><label
-            >期间时区<NSelect
-              v-model:value="form.rolling_timezone"
-              :options="[
-                { label: '北京时间', value: 'Asia/Shanghai' },
-                { label: 'UTC', value: 'UTC' },
-              ]"
-          /></label>
-        </div>
-        <p v-if="form.rolling_enabled" class="muted">
-          最近 N 个完整单位与之前 N
-          个完整单位比较，按所选时区计算，并在运行请求被接受时固定日期。不会改变原报告。
-        </p>
+        <label v-if="customInterval"
+          >运行间隔（分钟）<NInputNumber
+            v-model:value="form.interval_minutes"
+            :min="15"
+            :max="43200"
+            :precision="0"
+        /></label>
+        <details class="workflow-advanced">
+          <summary>
+            运行限制与日期 · 最多 {{ form.max_runs }} 次 ·
+            {{ budgetLabel(Math.round((form.budget_yuan || 0) * 100))
+            }}{{ form.rolling_enabled ? ' · 已启用滚动期间' : '' }}
+          </summary>
+          <div class="form-stack">
+            <label
+              >最多运行次数<NInputNumber
+                v-model:value="form.max_runs"
+                :min="editing?.run_count || 1"
+                :max="1000"
+                :precision="0"
+            /></label>
+            <label
+              >单次预算上限（元）<NInputNumber
+                v-model:value="form.budget_yuan"
+                :min="0"
+                :max="1000"
+                :precision="2"
+            /></label>
+            <p class="muted">预算为0时仍受调用次数限制，模型使用可能产生费用。</p>
+            <NCheckbox v-model:checked="form.rolling_enabled" :disabled="!canRoll"
+              >按完整期间滚动比较</NCheckbox
+            >
+            <p v-if="!canRoll" class="muted">滚动期间仅用于没有关联数据的销售对比计划。</p>
+            <div v-if="form.rolling_enabled" class="form-columns">
+              <label
+                >期间单位<NSelect
+                  v-model:value="form.rolling_unit"
+                  :options="[
+                    { label: '日', value: 'day' },
+                    { label: '周', value: 'week' },
+                    { label: '月', value: 'month' },
+                  ]" /></label
+              ><label
+                >完整期间数量<NInputNumber
+                  v-model:value="form.rolling_count"
+                  :min="1"
+                  :max="24"
+                  :precision="0" /></label
+              ><label
+                >期间时区<NSelect
+                  v-model:value="form.rolling_timezone"
+                  :options="[
+                    { label: '北京时间', value: 'Asia/Shanghai' },
+                    { label: 'UTC', value: 'UTC' },
+                  ]"
+              /></label>
+            </div>
+            <p v-if="form.rolling_enabled" class="muted">
+              最近 N 个完整单位与之前 N
+              个完整单位比较，按所选时区计算，并在运行请求被接受时固定日期。不会改变原报告。
+            </p>
+          </div>
+        </details>
         <label
-          >主数据版本策略<NSelect
+          >数据更新方式<NSelect
             v-model:value="form.version_policy"
             :options="[
-              { label: '固定版本', value: 'pinned' },
+              { label: '沿用报告中的数据', value: 'pinned' },
               {
-                label: '同数据集最新可用版本',
+                label: '使用最新上传的数据',
                 value: 'latest_ready',
                 disabled: !canUseLatest,
               },
@@ -373,7 +412,10 @@ const budgetLabel = (cents: number) =>
         <NAlert v-if="editing" type="warning"
           >保存修改会暂停工作流，修改后的配置需重新授权启用。已接受的运行保持原有模板，不会取消。</NAlert
         >
-        <NCheckbox v-else v-model:checked="form.execution_authorized"
+        <p v-else class="muted">
+          保存后默认暂停；勾选下方授权才会自动运行并可能产生模型费用。手动与自动运行共用次数上限。
+        </p>
+        <NCheckbox v-if="!editing" v-model:checked="form.execution_authorized"
           >我同意按以上版本策略、周期、次数与单次预算自动创建分析任务，接受可能产生的模型费用。</NCheckbox
         >
       </form>
@@ -407,7 +449,7 @@ const budgetLabel = (cents: number) =>
           本次请求被接受后将消耗 1 次额度，随后等待创建任务与执行分析。重试同一次请求不会重复计次。
         </p>
         <p v-if="action.kind === 'resume'">
-          按每 {{ action.workflow.interval_minutes }} 分钟创建分析任务，最多共
+          按{{ intervalLabel(action.workflow.interval_minutes) }}的频率创建分析任务，最多共
           {{ action.workflow.max_runs }} 次；已接受 {{ action.workflow.run_count }} 次。
         </p>
         <p v-if="action.kind === 'run' || action.kind === 'resume'">
@@ -529,7 +571,7 @@ const budgetLabel = (cents: number) =>
                       path: `/runs/${run.task_id}`,
                       query: { source: 'workflow', sourceId: historyWorkflow?.id },
                     }"
-                    >查看真实任务</RouterLink
+                    >查看分析进度</RouterLink
                   ><span v-else>尚无任务</span>
                 </td>
               </tr>
@@ -557,6 +599,18 @@ const budgetLabel = (cents: number) =>
 </template>
 
 <style scoped>
+.workflow-advanced {
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 12px;
+}
+.workflow-advanced summary {
+  cursor: pointer;
+  color: var(--ink-3);
+}
+.workflow-advanced[open] summary {
+  margin-bottom: 16px;
+}
 .workflow-sql {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

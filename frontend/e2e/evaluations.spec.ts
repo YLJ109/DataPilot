@@ -32,7 +32,7 @@ test('通用预测题集真实导入导出保留布尔和Pointer标准，不执�
   await page.getByLabel('密码', { exact: true }).fill(identity.password)
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/\/analysis$/)
-  await page.getByRole('link', { name: '数据集', exact: true }).click()
+  await page.getByRole('link', { name: '数据管理', exact: true }).click()
   await page.getByRole('button', { name: '新建数据集', exact: true }).click()
   await page.getByLabel('数据集名称', { exact: true }).fill('合成连续12月预测资料')
   await page.getByRole('button', { name: '保存', exact: true }).click()
@@ -108,7 +108,9 @@ test('通用预测题集真实导入导出保留布尔和Pointer标准，不执�
       },
     ],
   }
-  await page.getByRole('link', { name: '评测中心', exact: true }).click()
+  await page.getByRole('link', { name: '设置', exact: true }).click()
+  await page.locator('summary').filter({ hasText: '高级工具' }).click()
+  await page.getByRole('link', { name: '进入评测中心', exact: true }).click()
   await page.getByRole('button', { name: '新建题集', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新建冻结题集', exact: true })
   const fileChooser = page.waitForEvent('filechooser')

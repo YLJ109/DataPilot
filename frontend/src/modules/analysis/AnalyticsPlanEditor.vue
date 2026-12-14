@@ -48,9 +48,8 @@ const frequencies = [
 <template>
   <section class="analytics-plan-editor">
     <h3>{{ analyticsMethodLabel[draft.operation] }}</h3>
-    <p class="muted">核对冻结版本的字段与方法参数；保存后再明确确认执行。</p>
     <label v-if="draft.operation === 'describe'"
-      >统计字段（留空使用服务端可分析字段）<NSelect
+      >分析哪些字段（不选则分析全部适用字段）<NSelect
         v-model:value="draft.parameters.columns"
         :options="options"
         multiple

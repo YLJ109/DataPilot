@@ -275,42 +275,50 @@ const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { ho
                 placeholder="选择由此报告创建的工作流"
             /></label>
             <label
-              >显示标题<NInput
-                v-model:value="widget.title"
-                :disabled="busy"
-                :maxlength="120"
-                :input-props="{ 'aria-label': `组件${index + 1}标题` }"
-                placeholder="留空使用报告标题"
-            /></label>
-            <label
               >组件类型<NSelect
                 v-model:value="widget.kind"
                 :disabled="busy"
                 :options="kinds"
                 :aria-label="`组件${index + 1}类型`"
             /></label>
-            <label
-              >组件宽度<NSelect
-                v-model:value="widget.span"
-                :disabled="busy"
-                :options="spans"
-                :aria-label="`组件${index + 1}宽度`"
-            /></label>
           </div>
+          <details class="widget-display-settings">
+            <summary>显示设置 · {{ widget.span === 2 ? '整行' : '半行' }}宽度</summary>
+            <div class="widget-fields">
+              <label
+                >显示标题<NInput
+                  v-model:value="widget.title"
+                  :disabled="busy"
+                  :maxlength="120"
+                  :input-props="{ 'aria-label': `组件${index + 1}标题` }"
+                  placeholder="留空使用报告标题"
+              /></label>
+              <label
+                >组件宽度<NSelect
+                  v-model:value="widget.span"
+                  :disabled="busy"
+                  :options="spans"
+                  :aria-label="`组件${index + 1}宽度`"
+              /></label>
+            </div>
+            <div class="widget-actions">
+              <NButton
+                size="small"
+                :disabled="index === 0 || busy"
+                :aria-label="`上移组件${index + 1}`"
+                @click="moveWidget(index, -1)"
+                >上移</NButton
+              ><NButton
+                size="small"
+                :disabled="index === draft.widgets.length - 1 || busy"
+                :aria-label="`下移组件${index + 1}`"
+                @click="moveWidget(index, 1)"
+                >下移</NButton
+              >
+            </div>
+          </details>
           <div class="widget-actions">
             <NButton
-              size="small"
-              :disabled="index === 0 || busy"
-              :aria-label="`上移组件${index + 1}`"
-              @click="moveWidget(index, -1)"
-              >上移</NButton
-            ><NButton
-              size="small"
-              :disabled="index === draft.widgets.length - 1 || busy"
-              :aria-label="`下移组件${index + 1}`"
-              @click="moveWidget(index, 1)"
-              >下移</NButton
-            ><span class="grow" /><NButton
               size="small"
               type="error"
               :disabled="busy"
@@ -329,7 +337,6 @@ const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { ho
             @update:page="() => loadReports()"
           />
         </div>
-        <p class="snapshot-note">组件引用固定报告快照；刷新看板不会重新分析数据。</p>
       </form>
       <template #footer
         ><NButton :disabled="busy" @click="editorOpen = false">取消</NButton
@@ -356,6 +363,17 @@ const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { ho
 </template>
 
 <style scoped>
+.widget-display-settings {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 12px;
+}
+.widget-display-settings summary {
+  cursor: pointer;
+  color: var(--ink-3);
+}
+.widget-display-settings[open] summary {
+  margin-bottom: 12px;
+}
 .dashboard-heading {
   display: flex;
   align-items: center;

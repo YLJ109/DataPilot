@@ -104,7 +104,7 @@ async function submit() {
         :disabled="!canSend || busy"
         :placeholder="
           canSend
-            ? '补充口径、修改范围，或继续分析当前数据…'
+            ? '直接继续提问，无需重新选择数据…'
             : task.status === 'cancelled'
               ? '对话已取消，请新建对话'
               : '等待当前回复完成…'

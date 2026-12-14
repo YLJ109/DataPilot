@@ -31,6 +31,7 @@ test('知识文档真实导入、审核、改名与归档恢复', async ({ page,
     mimeType: 'text/markdown',
     buffer: Buffer.from('# 合成销售口径\n按订单去重，销售额使用人民币，退款另列。\n'),
   })
+  await dialog.locator('summary').filter({ hasText: '标题、来源与失效时间' }).click()
   await dialog.getByLabel('标题', { exact: true }).fill('浏览器合成销售口径')
   await dialog.getByLabel('来源说明', { exact: true }).fill('合成验收资料，无真实客户信息')
   await dialog.getByLabel('业务范围', { exact: true }).fill('合成销售')

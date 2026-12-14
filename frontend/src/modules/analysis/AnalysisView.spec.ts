@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia } from 'pinia'
+import type { Pinia } from 'pinia'
+import { useAnalysisContextStore } from './contextStore'
 import { NButton } from 'naive-ui'
 import { getAgentServiceStatus, getTask, listTasks, approveTask, type Task } from './api'
 import { getVersion } from '@/modules/datasets/api'
@@ -51,6 +53,7 @@ const task = {
   },
 } as Task
 let wrapper: VueWrapper
+let pinia: Pinia
 beforeEach(() => {
   vi.mocked(getAgentServiceStatus).mockResolvedValue({ available: true, reason: null })
   vi.mocked(getTask).mockResolvedValue(task)
@@ -77,7 +80,8 @@ async function page() {
     routes: [{ path: '/analysis/:id?', component: AnalysisView }],
   })
   await router.push('/analysis/task-1')
-  wrapper = mount(AnalysisView, { global: { plugins: [router, createPinia()] } })
+  pinia = createPinia()
+  wrapper = mount(AnalysisView, { global: { plugins: [router, pinia] } })
   await flushPromises()
   return wrapper
 }
@@ -95,7 +99,8 @@ it('正文保留聊天，完整计划和执行详情按需打开', async () => {
     .find((item) => item.text() === '分析计划')!
     .trigger('click')
   await flushPromises()
-  expect(wrapper.findComponent(PlanEditor).exists()).toBe(true)
+  expect(wrapper.findComponent(PlanSummary).exists()).toBe(true)
+  expect(wrapper.findComponent(PlanEditor).exists()).toBe(false)
   expect(approveTask).not.toHaveBeenCalled()
 })
 it('真实服务状态离线时解释排队原因，仍可取消', async () => {
@@ -115,6 +120,49 @@ it('服务在线不显示停机警告', async () => {
   expect(wrapper.text()).not.toContain('智能体服务暂不可用')
   expect(wrapper.text()).not.toContain('暂时无法确认智能体服务状态')
   expect(wrapper.text()).not.toContain('正在确认智能体服务状态')
+})
+it('切换同主表对话仍恢复完整知识、关联和预算；SQL未冻结恢复连接', async () => {
+  await page()
+  const next = {
+    ...task,
+    id: 'task-2',
+    knowledge_version_ids: ['rules-2'],
+    related_inputs: [{ dataset_id: 'refund', version_id: 'refund-v2' }],
+    budget_cents: 250,
+  }
+  vi.mocked(getTask).mockResolvedValue(next)
+  await wrapper.vm.$router.push('/analysis/task-2')
+  await flushPromises()
+  expect(useAnalysisContextStore(pinia).context).toMatchObject({
+    knowledge_version_ids: ['rules-2'],
+    related_inputs: next.related_inputs,
+    budget_cents: 250,
+  })
+  vi.mocked(getTask).mockResolvedValue({
+    ...task,
+    id: 'task-3',
+    source_id: 'source',
+    dataset_version_id: null,
+  })
+  await wrapper.vm.$router.push('/analysis/task-3')
+  await flushPromises()
+  expect(useAnalysisContextStore(pinia).context).toMatchObject({
+    source_id: 'source',
+    dataset_id: task.dataset_id,
+  })
+  expect(useAnalysisContextStore(pinia).context?.dataset_version_id).toBeUndefined()
+})
+it('普通分析直接显示业务摘要，一次确认沿用原计划版本执行', async () => {
+  vi.mocked(approveTask).mockResolvedValue({ ...task, status: 'pending' })
+  await page()
+  expect(wrapper.text()).toContain('对比2026-04-01')
+  expect(wrapper.findComponent(PlanEditor).exists()).toBe(false)
+  await wrapper
+    .findAllComponents(NButton)
+    .find((item) => item.text() === '开始分析')!
+    .trigger('click')
+  await flushPromises()
+  expect(approveTask).toHaveBeenCalledWith(task.id, task.plan_revision)
 })
 it('查询失败显示状态未知而非离线，重试成功后恢复', async () => {
   vi.mocked(getAgentServiceStatus).mockRejectedValueOnce(new Error('服务查询失败'))
@@ -143,7 +191,12 @@ it('未保存计划不能确认执行，放弃后回到对话', async () => {
   await page()
   await wrapper
     .findAllComponents(NButton)
-    .find((item) => item.text() === '查看并确认')!
+    .find((item) => item.text() === '查看分析内容')!
+    .trigger('click')
+  await flushPromises()
+  await wrapper
+    .findAllComponents(NButton)
+    .find((item) => item.text() === '调整分析内容')!
     .trigger('click')
   await flushPromises()
   wrapper.getComponent(PlanEditor).vm.$emit('dirty', true)
@@ -151,7 +204,7 @@ it('未保存计划不能确认执行，放弃后回到对话', async () => {
   expect(
     wrapper
       .findAllComponents(NButton)
-      .find((item) => item.text() === '确认并执行')!
+      .find((item) => item.text() === '开始分析')!
       .props('disabled'),
   ).toBe(true)
   expect(approveTask).not.toHaveBeenCalled()

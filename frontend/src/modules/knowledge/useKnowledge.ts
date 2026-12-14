@@ -182,7 +182,11 @@ export function useKnowledge() {
     await loadChunks()
   }
 
+  let suggestedTitle = '',
+    suggestedSource = ''
   function openUpload(newVersion = false) {
+    suggestedTitle = ''
+    suggestedSource = ''
     message.value = ''
     uploadError.value = ''
     uploadFile.value = null
@@ -202,19 +206,26 @@ export function useKnowledge() {
   }
   function chooseFile(event: Event) {
     const chosen = (event.target as HTMLInputElement).files?.[0] || null
-    message.value = ''
+    uploadError.value = ''
     uploadFile.value = null
     if (!chosen) return
     if (!/\.(md|txt)$/i.test(chosen.name)) {
-      message.value = '仅支持 Markdown 或 TXT 文件'
+      uploadError.value = '仅支持 Markdown 或 TXT 文件'
       return
     }
     if (chosen.size === 0 || chosen.size > 1024 * 1024) {
-      message.value = '文件不能为空，且不能超过 1 MiB'
+      uploadError.value = '文件不能为空，且不能超过 1 MiB'
       return
     }
     uploadFile.value = chosen
-    if (!uploadForm.title) uploadForm.title = chosen.name.replace(/\.(md|txt)$/i, '')
+    if (!uploadForm.title || uploadForm.title === suggestedTitle) {
+      suggestedTitle = chosen.name.replace(/\.(md|txt)$/i, '').slice(0, 200)
+      uploadForm.title = suggestedTitle
+    }
+    if (!uploadForm.source_description || uploadForm.source_description === suggestedSource) {
+      suggestedSource = `所选文件：${chosen.name}`.slice(0, 255)
+      uploadForm.source_description = suggestedSource
+    }
   }
   async function submitUpload() {
     if (!uploadFile.value || busy.value) return
@@ -226,6 +237,12 @@ export function useKnowledge() {
       !form.valid_from
     ) {
       uploadError.value = '请填写标题、来源说明、业务范围和生效时间'
+      return
+    }
+    const from = new Date(form.valid_from).getTime(),
+      until = form.valid_until ? new Date(form.valid_until).getTime() : null
+    if (!Number.isFinite(from) || (until !== null && (!Number.isFinite(until) || until <= from))) {
+      uploadError.value = '请填写有效生效时间，失效时间须晚于生效时间'
       return
     }
     busy.value = true

@@ -95,7 +95,7 @@ async function signOut() {
         <div class="setting-row static">
           <span class="setting-copy">
             <span class="setting-title">主题</span>
-            <span class="setting-desc">当前使用亮色主题，跟随统一设计变量。</span>
+            <span class="setting-desc">使用浅色界面。</span>
           </span>
           <span class="badge">亮色</span>
         </div>

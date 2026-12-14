@@ -61,8 +61,7 @@ watch(tab, (value) => {
   <div class="run-detail">
     <div class="resource-summary">
       <NTag>{{ statusLabel[task.status] }}</NTag
-      ><span>{{ phaseLabel[task.phase] || task.phase }}</span
-      ><span>计划 v{{ task.plan_revision }}</span>
+      ><span>{{ phaseLabel[task.phase] || task.phase }}</span>
     </div>
     <dl v-if="task.usage" class="info-grid">
       <div>
@@ -72,10 +71,6 @@ watch(tab, (value) => {
       <div v-if="task.budget_cents">
         <dt>对话费用上限</dt>
         <dd>¥{{ (task.budget_cents / 100).toFixed(2) }}</dd>
-      </div>
-      <div>
-        <dt>输入 / 输出</dt>
-        <dd>{{ task.usage.input_tokens }} / {{ task.usage.output_tokens }} token</dd>
       </div>
       <div>
         <dt>费用</dt>
@@ -88,6 +83,19 @@ watch(tab, (value) => {
         </dd>
       </div>
     </dl>
+    <details class="run-diagnostics">
+      <summary>技术详情</summary>
+      <dl class="info-grid">
+        <div>
+          <dt>计划版本</dt>
+          <dd>{{ task.plan_revision }}</dd>
+        </div>
+        <div v-if="task.usage">
+          <dt>输入 / 输出用量</dt>
+          <dd>{{ task.usage.input_tokens }} / {{ task.usage.output_tokens }} token</dd>
+        </div>
+      </dl>
+    </details>
     <NTabs v-model:value="tab" type="line" animated>
       <NTabPane name="steps" tab="执行步骤">
         <div v-if="task.steps?.length" class="table-scroll">
@@ -165,3 +173,13 @@ watch(tab, (value) => {
     </AppModal>
   </div>
 </template>
+
+<style scoped>
+.run-diagnostics {
+  margin: 12px 0;
+}
+.run-diagnostics summary {
+  cursor: pointer;
+  color: var(--ink-3);
+}
+</style>

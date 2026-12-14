@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { NAlert, NButton, NCollapse, NCollapseItem, NInputNumber, NSelect } from 'naive-ui'
 import AppModal from '@/shared/ui/AppModal.vue'
-import { listDatasets, listVersions, type Version } from '@/modules/datasets/api'
+import { getVersion, listDatasets, listVersions, type Version } from '@/modules/datasets/api'
 import { listSources, type Source } from '@/modules/sources/api'
 import { listDocuments } from '@/modules/knowledge/api'
 
@@ -15,7 +15,7 @@ export interface AnalysisContext {
   label: string
   budget_cents?: number
 }
-const props = defineProps<{ show: boolean }>()
+const props = defineProps<{ show: boolean; initial?: AnalysisContext | null }>()
 const emit = defineEmits<{ 'update:show': [value: boolean]; confirm: [value: AnalysisContext] }>()
 const mode = ref<'version' | 'source'>('version')
 const sourceId = ref<string | null>(null)
@@ -131,6 +131,22 @@ watch(
     if (!show) return
     error.value = ''
     loading.value = true
+    mode.value = props.initial?.source_id ? 'source' : 'version'
+    await nextTick()
+    if (!alive) return
+    datasetId.value = null
+    await nextTick()
+    if (!alive) return
+    sourceId.value = props.initial?.source_id || null
+    datasetId.value = props.initial?.dataset_id || null
+    knowledgeIds.value = [...(props.initial?.knowledge_version_ids || [])]
+    relatedVersionIds.value = Object.fromEntries(
+      (props.initial?.related_inputs || []).map((item) => [item.dataset_id, item.version_id]),
+    )
+    relatedIds.value = (props.initial?.related_inputs || []).map((item) => item.dataset_id)
+    budget.value = props.initial?.budget_cents ? props.initial.budget_cents / 100 : null
+    if (props.initial)
+      datasets.value = [{ label: props.initial.label, value: props.initial.dataset_id }]
     await Promise.all([searchDatasets(), searchKnowledge()])
     if (alive) loading.value = false
   },
@@ -144,10 +160,21 @@ watch(datasetId, async (id) => {
   primaryLoading.value = false
   if (!id || mode.value === 'source') return
   primaryLoading.value = true
+  const preferred = props.initial?.dataset_id === id ? props.initial.dataset_version_id : null
   try {
     const result = await listVersions(id)
-    if (alive && serial === versionRequest)
-      versions.value = result.items.filter((item) => item.status === 'ready')
+    const historical =
+      preferred && !result.items.some((item) => item.id === preferred)
+        ? await getVersion(id, preferred)
+        : null
+    if (alive && serial === versionRequest) {
+      versions.value = [...result.items, ...(historical ? [historical] : [])].filter(
+        (item) => item.status === 'ready',
+      )
+      versionId.value = preferred
+        ? versions.value.find((item) => item.id === preferred)?.id || null
+        : [...versions.value].sort((a, b) => b.version_no - a.version_no)[0]?.id || null
+    }
   } catch (reason) {
     if (alive && serial === versionRequest)
       error.value = reason instanceof Error ? reason.message : '版本加载失败'
@@ -163,7 +190,15 @@ watch(relatedIds, async (ids) => {
     ids.map((id) => [id, relatedVersionIds.value[id] || null]),
   )
   try {
-    const results = await Promise.all(ids.map((id) => listVersions(id)))
+    const results = await Promise.all(
+      ids.map(async (id) => {
+        const result = await listVersions(id)
+        const preferred = relatedVersionIds.value[id]
+        if (preferred && !result.items.some((item) => item.id === preferred))
+          result.items.push(await getVersion(id, preferred))
+        return result
+      }),
+    )
     if (alive && serial === relatedRequest) {
       relatedVersions.value = Object.fromEntries(
         ids.map((id, index) => [
@@ -172,8 +207,10 @@ watch(relatedIds, async (ids) => {
         ]),
       )
       for (const id of ids) {
-        if (!(relatedVersions.value[id] || []).some((v) => v.id === relatedVersionIds.value[id]))
-          relatedVersionIds.value[id] = null
+        if (!relatedVersionIds.value[id])
+          relatedVersionIds.value[id] =
+            [...(relatedVersions.value[id] || [])].sort((a, b) => b.version_no - a.version_no)[0]
+              ?.id || null
       }
     }
   } catch (reason) {
@@ -213,14 +250,14 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <AppModal :show="show" title="选择分析资料" @update:show="emit('update:show', $event)">
+  <AppModal :show="show" title="选择数据" @update:show="emit('update:show', $event)">
     <form class="form-stack" @submit.prevent="confirm">
       <NAlert v-if="error" type="error" role="alert">{{ error }}</NAlert>
       <label
         >数据来源<NSelect
           v-model:value="mode"
           :options="[
-            { label: '已上传版本', value: 'version' },
+            { label: '已上传的数据', value: 'version' },
             { label: '只读数据库', value: 'source' },
           ]" /></label
       ><label v-if="mode === 'source'"
@@ -254,17 +291,31 @@ onBeforeUnmount(() => {
             placeholder="选择已解析版本"
         /></label>
       </div>
-      <label
-        >业务口径<NSelect
-          v-model:value="knowledgeIds"
-          multiple
-          filterable
-          remote
-          clearable
-          :options="knowledge"
-          placeholder="选择已审核并索引的知识版本"
-          @search="searchKnowledge"
-      /></label>
+      <details class="context-options">
+        <summary>业务规则与费用限制（可选）</summary>
+        <div class="form-stack">
+          <label
+            >业务口径<NSelect
+              v-model:value="knowledgeIds"
+              multiple
+              filterable
+              remote
+              clearable
+              :options="knowledge"
+              placeholder="选择已审核并索引的知识版本"
+              @search="searchKnowledge"
+          /></label>
+          <label
+            >本次对话费用上限（元，可选）<NInputNumber
+              v-model:value="budget"
+              :min="0"
+              :max="1000"
+              :precision="2"
+              placeholder="使用系统默认限制"
+          /></label>
+          <p v-if="budget" class="muted">包含后续追问；需要系统已配置模型价格。</p>
+        </div>
+      </details>
       <NCollapse v-if="mode === 'version'"
         ><NCollapseItem
           :title="relatedIds.length ? `关联数据（已选${relatedIds.length}个）` : '关联数据（可选）'"
@@ -299,17 +350,6 @@ onBeforeUnmount(() => {
             /></label>
           </div> </NCollapseItem
       ></NCollapse>
-      <label
-        >本次对话费用上限（元，可选）
-        <NInputNumber
-          v-model:value="budget"
-          :min="0"
-          :max="1000"
-          :precision="2"
-          placeholder="留空使用调用次数上限"
-        />
-      </label>
-      <p v-if="budget" class="muted">包含本次对话的后续追问；服务端未配置模型价格时无法启用。</p>
     </form>
     <template #footer
       ><NButton @click="emit('update:show', false)">取消</NButton
@@ -317,3 +357,10 @@ onBeforeUnmount(() => {
     >
   </AppModal>
 </template>
+<style scoped>
+.context-options summary {
+  cursor: pointer;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+}
+</style>

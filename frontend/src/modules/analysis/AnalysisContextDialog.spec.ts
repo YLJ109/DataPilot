@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia } from 'pinia'
 import { NSelect, NButton } from 'naive-ui'
-import { listDatasets, listVersions } from '@/modules/datasets/api'
+import { getVersion, listDatasets, listVersions } from '@/modules/datasets/api'
 import { listDocuments } from '@/modules/knowledge/api'
 import { listTasks } from './api'
 import { listSources } from '@/modules/sources/api'
@@ -17,6 +17,7 @@ vi.mock('@/modules/datasets/api', async (load) => ({
   ...(await load<typeof import('@/modules/datasets/api')>()),
   listDatasets: vi.fn<typeof listDatasets>(),
   listVersions: vi.fn<typeof listVersions>(),
+  getVersion: vi.fn<typeof getVersion>(),
 }))
 vi.mock('@/modules/knowledge/api', async (load) => ({
   ...(await load<typeof import('@/modules/knowledge/api')>()),
@@ -28,6 +29,130 @@ vi.mock('./api', async (load) => ({
 }))
 
 afterEach(() => vi.resetAllMocks())
+
+it('恢复旧版本时定向读取，不会被第一页最新版本替换；重开恢复新的完整选择', async () => {
+  vi.mocked(listDatasets).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 50 })
+  vi.mocked(listDocuments).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
+  vi.mocked(listVersions).mockImplementation(async (id) => ({
+    items: [
+      { id: id + '-latest', dataset_id: id, version_no: 30, status: 'ready', created_at: '' },
+    ],
+    total: 30,
+    page: 1,
+    page_size: 20,
+  }))
+  vi.mocked(getVersion).mockImplementation(async (id, version) => ({
+    id: version,
+    dataset_id: id,
+    version_no: 1,
+    status: 'ready',
+    created_at: '',
+    profile: null,
+    error_message: null,
+  }))
+  const initial: AnalysisContext = {
+    dataset_id: 'main',
+    dataset_version_id: 'main-old',
+    knowledge_version_ids: [],
+    related_inputs: [{ dataset_id: 'refund', version_id: 'refund-old' }],
+    label: '旧订单',
+  }
+  const wrapper = mount(AnalysisContextDialog, { props: { show: true, initial } })
+  await flushPromises()
+  const confirm = () =>
+    wrapper.findAllComponents(NButton).find((item) => item.text() === '使用所选资料')!
+  await confirm().trigger('click')
+  expect(wrapper.emitted('confirm')![0]![0]).toMatchObject({
+    dataset_version_id: 'main-old',
+    related_inputs: initial.related_inputs,
+  })
+  expect(getVersion).toHaveBeenCalledWith('main', 'main-old')
+  expect(getVersion).toHaveBeenCalledWith('refund', 'refund-old')
+  await wrapper.setProps({ show: false })
+  await wrapper.setProps({
+    show: true,
+    initial: {
+      ...initial,
+      dataset_id: 'other',
+      dataset_version_id: 'other-old',
+      related_inputs: [],
+      label: '另一份',
+    },
+  })
+  await flushPromises()
+  await confirm().trigger('click')
+  expect(wrapper.emitted('confirm')!.at(-1)![0]).toMatchObject({
+    dataset_id: 'other',
+    dataset_version_id: 'other-old',
+    related_inputs: [],
+  })
+  wrapper.unmount()
+})
+
+it('重新打开资料选择完整恢复数据库连接与目标数据集', async () => {
+  vi.mocked(listDatasets).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 50 })
+  vi.mocked(listDocuments).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
+  vi.mocked(listSources).mockResolvedValue([{ id: 'source', name: '业务只读库' }] as Awaited<
+    ReturnType<typeof listSources>
+  >)
+  const wrapper = mount(AnalysisContextDialog, {
+    props: {
+      show: true,
+      initial: {
+        dataset_id: 'target',
+        source_id: 'source',
+        knowledge_version_ids: [],
+        related_inputs: [],
+        label: '业务库',
+      },
+    },
+  })
+  await flushPromises()
+  await wrapper
+    .findAllComponents(NButton)
+    .find((item) => item.text() === '使用所选资料')!
+    .trigger('click')
+  expect(wrapper.emitted('confirm')![0]![0]).toMatchObject({
+    dataset_id: 'target',
+    source_id: 'source',
+    related_inputs: [],
+  })
+  expect((wrapper.emitted('confirm')![0]![0] as AnalysisContext).dataset_version_id).toBeUndefined()
+  wrapper.unmount()
+})
+
+it('只选择数据集即可使用最新就绪版本，业务规则与费用默认折叠', async () => {
+  vi.mocked(listDatasets).mockResolvedValue({
+    items: [{ id: 'main', name: '订单', created_at: '', version_count: 3, latest_status: 'ready' }],
+    total: 1,
+    page: 1,
+    page_size: 50,
+  })
+  vi.mocked(listDocuments).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
+  vi.mocked(listVersions).mockResolvedValue({
+    items: [
+      { id: 'old', dataset_id: 'main', version_no: 1, status: 'ready', created_at: '' },
+      { id: 'latest', dataset_id: 'main', version_no: 2, status: 'ready', created_at: '' },
+      { id: 'processing', dataset_id: 'main', version_no: 3, status: 'processing', created_at: '' },
+    ],
+    total: 3,
+    page: 1,
+    page_size: 20,
+  })
+  const wrapper = mount(AnalysisContextDialog, { props: { show: true } })
+  await flushPromises()
+  wrapper
+    .findAllComponents(NSelect)
+    .find((item) => item.props('placeholder') === '选择数据集')!
+    .vm.$emit('update:value', 'main')
+  await flushPromises()
+  const button = wrapper.findAllComponents(NButton).find((item) => item.text() === '使用所选资料')!
+  expect(button.props('disabled')).toBe(false)
+  expect(document.querySelector('.context-options')?.hasAttribute('open')).toBe(false)
+  await button.trigger('click')
+  expect((wrapper.emitted('confirm')![0]![0] as AnalysisContext).dataset_version_id).toBe('latest')
+  wrapper.unmount()
+})
 
 it('搜索其他资料时保留已选择的知识版本和数据集', async () => {
   vi.mocked(listTasks).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })

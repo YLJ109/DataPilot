@@ -18,7 +18,7 @@ test('真实账户登录、数据集操作、桌面布局与退出', async ({ pa
   await expect(
     page.getByText('智能体服务暂不可用，已提交的请求会保留，恢复后继续处理。', { exact: true }),
   ).toBeVisible()
-  await page.getByRole('link', { name: '数据集', exact: true }).click()
+  await page.getByRole('link', { name: '数据管理', exact: true }).click()
   await page.getByRole('button', { name: '新建数据集', exact: true }).click()
   await page.getByLabel('数据集名称', { exact: true }).fill('浏览器真实数据集')
   await page.getByRole('button', { name: '保存', exact: true }).click()
@@ -29,25 +29,31 @@ test('真实账户登录、数据集操作、桌面布局与退出', async ({ pa
     await page.setViewportSize({ width, height: 900 })
     for (const [name, route] of [
       ['知识库', 'knowledge'],
-      ['报告', 'reports'],
-      ['运行记录', 'runs'],
-      ['评测中心', 'evaluations'],
+      ['分析成果', 'reports'],
+      ['自动化', 'runs'],
+      ['设置', 'evaluations'],
     ] as const) {
       await page.getByRole('link', { name, exact: true }).click()
+      if (route === 'runs') await page.getByRole('link', { name: '执行历史', exact: true }).click()
+      if (route === 'evaluations') {
+        await page.locator('summary').filter({ hasText: '高级工具' }).click()
+        await page.getByRole('link', { name: '进入评测中心', exact: true }).click()
+      }
       await expect(page).toHaveURL(new RegExp(`/${route}$`))
       const layout = await page.locator('.workspace-main').evaluate((element) => {
         const box = element.querySelector('.workspace-content')!.getBoundingClientRect()
         return {
           left: box.left,
           right: innerWidth - box.right,
-          top: box.top,
+          top: box.top - element.getBoundingClientRect().top,
           overflow: document.documentElement.scrollWidth > innerWidth,
         }
       })
-      expect(layout).toEqual({ left: 280, right: 24, top: 104, overflow: false })
+      expect(layout).toEqual({ left: 280, right: 24, top: 24, overflow: false })
     }
   }
-  await page.getByRole('link', { name: '运行记录', exact: true }).click()
+  await page.getByRole('link', { name: '自动化', exact: true }).click()
+  await page.getByRole('link', { name: '执行历史', exact: true }).click()
   const boxes = await page.getByRole('searchbox', { name: '搜索运行记录' }).evaluate((element) => {
     const form = element.closest('form')!
     return [...form.children].map((item) => item.getBoundingClientRect().top)

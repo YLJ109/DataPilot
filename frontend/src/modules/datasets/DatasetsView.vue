@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import DatasetBatchDialog from './DatasetBatchDialog.vue'
+import DataUploadButton from './DataUploadButton.vue'
 import { NButton, NPagination } from 'naive-ui'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
@@ -11,7 +10,6 @@ import './datasets.css'
 import { statusLabel } from './api'
 import { useDatasets } from './useDatasets'
 
-const batchOpen = ref(false)
 const {
   query,
   items,
@@ -49,11 +47,8 @@ const {
         /></form
     ></template>
     <template #actions
-      ><NButton @click="batchOpen = true">批量导入</NButton
-      ><NButton type="primary" @click="open('create')"
-        ><template #icon><AppIcon name="plus" /></template>新建数据集</NButton
-      ></template
-    >
+      ><NButton @click="open('create')">新建数据集</NButton><DataUploadButton @changed="load(true)"
+    /></template>
     <form class="dataset-toolbar" @submit.prevent="apply()">
       <select
         v-model="query.status"
@@ -170,7 +165,6 @@ const {
       @close="dialogMode = null"
       @confirm="confirm"
     />
-    <DatasetBatchDialog v-model:show="batchOpen" @changed="load(true)" />
   </WorkspaceLayout>
 </template>
 

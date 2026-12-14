@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { NAlert, NButton, NModal, NPagination } from 'naive-ui'
 import AppIcon from '@/shared/ui/AppIcon.vue'
@@ -302,6 +303,14 @@ onBeforeUnmount(() => {
         >
           <template #icon><AppIcon name="trash" /></template>
         </NButton>
+        <RouterLink
+          v-if="detail?.status === 'ready' && !detailLoading"
+          :to="{
+            path: '/analysis',
+            query: { dataset: dataset.id, version: detail.id, name: dataset.name },
+          }"
+          >用这份数据提问</RouterLink
+        >
         <NButton class="upload-trigger" secondary :disabled="busy" @click="uploadOpen = true">
           <template #icon><AppIcon name="upload" /></template>
           上传版本

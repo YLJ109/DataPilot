@@ -2,11 +2,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { ApiError } from '@/shared/errors'
-import { createDataset, uploadVersion } from './api'
+import { createDataset, uploadVersion, getVersion } from './api'
 import { useBatchImport } from './useBatchImport'
 vi.mock('./api', () => ({
   createDataset: vi.fn<typeof createDataset>(),
   uploadVersion: vi.fn<typeof uploadVersion>(),
+  getVersion: vi.fn<typeof getVersion>(),
 }))
 let wrapper: VueWrapper, state: ReturnType<typeof useBatchImport>
 const changed = vi.fn<() => void>()
@@ -96,4 +97,23 @@ it('验证格式数量及空文件，不将无效文件送后端', async () => {
   expect(state.items.value.every((i) => i.status === 'invalid')).toBe(true)
   await state.start()
   expect(createDataset).not.toHaveBeenCalled()
+})
+
+it('上传不当成已解析，只有刷新真实ready响应后才可提供提问版本', async () => {
+  vi.mocked(createDataset).mockResolvedValue({ id: 'one', name: '订单', created_at: '' })
+  vi.mocked(uploadVersion).mockResolvedValue({ id: 'version', status: 'uploaded' } as Awaited<
+    ReturnType<typeof uploadVersion>
+  >)
+  state.choose([file()])
+  await state.start()
+  expect(state.items.value[0]?.versionStatus).toBe('uploaded')
+  vi.mocked(getVersion).mockResolvedValue({
+    id: 'version',
+    status: 'ready',
+    error_message: null,
+  } as Awaited<ReturnType<typeof getVersion>>)
+  await state.refreshVersions()
+  expect(getVersion).toHaveBeenCalledWith('one', 'version')
+  expect(state.items.value[0]?.versionStatus).toBe('ready')
+  expect(createDataset).toHaveBeenCalledTimes(1)
 })

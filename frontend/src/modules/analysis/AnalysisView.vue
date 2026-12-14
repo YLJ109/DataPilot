@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { storeToRefs } from 'pinia'
+import { useSessionStore } from '@/modules/identity/session'
 import {
   NAlert,
   NButton,
@@ -16,6 +18,7 @@ import AppIcon from '@/shared/ui/AppIcon.vue'
 import AppModal from '@/shared/ui/AppModal.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import { getVersion } from '@/modules/datasets/api'
+import DataUploadButton from '@/modules/datasets/DataUploadButton.vue'
 import TaskRunDetails from '@/modules/runs/TaskRunDetails.vue'
 import {
   approveTask,
@@ -31,13 +34,16 @@ import { useAnalysis } from './useAnalysis'
 import PlanEditor from './PlanEditor.vue'
 import AnalyticsPlanEditor from './AnalyticsPlanEditor.vue'
 import QueryPlanEditor from './QueryPlanEditor.vue'
-import { analyticsMethodLabel } from './api'
 import PlanSummary from './PlanSummary.vue'
 import AgentConversation from './AgentConversation.vue'
-import AnalysisContextDialog, { type AnalysisContext } from './AnalysisContextDialog.vue'
+import AnalysisContextDialog from './AnalysisContextDialog.vue'
+import { useAnalysisContextStore } from './contextStore'
+import { planText } from './planText'
 import './analysis.css'
 
 const route = useRoute()
+const session = useSessionStore()
+const ownerAtMount = session.user?.id
 const {
   tasks,
   task,
@@ -56,7 +62,7 @@ const {
   applySearch,
 } = useAnalysis()
 const question = ref('')
-const context = ref<AnalysisContext | null>(null)
+const { context } = storeToRefs(useAnalysisContextStore())
 const contextOpen = ref(false)
 const planOpen = ref(false)
 const runOpen = ref(false)
@@ -64,14 +70,17 @@ const historyOpen = ref(false)
 const cancelOpen = ref(false)
 const planDirty = ref(false)
 const planKey = ref(0)
+const editingPlan = ref(false)
 const columns = ref<string[]>([])
 const relatedColumns = ref<Record<string, string[]>>({})
 let key = crypto.randomUUID()
 let versionRequest = 0
 let alive = true
+let contextRequest = 0
 onBeforeUnmount(() => {
   alive = false
   versionRequest++
+  contextRequest++
 })
 const terminal = computed(
   () => task.value && ['succeeded', 'failed', 'cancelled'].includes(task.value.status),
@@ -94,8 +103,78 @@ watch(
     planOpen.value = false
     runOpen.value = false
     planDirty.value = false
+    editingPlan.value = false
   },
 )
+watch(
+  () => [route.query.dataset, route.query.version, route.params.id],
+  async ([dataset, version]) => {
+    const serial = ++contextRequest
+    const owner = session.user?.id
+    if (route.params.id || typeof dataset !== 'string' || typeof version !== 'string') return
+    context.value = null
+    try {
+      const detail = await getVersion(dataset, version)
+      if (!alive || serial !== contextRequest || owner !== session.user?.id) return
+      if (detail.status !== 'ready') {
+        error.value = '这份数据还在准备中，请解析完成后再提问。'
+        return
+      }
+      context.value = {
+        dataset_id: dataset,
+        dataset_version_id: version,
+        knowledge_version_ids: [],
+        related_inputs: [],
+        label: typeof route.query.name === 'string' ? route.query.name : '已选数据',
+      }
+    } catch (reason) {
+      if (alive && serial === contextRequest)
+        error.value = reason instanceof Error ? reason.message : '无法读取所选数据'
+    }
+  },
+  { immediate: true },
+)
+let rememberedBinding = ''
+watch(task, (current) => {
+  if (!current) {
+    rememberedBinding = ''
+    return
+  }
+  if (session.user?.id !== ownerAtMount) return
+  const binding = JSON.stringify([
+    current.id,
+    current.dataset_id,
+    current.dataset_version_id,
+    current.source_id,
+    current.knowledge_version_ids,
+    current.related_inputs,
+    current.budget_cents,
+  ])
+  if (binding === rememberedBinding) return
+  rememberedBinding = binding
+  if (!current.dataset_version_id && !current.source_id) {
+    context.value = null
+    return
+  }
+  const label =
+    context.value?.dataset_id === current.dataset_id &&
+    context.value.dataset_version_id === current.dataset_version_id
+      ? context.value.label
+      : '当前对话的数据'
+  context.value = {
+    dataset_id: current.dataset_id,
+    ...(current.dataset_version_id
+      ? { dataset_version_id: current.dataset_version_id }
+      : { source_id: current.source_id! }),
+    knowledge_version_ids: [...current.knowledge_version_ids],
+    related_inputs: [...current.related_inputs],
+    budget_cents: current.budget_cents,
+    label,
+  }
+})
+watch(planOpen, () => {
+  editingPlan.value = false
+})
 watch(planOpen, async (open) => {
   const current = task.value
   if (
@@ -106,6 +185,8 @@ watch(planOpen, async (open) => {
   )
     return
   const serial = ++versionRequest
+  columns.value = []
+  relatedColumns.value = {}
   try {
     const primary = await getVersion(current.dataset_id, current.dataset_version_id)
     const related = await Promise.all(
@@ -158,8 +239,10 @@ async function approve() {
 }
 async function save(plan: Parameters<typeof savePlan>[2]) {
   const current = task.value
-  if (current && (await action(() => savePlan(current.id, current.plan_revision, plan))))
+  if (current && (await action(() => savePlan(current.id, current.plan_revision, plan)))) {
     planDirty.value = false
+    editingPlan.value = false
+  }
 }
 function discardPlan() {
   planDirty.value = false
@@ -241,7 +324,7 @@ async function cancel() {
         <template v-if="!route.params.id">
           <div class="chat-welcome">
             <AppIcon name="sparkle" /><strong>开始一次数据分析</strong>
-            <p>选择数据与业务口径，告诉智能体你想了解的问题。</p>
+            <p>选一份数据，直接说你想了解什么。后续追问会沿用当前数据。</p>
           </div>
           <form class="new-conversation-composer" @submit.prevent="submit">
             <NInput
@@ -253,9 +336,10 @@ async function cancel() {
               placeholder="例如：比较第二、三季度销售额，找出变化最大的区域。"
             />
             <div class="composer-actions">
+              <DataUploadButton secondary size="small" />
               <NButton @click="contextOpen = true"
                 ><template #icon><AppIcon name="database" /></template
-                >{{ context?.label || '选择分析资料' }}</NButton
+                >{{ context ? `当前数据：${context.label}` : '选择数据' }}</NButton
               ><span class="grow" /><NButton
                 type="primary"
                 attr-type="submit"
@@ -294,37 +378,49 @@ async function cancel() {
           <div v-if="task.status === 'awaiting_approval'" class="plan-callout">
             <AppIcon name="check" />
             <div>
-              <strong>分析计划待确认</strong
-              ><span
-                >{{
-                  task.plan?.analysis_kind === 'source_query'
-                    ? '只读查询'
-                    : task.plan?.analysis_kind === 'analytics'
-                      ? analyticsMethodLabel[task.plan.operation]
-                      : task.plan?.metric
-                }}
-                · 计划 v{{ task.plan_revision }}</span
-              >
+              <strong>准备好了，可以开始分析</strong
+              ><span>{{ task.plan ? planText(task.plan) : '' }} </span>
             </div>
-            <span class="grow" /><NButton type="primary" size="small" @click="planOpen = true"
-              >查看并确认</NButton
+            <span class="grow" /><NButton size="small" @click="planOpen = true"
+              >查看分析内容</NButton
+            >
+            <NButton
+              v-if="task.plan && task.plan.analysis_kind !== 'source_query'"
+              type="primary"
+              size="small"
+              :loading="busy"
+              :disabled="planDirty"
+              @click="approve"
+              >开始分析</NButton
             >
           </div>
           <AgentConversation :task="task" :busy="busy" :send="send" />
         </template>
       </section>
     </div>
-    <AnalysisContextDialog v-model:show="contextOpen" @confirm="context = $event" />
+    <AnalysisContextDialog
+      :key="session.user?.id || 'anonymous'"
+      v-model:show="contextOpen"
+      :initial="context"
+      @confirm="context = $event"
+    />
     <AppModal
       :show="planOpen"
       title="分析计划"
-      :width="canEditPlan ? 900 : 720"
+      :width="editingPlan ? 900 : 720"
       :busy="busy || planDirty"
       @update:show="planOpen = $event"
     >
       <NAlert v-if="error" type="error">{{ error }}</NAlert>
+      <template v-if="task?.plan && !editingPlan">
+        <PlanSummary :plan="task.plan" />
+        <NButton v-if="canEditPlan" secondary @click="editingPlan = true">调整分析内容</NButton>
+        <p v-if="task.status === 'awaiting_approval'" class="muted">
+          确认后使用当前数据执行，原始数据不会被修改。
+        </p>
+      </template>
       <QueryPlanEditor
-        v-if="task?.plan?.analysis_kind === 'source_query' && canEditPlan"
+        v-if="editingPlan && task?.plan?.analysis_kind === 'source_query' && canEditPlan"
         :key="`${task.id}-${planKey}`"
         :plan="task.plan"
         :busy="busy"
@@ -332,7 +428,7 @@ async function cancel() {
         @save="save"
       />
       <AnalyticsPlanEditor
-        v-else-if="task?.plan?.analysis_kind === 'analytics' && canEditPlan"
+        v-else-if="editingPlan && task?.plan?.analysis_kind === 'analytics' && canEditPlan"
         :key="`${task.id}-${planKey}`"
         :plan="task.plan"
         :columns="columns"
@@ -343,6 +439,7 @@ async function cancel() {
       <PlanEditor
         v-else-if="
           task?.plan &&
+          editingPlan &&
           task.plan.analysis_kind !== 'analytics' &&
           task.plan.analysis_kind !== 'source_query' &&
           canEditPlan
@@ -355,7 +452,6 @@ async function cancel() {
         @dirty="planDirty = $event"
         @save="save"
       />
-      <PlanSummary v-else-if="task?.plan" :plan="task.plan" />
       <template #footer
         ><span v-if="planDirty" class="modal-hint">修改尚未保存</span><span class="grow" /><NButton
           v-if="planDirty"
@@ -369,9 +465,7 @@ async function cancel() {
           :loading="busy"
           :disabled="planDirty"
           @click="approve"
-          >{{
-            task?.plan?.analysis_kind === 'source_query' ? '确认只读查询' : '确认并执行'
-          }}</NButton
+          >{{ task?.plan?.analysis_kind === 'source_query' ? '确认只读查询' : '开始分析' }}</NButton
         ></template
       >
     </AppModal>

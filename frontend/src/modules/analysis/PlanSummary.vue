@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { NCollapse, NCollapseItem } from 'naive-ui'
 import { analyticsMethodLabel, type Plan } from './api'
+import { planText } from './planText'
 defineProps<{ plan: Plan }>()
 const parameterLabels: Record<string, string> = {
   columns: '统计字段',
@@ -25,10 +26,19 @@ const trendLabel: Record<string, string> = { none: '无', day: '日', week: '周
       <pre class="query-sql">{{ plan.sql }}</pre></template
     ><template v-else-if="plan.analysis_kind === 'analytics'"
       ><h3>{{ analyticsMethodLabel[plan.operation] }}</h3>
+      <p>{{ planText(plan) }}</p>
       <dl class="info-grid">
         <div v-for="(value, key) in plan.parameters" :key="key">
           <dt>{{ parameterLabels[key] || key }}</dt>
-          <dd>{{ Array.isArray(value) ? value.join('、') : value }}</dd>
+          <dd>
+            {{
+              Array.isArray(value)
+                ? value.join('、') || '全部适用字段'
+                : key === 'frequency'
+                  ? trendLabel[String(value)] || value
+                  : value
+            }}
+          </dd>
         </div>
       </dl></template
     ><template v-else

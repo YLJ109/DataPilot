@@ -36,6 +36,7 @@ test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调
   await page.getByLabel('密码', { exact: true }).fill(identity.password)
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/\/analysis$/)
+  await page.getByRole('link', { name: '分析成果', exact: true }).click()
   await page.getByRole('link', { name: '业务看板', exact: true }).click()
   await page.getByRole('button', { name: '新建看板', exact: true }).click()
   let dialog = page.getByRole('dialog', { name: '新建看板', exact: true })
@@ -78,22 +79,24 @@ test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调
     .click()
   await expect(page).toHaveURL(/\/dashboards$/)
   await expect(page.getByText(/尚无看板/)).toBeVisible()
-  await page.getByRole('link', { name: '分析工作流', exact: true }).click()
+  await page.getByRole('link', { name: '自动化', exact: true }).click()
   await page.getByRole('button', { name: '新建工作流', exact: true }).click()
   dialog = page.getByRole('dialog', { name: '从报告创建工作流', exact: true })
   await dialog.locator('.n-base-selection').nth(0).click()
   await page.locator('.n-base-select-option').filter({ hasText: '受控UI夹具-sales' }).click()
   await expect(dialog.getByText(/来源已核验/)).toBeVisible()
   const policy = () =>
-    dialog.locator('label').filter({ hasText: '主数据版本策略' }).locator('.n-base-selection')
+    dialog.locator('label').filter({ hasText: '数据更新方式' }).locator('.n-base-selection')
   await policy().click()
   await expect(
-    page.locator('.n-base-select-option').filter({ hasText: '同数据集最新可用版本' }),
+    page.locator('.n-base-select-option').filter({ hasText: '使用最新上传的数据' }),
   ).toHaveClass(/disabled/)
-  await dialog.getByText('主数据版本策略', { exact: false }).first().click()
+  await dialog.getByText('数据更新方式', { exact: false }).first().click()
+  if ((await dialog.locator('.workflow-advanced').getAttribute('open')) === null)
+    await dialog.locator('.workflow-advanced summary').click()
   await dialog.getByRole('checkbox', { name: '按完整期间滚动比较', exact: true }).check()
   await policy().click()
-  await page.locator('.n-base-select-option').filter({ hasText: '同数据集最新可用版本' }).click()
+  await page.locator('.n-base-select-option').filter({ hasText: '使用最新上传的数据' }).click()
   await dialog.getByRole('textbox', { name: /工作流名称/ }).fill('受控销售滚动比较工作流')
   await expect(dialog.getByRole('checkbox', { name: /^我同意/ })).not.toBeChecked()
   const created = page.waitForResponse(
@@ -114,8 +117,11 @@ test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调
   await expect(dialog).toBeHidden()
   await page.reload()
   await expect(page.getByText('已暂停', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '编辑', exact: true }).click()
+  await page.getByRole('button', { name: '受控销售滚动比较工作流的更多操作', exact: true }).click()
+  await page.getByText('编辑设置', { exact: true }).click()
   dialog = page.getByRole('dialog', { name: '编辑工作流', exact: true })
+  if ((await dialog.locator('.workflow-advanced').getAttribute('open')) === null)
+    await dialog.locator('.workflow-advanced summary').click()
   await expect(
     dialog.getByRole('checkbox', { name: '按完整期间滚动比较', exact: true }),
   ).toBeChecked()
@@ -153,6 +159,7 @@ test('受控报告夹具经真实HTTP完成看板CRUD与暂停工作流，未调
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: testInfo.outputPath(`workflow-controlled-fixture-${width}.png`) })
   }
+  await page.getByRole('link', { name: '分析成果', exact: true }).click()
   await page.getByRole('link', { name: '业务看板', exact: true }).click()
   await page.getByRole('button', { name: '新建看板', exact: true }).click()
   dialog = page.getByRole('dialog', { name: '新建看板', exact: true })

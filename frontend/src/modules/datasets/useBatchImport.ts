@@ -1,12 +1,13 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { ApiError } from '@/shared/errors'
-import { createDataset, uploadVersion } from './api'
+import { createDataset, uploadVersion, getVersion, type VersionStatus } from './api'
 export interface ImportItem {
   id: string
   file: File
   name: string
   datasetId: string | null
   versionId: string | null
+  versionStatus: VersionStatus | null
   status: 'waiting' | 'creating' | 'uploading' | 'uploaded' | 'failed' | 'uncertain' | 'invalid'
   error: string
   progress: number | null
@@ -14,6 +15,7 @@ export interface ImportItem {
 export function useBatchImport(onChanged: () => void) {
   const items = ref<ImportItem[]>([]),
     busy = ref(false),
+    checking = ref(false),
     error = ref('')
   let alive = true
   let controller: AbortController | undefined
@@ -36,6 +38,7 @@ export function useBatchImport(onChanged: () => void) {
         name: file.name.replace(/\.(csv|xlsx)$/i, '').slice(0, 120),
         datasetId: null,
         versionId: null,
+        versionStatus: null,
         status: invalid ? 'invalid' : 'waiting',
         error: invalid,
         progress: null,
@@ -64,6 +67,7 @@ export function useBatchImport(onChanged: () => void) {
       )
       if (!alive) return
       item.versionId = version.id
+      item.versionStatus = version.status
       item.status = 'uploaded'
       onChanged()
     } catch (reason) {
@@ -94,8 +98,32 @@ export function useBatchImport(onChanged: () => void) {
       if (alive) busy.value = false
     }
   }
+  async function refreshVersions() {
+    if (busy.value || checking.value) return
+    checking.value = true
+    try {
+      for (const item of items.value) {
+        if (!alive) break
+        if (item.status !== 'uploaded' || !item.datasetId || !item.versionId) continue
+        try {
+          const version = await getVersion(item.datasetId, item.versionId)
+          if (alive) {
+            item.versionStatus = version.status
+            item.error = version.error_message || ''
+          }
+        } catch (reason) {
+          if (alive) {
+            item.versionStatus = null
+            item.error = reason instanceof Error ? reason.message : '解析状态查询失败'
+          }
+        }
+      }
+    } finally {
+      if (alive) checking.value = false
+    }
+  }
   function reset() {
-    if (!busy.value) {
+    if (!busy.value && !checking.value) {
       items.value = []
       error.value = ''
     }
@@ -104,5 +132,5 @@ export function useBatchImport(onChanged: () => void) {
     alive = false
     controller?.abort()
   })
-  return { items, busy, error, choose, start, reset }
+  return { items, busy, checking, error, choose, start, reset, refreshVersions }
 }

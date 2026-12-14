@@ -142,6 +142,8 @@ class SourceQueryProposal(Contract):
             raise ValueError("可确认的查询提案必须包含SQL计划")
         if self.status == "needs_input" and not self.questions:
             raise ValueError("需要补充时必须说明问题")
+        if self.status == "needs_input" and self.plan is not None:
+            raise ValueError("目标待澄清时不能生成待确认查询计划")
         return self
 
 
@@ -163,6 +165,8 @@ class Proposal(Contract):
             raise ValueError("业务口径冲突未澄清时不能形成可确认计划")
         if self.status == "needs_input" and not self.questions:
             raise ValueError("需要补充时必须说明问题")
+        if self.status == "needs_input" and self.plan is not None:
+            raise ValueError("目标待澄清时不能生成待确认分析计划")
         return self
 
 

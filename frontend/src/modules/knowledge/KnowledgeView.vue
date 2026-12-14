@@ -71,6 +71,14 @@ function summaryValue(key: string) {
   return summary.value?.[key as keyof NonNullable<typeof summary.value>] ?? '—'
 }
 const detailOpen = ref(false)
+const uploadDetailsOpen = ref(false)
+watch(uploadError, (value) => {
+  if (value && (!uploadForm.title.trim() || !uploadForm.source_description.trim()))
+    uploadDetailsOpen.value = true
+})
+watch(uploadOpen, (show) => {
+  if (show) uploadDetailsOpen.value = false
+})
 function openDocument(document: KnowledgeDocument) {
   selectDoc(document)
   detailOpen.value = true
@@ -120,7 +128,11 @@ async function saveName() {
       ></template
     >
 
-    <section class="knowledge-summary" aria-label="全部未归档知识库汇总" title="全部未归档资料的汇总，不随列表筛选变化">
+    <section
+      class="knowledge-summary"
+      aria-label="全部未归档知识库汇总"
+      title="全部未归档资料的汇总，不随列表筛选变化"
+    >
       <div
         v-for="item in [
           { key: 'documents_total', label: '资料数' },
@@ -246,11 +258,7 @@ async function saveName() {
     </div>
     <NDrawer v-model:show="detailOpen" width="min(940px, calc(100vw - 48px))"
       ><NDrawerContent :title="selectedDoc?.title || '资料详情'" closable>
-        <section
-          v-if="selectedDoc && !archived"
-          class="knowledge-detail"
-          aria-label="资料详情"
-        >
+        <section v-if="selectedDoc && !archived" class="knowledge-detail" aria-label="资料详情">
           <div class="detail-toolbar">
             <div class="detail-tabs" role="group" aria-label="视图">
               <button
@@ -502,27 +510,13 @@ async function saveName() {
 
           <div class="form-grid">
             <label
-              >标题<input
-                class="native-control"
-                v-model="uploadForm.title"
-                maxlength="200"
-                :disabled="busy || !!uploadDocumentId"
-            /></label>
-            <label
-              >来源说明<input
-                class="native-control"
-                v-model="uploadForm.source_description"
-                maxlength="255"
-                :disabled="busy"
-                placeholder="例如：财务部《销售统计口径》"
-            /></label>
-            <label
               >业务范围<input
                 class="native-control"
                 v-model="uploadForm.business_scope"
                 maxlength="120"
                 :disabled="busy"
-                placeholder="例如：电商销售"
+                required
+                placeholder="填写资料实际适用业务"
             /></label>
             <label
               >生效时间<input
@@ -530,15 +524,40 @@ async function saveName() {
                 v-model="uploadForm.valid_from"
                 type="datetime-local"
                 :disabled="busy"
-            /></label>
-            <label
-              >失效时间（可选）<input
-                class="native-control"
-                v-model="uploadForm.valid_until"
-                type="datetime-local"
-                :disabled="busy"
+                required
             /></label>
           </div>
+          <details
+            :open="uploadDetailsOpen"
+            class="upload-details"
+            @toggle="uploadDetailsOpen = ($event.target as HTMLDetailsElement).open"
+          >
+            <summary>标题、来源与失效时间</summary>
+            <div class="form-grid">
+              <label
+                >标题<input
+                  class="native-control"
+                  v-model="uploadForm.title"
+                  maxlength="200"
+                  :disabled="busy || !!uploadDocumentId"
+              /></label>
+              <label
+                >来源说明<input
+                  class="native-control"
+                  v-model="uploadForm.source_description"
+                  maxlength="255"
+                  :disabled="busy"
+                  placeholder="可补充实际发布方或出处"
+              /></label>
+              <label
+                >失效时间（可选）<input
+                  class="native-control"
+                  v-model="uploadForm.valid_until"
+                  type="datetime-local"
+                  :disabled="busy"
+              /></label>
+            </div>
+          </details>
 
           <footer class="dialog-actions">
             <NButton secondary :disabled="busy" @click="closeUpload">取消</NButton>
