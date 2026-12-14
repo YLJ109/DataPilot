@@ -102,9 +102,20 @@ it('新对话Enter发送，换行、输入法选词和长按回车不发送', as
   await input.trigger('keydown', { key: 'Enter' })
   expect(createTask).not.toHaveBeenCalled()
   const context = useAnalysisContextStore(pinia)
-  context.context = { dataset_id: 'data-1', dataset_version_id: 'version-1', knowledge_version_ids: [], related_inputs: [], label: '测试数据' }
+  context.context = {
+    dataset_id: 'data-1',
+    dataset_version_id: 'version-1',
+    knowledge_version_ids: [],
+    related_inputs: [],
+    label: '测试数据',
+  }
   await flushPromises()
-  for (const options of [{ shiftKey: true }, { isComposing: true }, { keyCode: 229 }, { repeat: true }]) {
+  for (const options of [
+    { shiftKey: true },
+    { isComposing: true },
+    { keyCode: 229 },
+    { repeat: true },
+  ]) {
     await input.trigger('keydown', { key: 'Enter', ...options })
   }
   expect(createTask).not.toHaveBeenCalled()
@@ -206,10 +217,16 @@ it('查询失败显示状态未知而非离线，重试成功后恢复', async (
   expect(wrapper.text()).not.toContain('暂时无法确认智能体服务状态')
 })
 it('查询计划气泡展示SQL，仍须进入查询确认，不提供直接分析按钮', async () => {
-  vi.mocked(getTask).mockResolvedValue({ ...task, plan: {
-    analysis_kind: 'source_query', definition: '查询订单', sql: 'SELECT amount FROM public.orders',
-    tables: [{ schema_name: 'public', table_name: 'orders' }], limitations: [],
-  } })
+  vi.mocked(getTask).mockResolvedValue({
+    ...task,
+    plan: {
+      analysis_kind: 'source_query',
+      definition: '查询订单',
+      sql: 'SELECT amount FROM public.orders',
+      tables: [{ schema_name: 'public', table_name: 'orders' }],
+      limitations: [],
+    },
+  })
   await page()
   const bubble = wrapper.get('.plan-message')
   expect(bubble.text()).toContain('SELECT amount FROM public.orders')
@@ -272,6 +289,8 @@ it('内部失败显示可理解摘要并能打开失败详情，不只抛错误�
   await page()
   expect(wrapper.text()).toContain('分析处理出现内部错误')
   expect(wrapper.text()).toContain('已完成的步骤仍保留')
+  expect(wrapper.get('[role="log"] .failure-message').text()).toContain('分析处理出现内部错误')
+  expect(wrapper.find('.analysis-content > .n-alert').exists()).toBe(false)
   expect(wrapper.findComponent(TaskRunDetails).exists()).toBe(false)
   await wrapper
     .findAllComponents(NButton)
@@ -434,3 +453,113 @@ it('旧失败对话也可体验示例，载入不改旧绑定，点击问题才�
   expect(createTask).not.toHaveBeenCalled()
   expect(approveTask).not.toHaveBeenCalled()
 })
+
+it.each(['running', 'failed', 'succeeded'] as const)(
+  '当前修订计划在%s中保留为只读聊天气泡',
+  async (status) => {
+    vi.mocked(getTask).mockResolvedValue({
+      ...task,
+      status,
+      messages: [
+        { id: 1, role: 'user', content: task.question, revision: 1, created_at: task.created_at },
+        {
+          id: 2,
+          role: 'system',
+          content: '分析计划已生成，请核对并确认执行。',
+          revision: 1,
+          created_at: task.created_at,
+        },
+      ],
+    })
+    await page()
+    const bubble = wrapper.get('.plan-message')
+    expect(bubble.text()).toContain('2026-04-01 至 2026-06-30')
+    expect(bubble.text()).toContain('本轮分析使用以下计划。')
+    expect(bubble.text()).not.toContain('开始分析')
+    expect(bubble.text()).not.toContain('查看或调整')
+    expect(approveTask).not.toHaveBeenCalled()
+  },
+)
+
+it.each(['failed', 'awaiting_input'])(
+  '在%s对话显示实际程序计算，结论尚未确认且无伪造报告链接',
+  async (status) => {
+    const calculation = {
+      sample_count: 2,
+      limitations: [],
+      columns: {
+        金额: {
+          row_count: 2,
+          numeric_count: 2,
+          non_empty_count: 2,
+          distinct_count: 1,
+          sum: '0.00',
+          excluded: { missing: 0, non_numeric: 0, non_finite: 0 },
+          min: 0,
+          max: 0,
+          mean: 0,
+          median: 0,
+          std: 0,
+          q1: 0,
+          q2: 0,
+          q3: 0,
+        },
+      },
+    }
+    vi.mocked(getTask).mockResolvedValue({
+      ...task,
+      status,
+      plan: {
+        analysis_kind: 'analytics',
+        operation: 'describe',
+        parameters: { columns: ['金额'] },
+        evidence_ids: [],
+        limitations: [],
+      },
+      messages: [
+        {
+          id: 1,
+          role: 'system',
+          content: '分析计划已生成，请核对并确认执行。',
+          revision: 1,
+          created_at: task.created_at,
+        },
+        {
+          id: 2,
+          role: 'assistant',
+          content: '请明确业务订单的去重规则。',
+          revision: 1,
+          created_at: task.created_at,
+        },
+      ],
+      steps: [
+        {
+          id: 'calc',
+          step_no: 103,
+          attempt_no: 1,
+          kind: 'calculation',
+          status: 'succeeded',
+          error_code: null,
+          error_message: null,
+          output_payload: calculation,
+          started_at: null,
+          finished_at: null,
+        },
+      ],
+    })
+    await page()
+    const bubble = wrapper.get('.calculation-message')
+    expect(bubble.text()).toContain('已完成的计算（分析结论尚未确认）')
+    expect(bubble.text()).toContain('0.00')
+    expect(bubble.find('tbody tr').text()).toContain('2 / 2')
+    expect(wrapper.text()).toContain('请明确业务订单的去重规则。')
+    const bubbles = wrapper.findAll('.conversation-message')
+    expect(bubbles.findIndex((item) => item.classes().includes('plan-message'))).toBeLessThan(
+      bubbles.findIndex((item) => item.classes().includes('calculation-message')),
+    )
+    expect(
+      bubbles.findIndex((item) => item.classes().includes('calculation-message')),
+    ).toBeLessThan(bubbles.findIndex((item) => item.text().includes('请明确业务订单的去重规则。')))
+    expect(bubble.find('a[href^="/reports"]').exists()).toBe(false)
+  },
+)

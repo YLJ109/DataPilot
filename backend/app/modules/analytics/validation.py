@@ -1,7 +1,8 @@
 """有限程序不变量检查，不重新调用统计函数，也不冒充独立重算。"""
 
 import math
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 
 
 def validate_result(rows, plan, result):
@@ -22,6 +23,46 @@ def validate_result(rows, plan, result):
         checks["limitations_present"] = bool(result["limitations"])
         operation = plan["operation"]
         if operation == "describe":
+            expected_columns = plan["parameters"].get("columns") or list(rows[0])
+            checks["describe_columns"] = set(result["columns"]) == set(expected_columns)
+            checks["describe_source_counts"] = type(result["sample_count"]) is int and result["sample_count"] == len(rows)
+            checks["describe_numeric_sum"] = True
+            checks["describe_mean_denominator"] = True
+            for name in expected_columns:
+                column = result["columns"][name]
+                texts = [str(row[name]).strip() for row in rows]
+                non_empty = [text for text in texts if text]
+                numbers, excluded = [], {"missing": 0, "non_numeric": 0, "non_finite": 0}
+                for text in texts:
+                    if not text:
+                        excluded["missing"] += 1
+                        continue
+                    try:
+                        value = Decimal(text)
+                    except InvalidOperation:
+                        excluded["non_numeric"] += 1
+                        continue
+                    if not value.is_finite():
+                        excluded["non_finite"] += 1
+                        continue
+                    if abs(value) > Decimal("1e150") or (value and not float(value)):
+                        raise ValueError("源数值超过统计支持范围")
+                    numbers.append(Fraction(value) if value else Fraction(0))
+                counts = {"row_count": len(rows), "non_empty_count": len(non_empty),
+                          "distinct_count": len(set(non_empty)), "numeric_count": len(numbers)}
+                checks["describe_source_counts"] &= all(
+                    type(column[key]) is int and column[key] == expected for key, expected in counts.items()
+                ) and column["excluded"] == excluded
+                total = sum(numbers, Fraction(0))
+                actual_sum = column["sum"]
+                checks["describe_numeric_sum"] &= (
+                    actual_sum is None if not numbers else
+                    isinstance(actual_sum, str) and Decimal(actual_sum).is_finite() and Fraction(Decimal(actual_sum)) == total
+                )
+                checks["describe_mean_denominator"] &= (
+                    column["mean"] is None if not numbers else
+                    math.isclose(column["mean"], float(total / len(numbers)), rel_tol=1e-12, abs_tol=0.0)
+                )
             checks["row_counts"] = all(
                 column["row_count"] == len(rows)
                 and column["numeric_count"] + sum(column["excluded"].values()) == len(rows)
@@ -68,5 +109,5 @@ def validate_result(rows, plan, result):
     except (KeyError, ValueError, TypeError, ArithmeticError):
         checks["result_shape"] = False
     return {"passed": bool(checks) and all(checks.values()), "checks": checks,
-            "method": "analytics-invariants-v1", "coverage": "finite values, sample/count bounds, ordered statistics, available source-row references and forecast split/error shape",
-            "limitations": ["未独立重算统计公式、四分位或拟合系数；不等同专家语义评价或预测准确性证明。"]}
+            "method": "analytics-invariants-v1", "coverage": "finite values, sample/count bounds, ordered statistics, available source-row references and forecast split/error shape; describe non-empty/distinct/numeric counts, exact sum and mean denominator checked directly against source rows",
+            "limitations": ["描述统计新增源记录计数、精确合计与均值分母核对；未独立重算全部统计公式、四分位或拟合系数；不等同专家语义评价或预测准确性证明。"]}

@@ -23,7 +23,10 @@ const exclusions = (value: NumericExclusions) =>
           <thead>
             <tr>
               <th>字段</th>
+              <th>非空值</th>
+              <th>不同值（去空）</th>
               <th>有效数字</th>
+              <th>合计</th>
               <th>最小值</th>
               <th>最大值</th>
               <th>均值</th>
@@ -36,7 +39,10 @@ const exclusions = (value: NumericExclusions) =>
           <tbody>
             <tr v-for="(column, name) in result.columns" :key="name">
               <th>{{ name }}</th>
+              <td>{{ column.non_empty_count ?? '—' }}</td>
+              <td>{{ column.distinct_count ?? '—' }}</td>
               <td>{{ column.numeric_count }} / {{ column.row_count }}</td>
+              <td>{{ column.sum === undefined ? '历史结果未提供' : column.sum ?? '不适用' }}</td>
               <td>{{ number(column.min) }}</td>
               <td>{{ number(column.max) }}</td>
               <td>{{ number(column.mean) }}</td>
@@ -47,7 +53,8 @@ const exclusions = (value: NumericExclusions) =>
             </tr>
           </tbody>
         </table>
-      </div></template
+      </div>
+      <p class="muted">均值以有效数字数量为分母；不同值按去除首尾空白后的非空文本去重，不自动等同业务订单数。金额缺失时，字段均值不代表完整客单价。</p></template
     >
     <template v-else-if="result.operation === 'correlation'"
       ><h3>Pearson 相关分析</h3>

@@ -1,4 +1,4 @@
-import type { Task } from './api'
+import type { Step, Task } from './api'
 const messages: Record<string, string> = {
   report_publish_failed: '报告生成失败，已保留完成的分析步骤。',
   model_timeout: '模型服务响应超时，本次分析尚未完成。',
@@ -23,18 +23,44 @@ export function safeFailureMessage(value: unknown): string | null {
     return null
   return text.replace(/\s+/g, ' ').slice(0, 280)
 }
+function newestStep(a: Step, b: Step) {
+  const at = Date.parse(a.finished_at || a.started_at || ''),
+    bt = Date.parse(b.finished_at || b.started_at || '')
+  return Number.isFinite(at) && Number.isFinite(bt) && at !== bt
+    ? bt - at
+    : b.step_no - a.step_no || b.attempt_no - a.attempt_no
+}
+function verificationIssues(task: Task): string[] {
+  if (task.error_code !== 'verification_failed' || !Number.isInteger(task.plan_revision)) return []
+  const latest = (task.steps || [])
+    .filter(
+      (step) =>
+        step.kind === 'verification' && Math.floor(step.step_no / 100) === task.plan_revision,
+    )
+    .slice()
+    .sort(newestStep)[0]
+  const data = latest?.output_payload?.data
+  if (latest?.status !== 'succeeded' || !data || typeof data !== 'object' || Array.isArray(data))
+    return []
+  const review = data as Record<string, unknown>
+  if (!['failed', 'unknown'].includes(String(review.status)) || !Array.isArray(review.issues))
+    return []
+  return [
+    ...new Set(
+      review.issues.flatMap((issue: unknown) => {
+        if (!issue || typeof issue !== 'object' || Array.isArray(issue)) return []
+        const message = safeFailureMessage((issue as Record<string, unknown>).message)
+        return message ? [message] : []
+      }),
+    ),
+  ].slice(0, 3)
+}
 export function taskFailure(task: Task | null) {
   if (!task || task.status !== 'failed') return null
   const latest = (task.steps || [])
     .filter((s) => s.status === 'failed')
     .slice()
-    .sort((a, b) => {
-      const at = Date.parse(a.finished_at || a.started_at || ''),
-        bt = Date.parse(b.finished_at || b.started_at || '')
-      return Number.isFinite(at) && Number.isFinite(bt) && at !== bt
-        ? bt - at
-        : b.step_no - a.step_no || b.attempt_no - a.attempt_no
-    })[0]
+    .sort(newestStep)[0]
   const code = latest?.error_code || task.error_code
   return {
     summary:
@@ -43,5 +69,6 @@ export function taskFailure(task: Task | null) {
       '分析未能完成，目前无法确定具体原因。',
     guidance: '已完成的步骤仍保留，可查看失败详情了解处理进度。',
     code: code || null,
+    issues: verificationIssues(task),
   }
 }

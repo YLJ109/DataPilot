@@ -12,6 +12,7 @@ from app.modules.analytics.schemas import (
     DescribeParameters,
     ForecastParameters,
 )
+from app.modules.validation.claims import claim_format_issues
 
 
 class Contract(BaseModel):
@@ -181,6 +182,12 @@ class Claim(Contract):
         description="以计算结果为根的点路径或JSON Pointer，例如baseline_total、groups.0.delta、/columns/净额.CNY/mean；禁止加calculation.前缀，必须包含文案所有占位符路径。",
     )
     evidence_ids: list[str] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def numeric_references(self) -> Self:
+        if issues := claim_format_issues(self.text, self.kind, self.result_refs):
+            raise ValueError("；".join(issues))
+        return self
 
 
 class AnalysisResult(Contract):

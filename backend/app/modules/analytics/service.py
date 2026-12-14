@@ -5,7 +5,7 @@ import math
 import re
 import statistics
 from datetime import date, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 
 from app.core.exception_handlers import ApiError
 from app.modules.artifacts.service import get_file_source
@@ -56,6 +56,21 @@ def quartiles(values):
     return statistics.quantiles(values, n=4, method="inclusive") if len(values) > 1 else [values[0]] * 3
 
 
+def decimal_sum(values):
+    if not values:
+        return None
+    values = [value for value in values if value]
+    if not values:
+        return Decimal(0)
+    # Preserve every accepted decimal place, including mixed magnitudes and
+    # cancellation; the default Decimal precision can silently round the sum.
+    with localcontext() as context:
+        context.prec = max(28, max(value.adjusted() for value in values)
+                           - min(value.as_tuple().exponent for value in values)
+                           + len(str(len(values))) + 2)
+        return sum(values, Decimal(0))
+
+
 def describe(rows, parameters):
     columns = parameters.get("columns") or list(rows[0] if rows else [])
     require_columns(rows, columns)
@@ -65,18 +80,24 @@ def describe(rows, parameters):
     for column in columns:
         numbered, excluded = values_for(rows, column)
         decimals = [value for _, value in numbered]
+        total = decimal_sum(decimals)
+        non_empty = [str(row[column]).strip() for row in rows if str(row[column]).strip()]
         values = [float(value) for value in decimals]
         q = quartiles(values) if values else [None] * 3
         result[column] = {
-            "row_count": len(rows), "numeric_count": len(values), "excluded": excluded,
+            "row_count": len(rows), "non_empty_count": len(non_empty), "distinct_count": len(set(non_empty)),
+            "numeric_count": len(values), "excluded": excluded,
+            "sum": str(total) if total is not None else None,
             "min": min(values) if values else None, "max": max(values) if values else None,
-            "mean": float(sum(decimals) / len(values)) if values else None,
+            "mean": float(total / len(values)) if values else None,
             "median": statistics.median(values) if values else None,
             "std": statistics.stdev(values) if len(values) >= 2 else None,
             "q1": q[0], "q2": q[1], "q3": q[2],
         }
     return {"sample_count": len(rows), "columns": result,
-            "limitations": [*LIMITATIONS, "std为样本标准差(ddof=1)，四分位使用inclusive线性插值；缺失、非数值、非有限值按列分别排除并计数。"]}
+            "limitations": [*LIMITATIONS, "sum为有限数值的精确Decimal合计，未找到数值时为null；mean=sum/numeric_count，仅表示有效数值记录均值，不是去重标识的平均金额。",
+                            "non_empty_count与distinct_count按去除首尾空白后的非空原始文本计数；区分大小写并保留前导零，行数不等于唯一业务标识数。",
+                            "std为样本标准差(ddof=1)，四分位使用inclusive线性插值；缺失、非数值、非有限值按列分别排除并计数。"]}
 
 
 def correlation(rows, parameters):

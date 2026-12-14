@@ -90,6 +90,22 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
             or (saved.input_payload or {}).get("retry_generation", 0) == retry_no
         }
     offset = revision * 100
+    if retry_no and (plan or {}).get("analysis_kind") == "analytics" and plan.get("operation") == "describe":
+        # An explicit user retry may upgrade old cached statistics, without
+        # rewriting the old attempts or changing the approved plan/revision.
+        cached = done.get(offset + 3)
+        columns = (cached.output_payload or {}).get("columns") if cached else None
+        if cached and (not isinstance(columns, dict) or not columns or any(
+            not isinstance(column, dict) or not {"sum", "non_empty_count", "distinct_count"} <= set(column)
+            for column in columns.values()
+        )):
+            done.pop(offset + 3, None)
+            done.pop(offset + 4, None)
+        cached_validation = done.get(offset + 4)
+        if cached_validation and not {"describe_source_counts", "describe_numeric_sum", "describe_mean_denominator"} <= set(
+            (cached_validation.output_payload or {}).get("checks", {})
+        ):
+            done.pop(offset + 4, None)
 
     async def step(number, kind, operation):
         number += offset
@@ -478,6 +494,26 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
         if verification["data"]["status"] == "passed" and not issues:
             break
         if repair == 1:
+            review_issues = verification["data"]["issues"]
+            if (is_analytics and plan.get("operation") == "describe" and validation["passed"]
+                and not issues and review_issues and all(
+                    item["category"] in {"definition", "missing_evidence"} for item in review_issues
+                )):
+                questions = ["请补充业务定义或依据后继续；本次基础计算已保留，报告尚未发布。",
+                             *dict.fromkeys(item["message"].strip() for item in review_issues if item["message"].strip())]
+                async with session_factory() as session, session.begin():
+                    current = await lock_fenced_task(session, claim.id, claim.fencing_token)
+                    if current is None:
+                        raise LeaseLost
+                    current.status, current.phase = "awaiting_input", "clarification"
+                    current.result = {"analysis_kind": "analytics", "questions": questions, "conflicts": []}
+                    current.error_code = current.finished_at = None
+                    current.lease_owner = current.lease_expires_at = None
+                    await insert_event(session, claim.id, "awaiting_input", {
+                        "revision": revision, "reason": "verification_definition_required",
+                    })
+                    await append_message(session, claim.id, "assistant", "\n".join(questions), revision)
+                return
             raise StepFailed(
                 "verification_failed", "独立复核未通过；保留问题和候选结果，未发布报告"
             )

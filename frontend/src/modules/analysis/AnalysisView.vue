@@ -20,6 +20,8 @@ import SearchField from '@/shared/ui/SearchField.vue'
 import { getVersion } from '@/modules/datasets/api'
 import DataUploadButton from '@/modules/datasets/DataUploadButton.vue'
 import { taskFailure } from './taskFailure'
+import { taskCalculation } from './taskCalculation'
+import AnalyticsResult from '@/modules/reports/AnalyticsResult.vue'
 import TaskRunDetails from '@/modules/runs/TaskRunDetails.vue'
 import {
   loadExampleData,
@@ -163,6 +165,7 @@ const contextOpen = ref(false)
 const planOpen = ref(false)
 const runOpen = ref(false)
 const failure = computed(() => taskFailure(task.value))
+const completedCalculation = computed(() => taskCalculation(task.value))
 const historyOpen = ref(false)
 const cancelOpen = ref(false)
 const planDirty = ref(false)
@@ -482,22 +485,30 @@ async function cancel() {
               >重试</NButton
             >
           </div>
-          <NAlert v-if="failure" type="error" role="alert"
-            ><p>{{ failure.summary }}</p>
-            <p>{{ failure.guidance }}</p>
-            <NButton size="small" @click="runOpen = true">查看失败详情</NButton></NAlert
-          >
           <AgentConversation :task="task" :busy="busy" :send="send">
             <template #plan>
               <template v-if="task.plan">
-                <p><strong>我准备按以下内容分析，请确认后开始。</strong></p>
+                <p>
+                  <strong>{{
+                    task.status === 'awaiting_approval'
+                      ? '我准备按以下内容分析，请确认后开始。'
+                      : '本轮分析使用以下计划。'
+                  }}</strong>
+                </p>
                 <PlanSummary :plan="task.plan" />
                 <div class="chat-plan-actions">
                   <NButton size="small" @click="planOpen = true">{{
-                    task.plan.analysis_kind === 'source_query' ? '查看并确认查询' : '查看或调整'
+                    task.status !== 'awaiting_approval'
+                      ? '查看计划'
+                      : task.plan.analysis_kind === 'source_query'
+                        ? '查看并确认查询'
+                        : '查看或调整'
                   }}</NButton>
                   <NButton
-                    v-if="task.plan.analysis_kind !== 'source_query'"
+                    v-if="
+                      task.status === 'awaiting_approval' &&
+                      task.plan.analysis_kind !== 'source_query'
+                    "
                     type="primary"
                     size="small"
                     :loading="busy"
@@ -507,6 +518,20 @@ async function cancel() {
                   >
                 </div>
               </template>
+            </template>
+            <template v-if="completedCalculation" #calculation>
+              <p><strong>已完成的计算（分析结论尚未确认）</strong></p>
+              <AnalyticsResult :result="completedCalculation" />
+            </template>
+            <template v-if="failure" #failure>
+              <p>
+                <strong>{{ failure.summary }}</strong>
+              </p>
+              <ul v-if="failure.issues.length" class="failure-issues">
+                <li v-for="issue in failure.issues" :key="issue">{{ issue }}</li>
+              </ul>
+              <p>{{ failure.guidance }}</p>
+              <NButton size="small" @click="runOpen = true">查看失败详情</NButton>
             </template>
           </AgentConversation>
         </template>

@@ -1,6 +1,8 @@
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from app.modules.validation.claims import claim_format_issues
+
 
 def independent_check(rows: list[dict], plan: dict, result: dict) -> dict:
     """按整数分独立汇总；不导入或复用候选计算器。无效输出直接判失败。"""
@@ -293,19 +295,12 @@ def result_value(result, reference):
 
 
 def check_claims(candidate: dict, result: dict, evidence: list[dict]) -> list[str]:
-    import re
-
     allowed_evidence = {str(item["id"]) for item in evidence}
     issues = []
     for index, claim in enumerate(candidate["claims"]):
-        placeholders = re.findall(r"\{\{([^{}]+)\}\}", claim["text"])
-        remaining = re.sub(r"\{\{[^{}]+\}\}", "", claim["text"])
-        if claim["kind"] == "observation" and re.search(r"\d", remaining):
-            issues.append(f"结论 {index + 1} 的数字必须使用结果字段占位符")
-        if not set(placeholders) <= set(claim["result_refs"]):
-            issues.append(f"结论 {index + 1} 的数字占位符缺少引用")
-        if claim["kind"] == "observation" and not claim["result_refs"]:
-            issues.append(f"结论 {index + 1} 缺少计算引用")
+        issues.extend(f"结论 {index + 1} {issue}" for issue in claim_format_issues(
+            claim["text"], claim["kind"], claim["result_refs"]
+        ))
         for reference in claim["result_refs"]:
             try:
                 result_value(result, reference)

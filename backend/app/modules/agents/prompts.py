@@ -19,7 +19,15 @@ ROLE_PROMPTS["planner"] = (
 ROLE_PROMPTS["analyst"] += (
     " 若plan.analysis_kind='analytics'，你是通用数据分析员，引用真实统计路径，如columns.字段.mean、pearson_r、forecast.0.value。"
     "字段含中文、点或空格时使用JSON Pointer结果路径，如{{/columns/销售.净额/mean}}，并在result_refs写/columns/销售.净额/mean；路径中的斜线编码~1、波浪号编码~0。"
-    "必须说明样本排除、Pearson非因果、IQR不等于错误及OLS留出误差不保证未来准确；不编造销售口径。"
+    "按当前方法说明相关限制：describe披露计数/缺失/数值样本范围；只有correlation说明Pearson非因果、anomalies说明IQR不等于错误、forecast说明留出误差不保证未来准确。不罗列与本次分析无关的方法限制，不编造销售口径。"
+    "describe每列直接提供row_count、non_empty_count、distinct_count、numeric_count、sum、mean。"
+    "合计只能引用sum，去重非空标识数只能引用标识列distinct_count，不能以row_count冒充唯一订单数；"
+    "mean分母是该数值列numeric_count，不能称为按去重订单计算的客单价。"
+    "mean只能称为有效数值记录均值；只有字段业务语义明确为金额时可称有效金额记录均值。对于金额问题，存在金额缺失时完整客单价未知，不能标注平均每单销售额。"
+    "记录数、有效数、缺失数也全部使用占位符，例如：共{{sample_count}}行，金额有效记录{{/columns/销售额/numeric_count}}条，缺失{{/columns/销售额/excluded/missing}}条；所有路径列入result_refs，不能把实际数字写死。"
+    "禁止用均值乘行数猜合计，禁止在结论中自己写乘除算式；程序未提供的跨列业务指标应披露缺项或澄清，不能伪造。"
+    "存在缺失时仍可陈述有明确覆盖范围的记录数、去重标识数、有效数值合计与均值，同时说明不能据此确定的完整业务指标。"
+    "通用统计不能自行补充单位或币种；仅沿用问题、字段说明或明确业务证据中的单位。未提供币种时不得写元、人民币或其他猜测单位。"
 )
 ANALYTICS_VERIFIER_PROMPT = (
     "你是独立通用统计复核员。核对原问题、确认计划、程序计算结果、业务证据和候选结论。"
@@ -29,6 +37,12 @@ ANALYTICS_VERIFIER_PROMPT = (
     "相关/异常/预测有无过度解读；缺少依据时返回unknown，程序检查通过不强迫你通过语义复核。"
     "这些方法不要求销售基期、币种或recomputed；不能仅因有限检查未重算全部公式而拒绝，"
     "也不能据此声称统计公式已经独立验证。使用calculation、候选引用和实际提供的检查判断可支持的结论。"
+    "describe的non_empty_count/distinct_count/numeric_count/sum及mean分母由程序对源记录直接核对，"
+    "其余统计仅按coverage核对，不把该有限范围称为全部公式独立重算。无需把完整原始明细重复交给模型。"
+    "合计引用sum，唯一标识数引用distinct_count；row_count不能冒充唯一订单数，mean仅是有效数值记录均值。"
+    "若问题要求按唯一标识的平均金额而程序只提供记录均值，应指出口径缺口，不能强迫通过。"
+    "缺失本身不使有准确引用且披露排除与范围的基础统计失效；只拒绝实际不受支持的结论，不要求凭空补全数据。"
+    "核对单位是否有问题、字段说明或业务证据支持，通用统计不能自行假定元或人民币；未给单位不应要求编造单位。"
 )
 
 

@@ -29,15 +29,36 @@ const messages = computed<ChatMessage[]>(() =>
         },
       ],
 )
-const planMessage = computed(() =>
-  props.task.status === 'awaiting_approval' && props.task.plan
-    ? [...messages.value]
-        .reverse()
-        .find(
-          (message) => message.role === 'system' && message.revision === props.task.plan_revision,
-        )
-    : undefined,
-)
+const planMessage = computed(() => {
+  if (!props.task.plan) return undefined
+  const text =
+    props.task.plan.analysis_kind === 'source_query'
+      ? '请确认查询SQL与读取范围；确认后将冻结结果，再规划具体分析。'
+      : '分析计划已生成，请核对并确认执行。'
+  return [...messages.value]
+    .reverse()
+    .find(
+      (message) =>
+        message.role === 'system' &&
+        message.revision === props.task.plan_revision &&
+        message.content === text,
+    )
+})
+const timeline = computed(() => {
+  const entries: (ChatMessage | null)[] = [...messages.value]
+  const planIndex = planMessage.value
+    ? entries.findIndex((message) => message?.id === planMessage.value?.id)
+    : -1
+  const clarificationIndex = entries.findIndex(
+    (message) => message?.role === 'assistant' && message.revision === props.task.plan_revision,
+  )
+  entries.splice(
+    planIndex >= 0 ? planIndex + 1 : clarificationIndex >= 0 ? clarificationIndex : entries.length,
+    0,
+    null,
+  )
+  return entries
+})
 watch(draft, () => {
   clientId = crypto.randomUUID()
 })
@@ -48,11 +69,12 @@ watch(
   },
 )
 watch(
-  () => messages.value.length,
+  [() => props.task.id, () => messages.value.length, () => props.task.status],
   async () => {
     await nextTick()
     end.value?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
   },
+  { immediate: true },
 )
 async function submit() {
   if (!canSend.value || props.busy || !draft.value.trim()) return
@@ -65,33 +87,41 @@ async function submit() {
 <template>
   <section class="agent-conversation" aria-label="智能体对话">
     <div class="conversation-messages" role="log" aria-label="对话记录" aria-live="polite">
-      <article
-        v-for="message in messages"
-        :key="message.id"
-        class="conversation-message"
-        :class="planMessage?.id === message.id ? 'assistant plan-message' : message.role"
-      >
-        <div class="conversation-meta">
-          <strong>{{
-            message.role === 'user'
-              ? '你'
-              : message.role === 'assistant' || planMessage?.id === message.id
-                ? '分析智能体'
-                : '系统'
-          }}</strong>
-          <time :datetime="message.created_at">{{
-            new Date(message.created_at).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          }}</time>
-        </div>
-        <slot v-if="planMessage?.id === message.id" name="plan" />
-        <p v-else>{{ message.content }}</p>
-        <RouterLink v-if="message.report_id" :to="`/reports/${message.report_id}`"
-          >查看此轮已验证报告 →</RouterLink
+      <template v-for="message in timeline" :key="message?.id ?? 'calculation'">
+        <article
+          v-if="!message && $slots.calculation"
+          class="conversation-message assistant calculation-message"
         >
-      </article>
+          <div class="conversation-meta"><strong>分析智能体</strong></div>
+          <slot name="calculation" />
+        </article>
+        <article
+          v-else-if="message"
+          class="conversation-message"
+          :class="planMessage?.id === message.id ? 'assistant plan-message' : message.role"
+        >
+          <div class="conversation-meta">
+            <strong>{{
+              message.role === 'user'
+                ? '你'
+                : message.role === 'assistant' || planMessage?.id === message.id
+                  ? '分析智能体'
+                  : '系统'
+            }}</strong>
+            <time :datetime="message.created_at">{{
+              new Date(message.created_at).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            }}</time>
+          </div>
+          <slot v-if="planMessage?.id === message.id" name="plan" />
+          <p v-else>{{ message.content }}</p>
+          <RouterLink v-if="message.report_id" :to="`/reports/${message.report_id}`"
+            >查看此轮已验证报告 →</RouterLink
+          >
+        </article>
+      </template>
       <article
         v-if="task.status === 'awaiting_approval' && task.plan && !planMessage"
         class="conversation-message assistant plan-message"
@@ -110,6 +140,14 @@ async function submit() {
             : '智能体正在处理，回复完成后可继续追问。'
         }}
       </p>
+      <article
+        v-if="task.status === 'failed' && $slots.failure"
+        class="conversation-message assistant failure-message"
+        role="alert"
+      >
+        <div class="conversation-meta"><strong>分析智能体</strong></div>
+        <slot name="failure" />
+      </article>
       <div ref="end" />
     </div>
     <form class="conversation-composer" @submit.prevent="submit">
@@ -177,6 +215,12 @@ async function submit() {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid var(--line-soft);
+}
+.failure-message,
+.calculation-message {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
 }
 .conversation-message.system {
   align-self: center;

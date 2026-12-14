@@ -9,6 +9,9 @@ export interface NumericExclusions {
   non_finite: number
 }
 export interface ColumnStatistics {
+  non_empty_count?: number
+  distinct_count?: number
+  sum?: string | null
   row_count: number
   numeric_count: number
   excluded: NumericExclusions
