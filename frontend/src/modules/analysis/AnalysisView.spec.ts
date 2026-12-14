@@ -95,6 +95,23 @@ async function page(path = '/analysis/task-1') {
   await flushPromises()
   return wrapper
 }
+it('新对话Enter发送，换行、输入法选词和长按回车不发送', async () => {
+  await page('/analysis')
+  const input = wrapper.get('textarea')
+  await input.setValue('你好')
+  await input.trigger('keydown', { key: 'Enter' })
+  expect(createTask).not.toHaveBeenCalled()
+  const context = useAnalysisContextStore(pinia)
+  context.context = { dataset_id: 'data-1', dataset_version_id: 'version-1', knowledge_version_ids: [], related_inputs: [], label: '测试数据' }
+  await flushPromises()
+  for (const options of [{ shiftKey: true }, { isComposing: true }, { keyCode: 229 }, { repeat: true }]) {
+    await input.trigger('keydown', { key: 'Enter', ...options })
+  }
+  expect(createTask).not.toHaveBeenCalled()
+  await input.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  expect(createTask).toHaveBeenCalledTimes(1)
+})
 it('正文保留聊天，完整计划和执行详情按需打开', async () => {
   await page()
   expect(

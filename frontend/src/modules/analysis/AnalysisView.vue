@@ -43,6 +43,7 @@ import AgentConversation from './AgentConversation.vue'
 import AnalysisContextDialog from './AnalysisContextDialog.vue'
 import { useAnalysisContextStore } from './contextStore'
 import { planText } from './planText'
+import { submitOnEnter } from './submitOnEnter'
 import './analysis.css'
 
 const route = useRoute()
@@ -306,7 +307,7 @@ watch(planOpen, async (open) => {
   }
 })
 async function submit() {
-  if (!context.value || !question.value.trim()) return
+  if (busy.value || !context.value || !question.value.trim()) return
   const inputs = context.value
   const result = await action(() =>
     createTask(
@@ -439,6 +440,7 @@ async function cancel() {
             <NInput
               v-model:value="question"
               type="textarea"
+              @keydown="submitOnEnter($event, submit)"
               :input-props="{ 'aria-label': '分析问题' }"
               :autosize="{ minRows: 3, maxRows: 8 }"
               maxlength="2000"

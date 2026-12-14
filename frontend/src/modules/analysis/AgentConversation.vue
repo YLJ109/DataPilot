@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { NButton, NInput } from 'naive-ui'
 import type { ChatMessage, Task } from './api'
+import { submitOnEnter } from './submitOnEnter'
 
 const props = defineProps<{
   task: Task
@@ -98,6 +99,7 @@ async function submit() {
         :input-props="{ id: 'agent-message' }"
         v-model:value="draft"
         type="textarea"
+        @keydown="submitOnEnter($event, submit)"
         :autosize="{ minRows: 2, maxRows: 6 }"
         maxlength="2000"
         show-count

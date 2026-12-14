@@ -52,3 +52,18 @@ it('失败后保留草稿和消息标识，运行中禁止发送', async () => {
   expect(wrapper.getComponent(NInput).props('disabled')).toBe(true)
   wrapper.unmount()
 })
+
+it('Enter发送追问，Shift+Enter和中文选词回车不发送', async () => {
+  const send = vi.fn<(content: string, id: string) => Promise<boolean>>().mockResolvedValue(true)
+  const wrapper = mount(AgentConversation, { props: { task, busy: false, send } })
+  await wrapper.get('textarea').setValue('继续分析')
+  for (const options of [{ shiftKey: true }, { isComposing: true }, { keyCode: 229 }, { repeat: true }]) {
+    await wrapper.get('textarea').trigger('keydown', { key: 'Enter', ...options })
+  }
+  expect(send).not.toHaveBeenCalled()
+  await wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  expect(send).toHaveBeenCalledExactlyOnceWith('继续分析', expect.any(String))
+  expect(wrapper.getComponent(NInput).props('value')).toBe('')
+  wrapper.unmount()
+})
