@@ -278,12 +278,13 @@ async def approve_task(
         return TaskOutput.model_validate(task)
 
 
-async def supplement_task(session, owner_id, task_id, revision, answer):
+async def supplement_task(session, owner_id, task_id, revision, answer, settings):
     async with session.begin():
         task = await owned_command(session, owner_id, task_id)
         check_revision(task, revision)
         if task.status != "awaiting_input":
             raise ApiError(409, "input_unavailable", "任务当前不等待补充")
+        check_conversation_budget(task, settings)
         await _continue_conversation(session, task, answer.strip())
         await session.flush()
         return TaskOutput.model_validate(task)
@@ -329,6 +330,14 @@ async def _continue_conversation(session, task, content, client_id=None):
     )
 
 
+def check_conversation_budget(task, settings):
+    if (
+        task.model_call_count >= settings.task_max_model_calls
+        or task.tool_call_count >= settings.task_max_tool_calls
+    ):
+        raise ApiError(409, "call_budget_exceeded", "本次对话调用额度已用完，请新建对话")
+
+
 async def send_message(session, owner_id, task_id, data, settings):
     async with session.begin():
         # 与创建任务使用同一个用户配额锁，避免已完成对话重开绕过队列上限。
@@ -357,13 +366,7 @@ async def send_message(session, owner_id, task_id, data, settings):
             raise ApiError(
                 409, "conversation_busy", "请等待当前回复完成；已取消对话请新建"
             )
-        if (
-            task.model_call_count >= settings.task_max_model_calls
-            or task.tool_call_count >= settings.task_max_tool_calls
-        ):
-            raise ApiError(
-                409, "call_budget_exceeded", "本次对话调用额度已用完，请新建对话"
-            )
+        check_conversation_budget(task, settings)
         if task.status in {"succeeded", "failed"}:
             await check_queue_capacity(session, owner_id, settings.user_max_open_tasks)
         await _continue_conversation(session, task, data.content, data.client_id)

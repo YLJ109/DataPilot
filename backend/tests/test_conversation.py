@@ -28,6 +28,10 @@ def test_conversation_ownership_replay_and_revision(tmp_path):
             assert response.json()["plan_revision"] == 2
             assert response.json()["approved_revision"] is None
             assert response.json()["plan"] is None
+            async with factory() as session, session.begin():
+                row = await session.get(AnalysisTask, UUID(task["id"]))
+                row.model_call_count = settings.task_max_model_calls
+                row.tool_call_count = settings.task_max_tool_calls
             assert (await owner.post(endpoint + "/messages", json=message)).status_code == 200
             conflict = await owner.post(endpoint + "/messages", json={**message, "content": "不同内容"})
             assert conflict.status_code == 409

@@ -25,6 +25,8 @@ export function useAnalysis() {
   let listController: AbortController | undefined
   let timer: ReturnType<typeof setInterval> | undefined
   let generation = 0
+  let taskPending = false
+  let listPending = false
 
   async function refreshServiceStatus() {
     const current = ++serviceRequest
@@ -56,6 +58,7 @@ export function useAnalysis() {
     listController?.abort()
     const request = new AbortController()
     listController = request
+    listPending = true
     try {
       const result = await listTasks(page.value, request.signal, query.value)
       if (!request.signal.aborted) {
@@ -65,6 +68,8 @@ export function useAnalysis() {
     } catch (reason) {
       if (!request.signal.aborted)
         error.value = reason instanceof Error ? reason.message : '任务列表加载失败'
+    } finally {
+      if (listController === request) listPending = false
     }
   }
   async function refreshTask() {
@@ -74,13 +79,21 @@ export function useAnalysis() {
     controller?.abort()
     const request = new AbortController()
     controller = request
+    taskPending = true
     try {
       const result = await getTask(id, request.signal)
       if (current === generation && !request.signal.aborted) task.value = result
     } catch (reason) {
       if (!request.signal.aborted && current === generation)
         error.value = reason instanceof Error ? reason.message : '任务加载失败'
+    } finally {
+      if (controller === request) taskPending = false
     }
+  }
+  function refreshSnapshots() {
+    if (disposed) return
+    if (!taskPending) void refreshTask()
+    if (!listPending) void refreshList()
   }
   function closeStream() {
     source?.close()
@@ -107,22 +120,31 @@ export function useAnalysis() {
         withCredentials: true,
       })
       source.addEventListener('task_event', () => {
+        if (disposed || current !== generation) return
         disconnected.value = false
-        void refreshTask()
-        void refreshList()
+        refreshSnapshots()
       })
       source.addEventListener('session_expired', () => {
+        if (disposed || current !== generation) return
         closeStream()
         error.value = '会话已失效，请重新登录'
       })
       source.onopen = () => {
+        if (disposed || current !== generation) return
         disconnected.value = false
+        refreshSnapshots()
       }
       source.onerror = () => {
+        if (disposed || current !== generation) return
         disconnected.value = true
       }
       timer = setInterval(() => {
-        if (disconnected.value) void refreshTask()
+        if (document.hidden) return
+        if (
+          disconnected.value ||
+          ['pending', 'running', 'cancelling'].includes(task.value?.status || '')
+        )
+          refreshSnapshots()
       }, 5000)
     },
     { immediate: true },

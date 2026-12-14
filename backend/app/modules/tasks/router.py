@@ -173,9 +173,9 @@ async def approve(
 
 @router.post("/{task_id}/supplement", dependencies=[Depends(require_trusted_origin)])
 async def supplement(
-    task_id: UUID, data: TaskSupplement, user: CurrentUserDep, session: SessionDep
+    task_id: UUID, data: TaskSupplement, request: Request, user: CurrentUserDep, session: SessionDep
 ) -> TaskOutput:
-    return await supplement_task(session, user.id, task_id, data.revision, data.answer)
+    return await supplement_task(session, user.id, task_id, data.revision, data.answer, request.app.state.settings)
 
 
 @router.post("/{task_id}/retry", dependencies=[Depends(require_trusted_origin)])
