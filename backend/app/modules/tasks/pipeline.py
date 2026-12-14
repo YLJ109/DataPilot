@@ -220,7 +220,8 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
             return {
                 "verified": True,
                 "execution_id": identifier,
-                "calculation": result,
+                # 数值核算允许分组重排；引用索引必须始终绑定管线的统一结果。
+                "calculation": calculation,
                 "validation": checks,
             }
         except (ValueError, KeyError, TypeError, ArithmeticError, StepFailed) as error:
@@ -416,6 +417,7 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
         "join_validation": join_validation,
         "evidence": evidence,
         "result_contract": {
+            "reference_order": "所有groups.N、trend.N引用均绑定calculation原始数组顺序。execute_analysis核算通过后返回相同的权威calculation；可以按变化幅度挑选分组，但必须回到权威数组确定该分组的索引，不能引用自定义排序后的索引。",
             "sandbox_calculator": "沙箱已有只读/app/calculator.py，公开calculate(rows, plan)支持计划的全部标准指标、统计和趋势。可用runpy.run_path加载并调用，读取stdin真实输入后输出{result: calculate(rows, plan)}；需要扩展时仍可编写标准库代码，但不得复制calculation或核算反馈数值作为结果。",
             "trend_instructions": "calculate已支持plan.trend。先按原始记录日期确定比较期间，再聚合日/月/周桶；周一为周开始，桶起始日允许早于期间开始（例如4月1日的周起始为3月30日），不能再用桶日期过滤掉有效记录。只保留有有效记录的桶，不虚构补零；标准计划无需覆盖计算器的trend。",
             "statistics_instructions": "statistics必须按计划字段计算全部八项：sales金额列求和，refunds为refund_column求和，deductions为subtract_columns求和，net_sales=sales-refunds-deductions，orders按order_column去重，row_count为行数，average_order=net_sales/orders并保留两位，refund_rate=refunds/sales保留Decimal除法精度。即使当前metric_kind=sales，也必须读取计划明确指定的退款/优惠字段，不能把它们设成零；未配置订单字段时orders=0、average_order=null。先执行完整过滤再计算，所有统计必须来自rows。顶层baseline_count/comparison_count始终是各期行数，不是当前指标值；currency始终为plan.currency，unit才在orders时为笔、refund_rate时为比例，其他指标为plan.currency。",

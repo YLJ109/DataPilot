@@ -307,7 +307,7 @@ async def run_role(
 
         role_tools.append(execute_analysis)
         instructions[role] += (
-            " 必须调用 execute_analysis 编写并执行计算代码，标准指标优先复用沙箱已有的calculate(rows, plan)，不要重复实现固定财务公式。观察程序核算反馈，不通过时修正代码，禁止将反馈数字硬编码冒充计算。只有通过核算的结果可以用于结论。"
+            " 必须调用 execute_analysis 编写并执行计算代码，标准指标优先复用沙箱已有的calculate(rows, plan)，不要重复实现固定财务公式。观察程序核算反馈，不通过时修正代码，禁止将反馈数字硬编码冒充计算。只有通过核算的结果可以用于结论。工具成功返回的calculation使用管线统一顺序；groups.N等引用必须以该返回数组为准，不得使用自己排序后的索引。"
         )
 
     agent = create_agent(
