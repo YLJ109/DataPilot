@@ -153,11 +153,25 @@ async def check_login_rate(
     source_ip: str,
     email: str,
 ) -> int:
-    # 同一 IP 每分钟 10 次，同一邮箱每分钟 5 次
-    buckets = (
-        ("ip", source_ip, 10),
-        ("email", email.lower(), 5),
+    return await _check_auth_rate(
+        session,
+        (("ip", source_ip, 10), ("email", email.lower(), 5)),
     )
+
+
+async def check_registration_rate(
+    session: AsyncSession,
+    source_ip: str,
+    email: str,
+) -> int:
+    # 注册也要在昂贵的密码哈希之前限流；与登录配额独立。
+    return await _check_auth_rate(
+        session,
+        (("register_ip", source_ip, 5), ("register_email", email.lower(), 3)),
+    )
+
+
+async def _check_auth_rate(session: AsyncSession, buckets) -> int:
     retry_after = 0
 
     async with session.begin():

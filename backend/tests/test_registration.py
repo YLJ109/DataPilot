@@ -41,7 +41,8 @@ def test_password_policy(password, valid):
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr(router, "check_registration_rate", AsyncMock(return_value=0))
     app = create_app(
         Settings(
             _env_file=None,

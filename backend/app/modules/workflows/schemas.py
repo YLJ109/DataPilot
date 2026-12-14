@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.input_validation import InputModel
+
 
 class RollingPeriod(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -12,7 +14,7 @@ class RollingPeriod(BaseModel):
     timezone: Literal["UTC", "Asia/Shanghai"] = "Asia/Shanghai"
 
 
-class WorkflowCreate(BaseModel):
+class WorkflowCreate(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=120)
     source_task_id: UUID
@@ -24,7 +26,7 @@ class WorkflowCreate(BaseModel):
     execution_authorized: bool = Field(default=False, strict=True)
 
 
-class WorkflowUpdate(BaseModel):
+class WorkflowUpdate(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str | None = Field(default=None, min_length=1, max_length=120)
     interval_minutes: int | None = Field(default=None, ge=15, le=43200)

@@ -169,11 +169,12 @@ async def run_role(
     from langchain.agents.structured_output import ToolStrategy
 
     context = ToolContext(task_id, owner_id, dataset_id, dataset_version_id)
-    from app.modules.agents.prompts import ROLE_PROMPTS
+    from app.modules.agents.prompts import ROLE_PROMPTS, role_prompt
 
     instructions = dict(ROLE_PROMPTS)
     if role not in instructions:
         raise AgentFailed("invalid_role", "未知分析角色")
+    instructions[role] = role_prompt(role, payload)
     execution_tool = "execute_analytics" if execute_analytics is not None else "execute_analysis"
     requires_execution = execute_code is not None or execute_analytics is not None
 

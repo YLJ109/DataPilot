@@ -13,6 +13,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.input_validation import InputModel
+
 
 class AllowedTable(BaseModel):
     model_config = ConfigDict(
@@ -22,7 +24,7 @@ class AllowedTable(BaseModel):
     table_name: str = Field(min_length=1, max_length=128, pattern=r"^[^\x00]+$")
 
 
-class SourceCreate(BaseModel):
+class SourceCreate(InputModel):
     model_config = ConfigDict(
         extra="forbid", str_strip_whitespace=True, hide_input_in_errors=True
     )
@@ -76,13 +78,13 @@ class SourceImport(AllowedTable):
     dataset_id: UUID
 
 
-class QueryPreview(BaseModel):
+class QueryPreview(InputModel):
     model_config = ConfigDict(extra="forbid")
     sql: str = Field(min_length=1, max_length=20000)
     limit: int = Field(default=20, ge=1, le=100)
 
 
-class QueryImport(BaseModel):
+class QueryImport(InputModel):
     model_config = ConfigDict(extra="forbid")
     sql: str = Field(min_length=1, max_length=20000)
     dataset_id: UUID

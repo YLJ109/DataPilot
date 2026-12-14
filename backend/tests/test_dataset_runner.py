@@ -29,6 +29,21 @@ def test_isolated_parser_and_integrity_check(tmp_path):
     assert "校验失败" in error
 
 
+@pytest.mark.parametrize(
+    "content", [b"co\x00de,value\n001,10\n", b"code,value\n001,1\x000\n"]
+)
+def test_isolated_parser_rejects_nul_without_returning_unsafe_profile(
+    tmp_path, content
+):
+    path = tmp_path / "input"
+    path.write_bytes(content)
+    source = ArtifactSource(path, "nul.csv", len(content), sha256(content).hexdigest())
+    profile, error = run_parser(source)
+    assert profile is None
+    assert "NUL" in error
+    assert "\x00" not in error
+
+
 @pytest.mark.skipif(
     os.environ.get("DATAPILOT_TEST_DATABASE") != "1", reason="需要 PostgreSQL"
 )

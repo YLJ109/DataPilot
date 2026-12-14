@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.input_validation import InputModel
 from app.modules.agents.contracts import (
     AnalysisPlan,
     AnalyticsPlan,
@@ -28,7 +29,7 @@ class TaskServiceStatus(BaseModel):
     reason: Literal["worker_offline"] | None
 
 
-class TaskCreate(BaseModel):
+class TaskCreate(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     question: str = Field(min_length=1, max_length=2000)
@@ -106,13 +107,13 @@ class TaskEventOutput(BaseModel):
     created_at: datetime
 
 
-class PlanUpdate(BaseModel):
+class PlanUpdate(InputModel):
     model_config = ConfigDict(extra="forbid")
     revision: int = Field(ge=1)
     plan: AnalysisPlan | AnalyticsPlan | SourceQueryPlan
 
 
-class RevisionCommand(BaseModel):
+class RevisionCommand(InputModel):
     model_config = ConfigDict(extra="forbid")
     revision: int = Field(ge=1)
 

@@ -4,8 +4,10 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.input_validation import InputModel
 
-class DatasetCreate(BaseModel):
+
+class DatasetCreate(InputModel):
     model_config = ConfigDict(
         extra="forbid",
         str_strip_whitespace=True,
@@ -56,7 +58,7 @@ class DatasetVersionList(BaseModel):
     page_size: int
 
 
-class DatasetQuery(BaseModel):
+class DatasetQuery(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     q: str = Field(default="", max_length=120)
     status: Literal["empty", "uploaded", "processing", "ready", "failed"] | None = None
@@ -65,7 +67,7 @@ class DatasetQuery(BaseModel):
     page_size: int = Field(default=20, ge=1, le=100)
 
 
-class CleaningColumns(BaseModel):
+class CleaningColumns(InputModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
     columns: list[str] = Field(min_length=1, max_length=200)
 
@@ -98,7 +100,7 @@ class NormalizeDateOperation(CleaningColumns):
     input_format: Literal["%Y-%m-%d", "%Y/%m/%d", "%Y%m%d", "%d/%m/%Y", "%m/%d/%Y"]
 
 
-class DeduplicateOperation(BaseModel):
+class DeduplicateOperation(InputModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     kind: Literal["deduplicate"]
     subset: list[str] | None = Field(default=None, min_length=1, max_length=200)
@@ -119,7 +121,7 @@ CleaningOperation = Annotated[
 ]
 
 
-class CleaningPreviewRequest(BaseModel):
+class CleaningPreviewRequest(InputModel):
     model_config = ConfigDict(extra="forbid")
     operations: list[CleaningOperation] = Field(min_length=1, max_length=20)
 

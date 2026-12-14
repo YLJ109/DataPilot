@@ -24,7 +24,7 @@ export function useDatasets() {
       ? String(route.query.status)
       : '',
     sort: route.query.sort === 'name' ? 'name' : 'recent',
-    page: Math.max(1, Math.min(100000, Number(route.query.page) || 1)),
+    page: Math.max(1, Math.min(100000, Math.floor(Number(route.query.page) || 1))),
     page_size: 20,
   })
   const items = ref<DatasetItem[]>([])
@@ -71,9 +71,10 @@ export function useDatasets() {
       if (!items.value.some((item) => item.id === selected.value?.id))
         selected.value = items.value[0] || null
       else selected.value = items.value.find((item) => item.id === selected.value?.id) || null
-      if (query.page > 1 && !items.value.length) {
-        query.page -= 1
-        await load(quiet)
+      const lastPage = Math.max(1, Math.ceil(result.total / query.page_size))
+      if (query.page > lastPage) {
+        query.page = lastPage
+        await apply(false)
       }
     } catch (error) {
       if (

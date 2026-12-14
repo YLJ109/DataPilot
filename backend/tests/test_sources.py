@@ -287,6 +287,16 @@ def test_real_readonly_source_ownership_metadata_preview_snapshot_and_limits(
                 )
                 assert query_excessive.status_code == 422, query_excessive.text
                 assert query_excessive.json()["error"]["code"] == "source_row_limit"
+                # A legal large result streams completely without losing its last row.
+                from app.modules.sources.query import query_csv
+
+                large = await query_csv(source, settings, "SELECT id FROM approved.too_many LIMIT 100000")
+                lines = large.getvalue().decode("utf-8-sig").splitlines()
+                assert len(lines) == 100001 and lines[0] == "id" and lines[-1] == "100000"
+                same_name = await query_csv(
+                    source, settings, "SELECT id AS _dp_snapshot_count FROM approved.sales ORDER BY id"
+                )
+                assert same_name.getvalue().decode("utf-8-sig").splitlines() == ["_dp_snapshot_count", "1", "2", "3"]
                 settings.upload_max_bytes = 5
                 rejected = await owner.post(
                     endpoint + "/import",

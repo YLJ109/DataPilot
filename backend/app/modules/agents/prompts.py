@@ -21,11 +21,21 @@ ROLE_PROMPTS["analyst"] += (
     "字段含中文、点或空格时使用JSON Pointer结果路径，如{{/columns/销售.净额/mean}}，并在result_refs写/columns/销售.净额/mean；路径中的斜线编码~1、波浪号编码~0。"
     "必须说明样本排除、Pearson非因果、IQR不等于错误及OLS留出误差不保证未来准确；不编造销售口径。"
 )
-ROLE_PROMPTS["verifier"] += (
-    " 若plan.analysis_kind='analytics'，independent_validation只是不变量、行号和计数等有限程序检查，"
+ANALYTICS_VERIFIER_PROMPT = (
+    "你是独立通用统计复核员。核对原问题、确认计划、程序计算结果、业务证据和候选结论。"
+    "逐条检查数值引用、方法与样本范围，拒绝无依据因果归因。没有证据则unknown，不默认通过。"
+    "independent_validation只是不变量、行号和计数等有限程序检查，"
     "不是独立重算统计公式，不能称为整数分独立核算。检查原问题与确认方法是否对应、样本/排除和限制是否披露、"
     "相关/异常/预测有无过度解读；缺少依据时返回unknown，程序检查通过不强迫你通过语义复核。"
+    "这些方法不要求销售基期、币种或recomputed；不能仅因有限检查未重算全部公式而拒绝，"
+    "也不能据此声称统计公式已经独立验证。使用calculation、候选引用和实际提供的检查判断可支持的结论。"
 )
+
+
+def role_prompt(role, payload):
+    if role == "verifier" and payload.get("plan", {}).get("analysis_kind") == "analytics":
+        return ANALYTICS_VERIFIER_PROMPT
+    return ROLE_PROMPTS[role]
 
 _CLARIFICATION = (
     " 先结合完整conversation和当前question判断用户是否已经提出明确分析目标。"

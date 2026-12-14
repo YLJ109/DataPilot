@@ -34,7 +34,11 @@ from app.modules.datasets.service import (
 from app.modules.datasets.worker import run_batch
 from app.modules.sources import service
 from app.modules.sources.models import QuerySnapshot
-from app.modules.sources.service import bounded_projection, connection
+from app.modules.sources.service import (
+    bounded_projection,
+    connection,
+    snapshot_prefetch,
+)
 
 # 精确类型匹配；新增语法必须显式加入并有安全回归，未知节点/函数默认拒绝。
 ALLOWED_NODES = frozenset(
@@ -314,7 +318,7 @@ async def query_csv(source, settings, sql):
         count = 0
         async for row in client.cursor(
             f"SELECT {bounded_projection(fields, 65537)} FROM ({query.sql}) AS _dp_result LIMIT 100001",
-            prefetch=10,
+            prefetch=snapshot_prefetch(fields),
         ):
             count += 1
             if count > 100000:

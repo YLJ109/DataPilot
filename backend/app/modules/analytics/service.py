@@ -91,12 +91,20 @@ def correlation(rows, parameters):
         if reason:
             excluded[reason] += 1
         else:
-            pairs.append((float(left), float(right)))
+            pairs.append((left, right))
     xs, ys = [pair[0] for pair in pairs], [pair[1] for pair in pairs]
     reason = "insufficient_pairs" if len(pairs) < 3 else "constant_column" if len(set(xs)) == 1 or len(set(ys)) == 1 else None
+
+    def scaled(values):
+        # Pearson对平移和正比例缩放不变。先在Decimal域消去偏移并缩放，
+        # 避免有效小数的平方下溢，以及大偏移在转float时吞掉真实变化。
+        centered = [value - values[0] for value in values]
+        scale = max(abs(value) for value in centered)
+        return [float(value / scale) for value in centered]
+
     return {"status": "not_computable" if reason else "computed", "reason": reason,
             "sample_count": len(pairs), "excluded": excluded,
-            "pearson_r": statistics.correlation(xs, ys) if reason is None else None,
+            "pearson_r": statistics.correlation(scaled(xs), scaled(ys)) if reason is None else None,
             "limitations": [*LIMITATIONS, "仅使用两列均为有限数值的成对记录，至少3对；排除原因按非有限、非数值、缺失优先级每行计一次；相关不代表因果。"]}
 
 

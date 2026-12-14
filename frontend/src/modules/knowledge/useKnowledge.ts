@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/shared/errors'
 import { useSessionStore } from '@/modules/identity/session'
@@ -72,6 +72,18 @@ export function useKnowledge() {
   const answerText = ref('')
   const answerInsufficient = ref(false)
   const answering = ref(false)
+
+  let queryRevision = 0
+  function clearQuery() {
+    ++queryRevision
+    evidence.value = []
+    evidenceStatus.value = ''
+    answerText.value = ''
+    answerInsufficient.value = false
+    searching.value = false
+    answering.value = false
+  }
+  watch([() => selectedVersion.value?.id, question, archived], clearQuery, { flush: 'sync' })
 
   let alive = true
   let listController: AbortController | undefined
@@ -327,33 +339,31 @@ export function useKnowledge() {
   async function search() {
     const version = selectedVersion.value
     if (!version || !question.value.trim() || searching.value) return
-    evidenceStatus.value = ''
-    evidence.value = []
-    answerText.value = ''
-    answerInsufficient.value = false
+    clearQuery()
+    const current = queryRevision
     searching.value = true
     message.value = ''
     try {
       const hits = await retrieveEvidence(version.id, queryBody(version))
-      if (!alive) return
+      if (!alive || current !== queryRevision) return
       evidence.value = hits
       evidenceStatus.value = hits.length ? `命中 ${hits.length} 个片段` : '没有命中相关依据'
     } catch (error) {
-      fail(error)
+      if (alive && current === queryRevision) fail(error)
     } finally {
-      if (alive) searching.value = false
+      if (alive && current === queryRevision) searching.value = false
     }
   }
   async function generate() {
     const version = selectedVersion.value
     if (!version || !question.value.trim() || answering.value) return
+    clearQuery()
+    const current = queryRevision
     answering.value = true
     message.value = ''
-    answerText.value = ''
-    answerInsufficient.value = false
     try {
       const result = await answerQuestion(version.id, queryBody(version))
-      if (!alive) return
+      if (!alive || current !== queryRevision) return
       answerText.value = result.answer
       answerInsufficient.value = result.insufficient
       evidence.value = result.citations
@@ -361,9 +371,9 @@ export function useKnowledge() {
         ? '证据不足，未生成结论'
         : `引用 ${result.citations.length} 个片段`
     } catch (error) {
-      fail(error)
+      if (alive && current === queryRevision) fail(error)
     } finally {
-      if (alive) answering.value = false
+      if (alive && current === queryRevision) answering.value = false
     }
   }
 

@@ -7,9 +7,10 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    field_validator,
     model_validator,
 )
+
+from app.core.input_validation import InputModel
 
 
 class ChunkOutput(BaseModel):
@@ -29,7 +30,7 @@ class ChunkPage(BaseModel):
     page_size: int
 
 
-class KnowledgeImport(BaseModel):
+class KnowledgeImport(InputModel):
     model_config = ConfigDict(
         extra="forbid",
         str_strip_whitespace=True,
@@ -43,13 +44,6 @@ class KnowledgeImport(BaseModel):
     valid_until: AwareDatetime | None = None
     dataset_id: UUID | None = None
 
-    @field_validator("title", "source_description", "business_scope")
-    @classmethod
-    def reject_null_characters(cls, value: str) -> str:
-        if "\x00" in value:
-            raise ValueError("文本不能包含 NUL 字符")
-        return value
-
     @model_validator(mode="after")
     def check_valid_period(self) -> Self:
         if self.valid_until is not None and self.valid_until <= self.valid_from:
@@ -58,24 +52,17 @@ class KnowledgeImport(BaseModel):
         return self
 
 
-class DocumentRename(BaseModel):
+class DocumentRename(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=200, pattern=r"^[^\x00]+$")
 
 
-class KnowledgeReviewInput(BaseModel):
+class KnowledgeReviewInput(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     action: Literal["confirm_reference", "withdraw_reference"]
     confirmed: Literal[True]
     note: str = Field(min_length=1, max_length=500)
-
-    @field_validator("note")
-    @classmethod
-    def reject_nul(cls, value: str) -> str:
-        if "\x00" in value:
-            raise ValueError("说明不能包含 NUL 字符")
-        return value
 
 
 class KnowledgeReviewOutput(BaseModel):
@@ -84,7 +71,7 @@ class KnowledgeReviewOutput(BaseModel):
     changed: bool
 
 
-class NewVersionImport(BaseModel):
+class NewVersionImport(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     source_description: str = Field(min_length=1, max_length=255)
@@ -92,13 +79,6 @@ class NewVersionImport(BaseModel):
     valid_from: AwareDatetime
     valid_until: AwareDatetime | None = None
     dataset_id: UUID | None = None
-
-    @field_validator("source_description", "business_scope")
-    @classmethod
-    def reject_null_characters(cls, value: str) -> str:
-        if "\x00" in value:
-            raise ValueError("文本不能包含 NUL 字符")
-        return value
 
     @model_validator(mode="after")
     def check_valid_period(self) -> Self:
@@ -150,7 +130,7 @@ class IndexStatusOutput(BaseModel):
     error_code: str | None
 
 
-class VectorSearchInput(BaseModel):
+class VectorSearchInput(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     question: str = Field(min_length=1, max_length=1000)
@@ -166,13 +146,6 @@ class EvidenceQuery(VectorSearchInput):
     business_scope: str = Field(min_length=1, max_length=120)
     as_of: AwareDatetime
     dataset_id: UUID | None = None
-
-    @field_validator("question", "business_scope")
-    @classmethod
-    def reject_nul(cls, value: str) -> str:
-        if "\x00" in value:
-            raise ValueError("不能包含 NUL 字符")
-        return value
 
 
 class KnowledgeEvidence(VectorSearchHit):

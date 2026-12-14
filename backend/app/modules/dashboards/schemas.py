@@ -1,10 +1,12 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
+
+from app.core.input_validation import InputModel
 
 
-class DashboardWidget(BaseModel):
+class DashboardWidget(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     id: UUID
     report_id: UUID
@@ -23,7 +25,7 @@ class DashboardWidget(BaseModel):
         return self
 
 
-class DashboardCreate(BaseModel):
+class DashboardCreate(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=120, pattern=r"^[^\x00]*$")
     widgets: list[DashboardWidget] = Field(default_factory=list, max_length=12)

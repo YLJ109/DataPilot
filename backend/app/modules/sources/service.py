@@ -180,6 +180,13 @@ def bounded_projection(fields, cell_limit):
     )
 
 
+def snapshot_prefetch(fields):
+    # Narrow results avoid thousands of round trips. At most 200 projected
+    # cells per narrow batch; wide results retain the existing ten-row batch.
+    # This stays below the previous worst case of 200 columns x 10 rows.
+    return max(10, min(100, 200 // len(fields)))
+
+
 async def test_connection(source, settings):
     async with connection(source, settings) as client:
         await client.fetchval("SELECT 1")
@@ -241,7 +248,7 @@ async def snapshot_csv(source, settings, schema_name, table_name):
         count = 0
         async for row in client.cursor(
             f"SELECT {bounded_projection(fields, 65537)} FROM {identifier(schema_name)}.{identifier(table_name)} LIMIT 100001",
-            prefetch=10,
+            prefetch=snapshot_prefetch(fields),
         ):
             count += 1
             if count > 100_000:

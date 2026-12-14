@@ -1,6 +1,7 @@
 import asyncio
 import os
 from datetime import date, timedelta
+from decimal import Decimal
 
 import pytest
 from task_support import harness
@@ -26,6 +27,31 @@ def test_correlation_uses_complete_pairs_and_reports_constants():
     constant = correlation([{"a": "0", "b": str(index)} for index in range(4)], {"x_column": "a", "y_column": "b"})
     assert constant["pearson_r"] is None and constant["reason"] == "constant_column"
     assert correlation(rows[:2], {"x_column": "a", "y_column": "b"})["reason"] == "insufficient_pairs"
+
+
+@pytest.mark.parametrize("scale", ["1e-200", "1", "1e149"])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_correlation_is_invariant_under_supported_scales(scale, sign):
+    xs, ys = [-3, -1, 0, 2, 4], [2, -2, 1, 3, 5]
+    parameters = {"x_column": "a", "y_column": "b"}
+    expected = correlation([{"a": str(x), "b": str(y * sign)} for x, y in zip(xs, ys)], parameters)
+    factor = Decimal(scale)
+    rows = [{"a": str(Decimal(x) * factor), "b": str(Decimal(y * sign) * factor)} for x, y in zip(xs, ys)]
+    result = correlation(rows, parameters)
+    assert result["status"] == "computed"
+    assert result["pearson_r"] == pytest.approx(expected["pearson_r"])
+    constant = correlation([{**row, "a": str(factor)} for row in rows], parameters)
+    assert constant["status"] == "not_computable" and constant["reason"] == "constant_column"
+
+
+def test_correlation_preserves_variation_before_float_conversion():
+    # These distinct source values all collapse to the same binary float.
+    rows = [{"a": str(10**25 + index), "b": str(-10**25 - index)} for index in range(4)]
+    result = correlation(rows, {"x_column": "a", "y_column": "b"})
+    assert result["pearson_r"] == pytest.approx(-1)
+    for value in ("1e200", "-1e200"):
+        with pytest.raises(ValueError, match="1e150"):
+            correlation([{"a": value, "b": str(index)} for index in range(4)], {"x_column": "a", "y_column": "b"})
 
 
 def test_iqr_returns_true_source_rows_and_caps_samples():

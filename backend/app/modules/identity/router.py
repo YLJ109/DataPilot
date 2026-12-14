@@ -10,6 +10,7 @@ from app.modules.identity.errors import EmailAlreadyExists, InvalidCredentials
 from app.modules.identity.schemas import LoginInput, RegisterInput, UserOutput
 from app.modules.identity.service import (
     check_login_rate,
+    check_registration_rate,
     login_user,
     logout_user,
     register_user,
@@ -30,10 +31,25 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
     responses={
         409: {"model": ErrorResponse},
         422: {"model": ErrorResponse},
+        429: {"model": ErrorResponse},
         500: {"model": ErrorResponse},
     },
 )
-async def register(data: RegisterInput, session: SessionDep) -> UserOutput:
+async def register(
+    data: RegisterInput, request: Request, session: SessionDep
+) -> UserOutput:
+    retry_after = await check_registration_rate(
+        session,
+        request.client.host if request.client else "unknown",
+        str(data.email),
+    )
+    if retry_after:
+        raise ApiError(
+            429,
+            "registration_rate_limited",
+            f"注册尝试过于频繁，请在 {retry_after} 秒后重试",
+            headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
+        )
     try:
         return await register_user(session, data)
     except EmailAlreadyExists:

@@ -129,6 +129,8 @@ def _profile(columns: list[str], rows) -> dict:
 
 
 def _validated_rows(columns, rows):
+    if any("\x00" in name for name in columns):
+        raise ValueError("列名不能包含 NUL 字符")
     if not columns or any(not name.strip() for name in columns):
         raise ValueError("数据缺少表头或存在空列名")
     if len(columns) > MAX_COLUMNS:
@@ -150,6 +152,8 @@ def _validated_rows(columns, rows):
             raise ValueError("最多支持100万个单元格，请拆分宽表")
         if any(len(value) > MAX_CELL for value in row):
             raise ValueError("单元格内容超过长度限制")
+        if any("\x00" in value for value in row):
+            raise ValueError("单元格不能包含 NUL 字符")
         yield row
     if count == 0:
         raise ValueError("没有数据行")

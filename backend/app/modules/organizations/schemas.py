@@ -1,10 +1,12 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
+
+from app.core.input_validation import InputModel
 
 
-class Input(BaseModel):
+class Input(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
