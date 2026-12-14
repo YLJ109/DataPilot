@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useSessionStore } from '@/modules/identity/session'
 import {
@@ -19,8 +19,11 @@ import AppModal from '@/shared/ui/AppModal.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import { getVersion } from '@/modules/datasets/api'
 import DataUploadButton from '@/modules/datasets/DataUploadButton.vue'
+import { taskFailure } from './taskFailure'
 import TaskRunDetails from '@/modules/runs/TaskRunDetails.vue'
 import {
+  loadExampleData,
+  type ExampleData,
   approveTask,
   cancelTask,
   createTask,
@@ -31,6 +34,7 @@ import {
   statusLabel,
 } from './api'
 import { useAnalysis } from './useAnalysis'
+import AnalysisExamples from './AnalysisExamples.vue'
 import PlanEditor from './PlanEditor.vue'
 import AnalyticsPlanEditor from './AnalyticsPlanEditor.vue'
 import QueryPlanEditor from './QueryPlanEditor.vue'
@@ -42,6 +46,8 @@ import { planText } from './planText'
 import './analysis.css'
 
 const route = useRoute()
+const router = useRouter()
+const examplesOpen = ref(false)
 const session = useSessionStore()
 const ownerAtMount = session.user?.id
 const {
@@ -62,10 +68,101 @@ const {
   applySearch,
 } = useAnalysis()
 const question = ref('')
+const examples = ref<ExampleData | null>(null),
+  examplesLoading = ref(false),
+  examplesError = ref(''),
+  examplesNotice = ref('')
+let examplesRequest = 0
+function exampleContext(
+  dataset: string,
+  version: string,
+  related: { dataset_id: string; version_id: string }[] = [],
+) {
+  const primary = examples.value?.datasets.find(
+    (item) => item.id === dataset && item.version_id === version && item.status === 'ready',
+  )
+  if (
+    !primary ||
+    !related.every((input) =>
+      examples.value?.datasets.some(
+        (item) =>
+          item.id === input.dataset_id &&
+          item.version_id === input.version_id &&
+          item.status === 'ready',
+      ),
+    )
+  )
+    return null
+  return {
+    dataset_id: dataset,
+    dataset_version_id: version,
+    knowledge_version_ids: [],
+    related_inputs: related.map((item) => ({ ...item })),
+    label: primary.name,
+  }
+}
+async function loadExamples() {
+  if (examplesLoading.value) return
+  const serial = ++examplesRequest,
+    owner = session.user?.id,
+    previous = context.value
+  examplesLoading.value = true
+  examplesError.value = ''
+  examplesNotice.value = ''
+  try {
+    const result = await loadExampleData()
+    if (!alive || serial !== examplesRequest || owner !== session.user?.id) return
+    examples.value = result
+    const primary = exampleContext(result.primary_dataset_id, result.primary_version_id)
+    if (!primary) {
+      examplesError.value = '示例资料尚未准备完成，请稍后重试。'
+      return
+    }
+    if (route.params.id) {
+      examplesNotice.value = '合成资料已载入。点击示例问题会打开新对话，不改变当前任务。'
+    } else if (context.value === previous) {
+      contextRequest++
+      context.value = primary
+      examplesNotice.value = '已切换到合成示例数据。点击示例问题只填写输入框，不会自动发送。'
+    } else examplesNotice.value = '示例资料已载入，保留当前选择。点击示例问题可切换到对应数据。'
+  } catch (reason) {
+    if (alive && serial === examplesRequest)
+      examplesError.value = reason instanceof Error ? reason.message : '示例资料载入失败，请重试。'
+  } finally {
+    if (alive && serial === examplesRequest) examplesLoading.value = false
+  }
+}
+async function chooseExample(item: ExampleData['questions'][number]) {
+  const selected = exampleContext(item.dataset_id, item.version_id, item.related_inputs || [])
+  if (!selected) {
+    examplesError.value = '此示例的数据尚不可用，请重新载入。'
+    return
+  }
+  if (route.params.id) await router.push('/analysis')
+  if (!alive) return
+  examplesOpen.value = false
+  contextRequest++
+  context.value = selected
+  question.value = item.question
+  examplesError.value = ''
+  examplesNotice.value = '已填写示例问题，请确认内容后自行发送。'
+}
+
 const { context } = storeToRefs(useAnalysisContextStore())
+watch(
+  () => session.user?.id,
+  () => {
+    examplesRequest++
+    examples.value = null
+    examplesLoading.value = false
+    examplesError.value = ''
+    examplesNotice.value = ''
+  },
+)
 const contextOpen = ref(false)
 const planOpen = ref(false)
 const runOpen = ref(false)
+const failure = computed(() => taskFailure(task.value))
 const historyOpen = ref(false)
 const cancelOpen = ref(false)
 const planDirty = ref(false)
@@ -81,6 +178,7 @@ onBeforeUnmount(() => {
   alive = false
   versionRequest++
   contextRequest++
+  examplesRequest++
 })
 const terminal = computed(
   () => task.value && ['succeeded', 'failed', 'cancelled'].includes(task.value.status),
@@ -265,6 +363,7 @@ async function cancel() {
     fill
   >
     <template #actions
+      ><NButton @click="examplesOpen = true">示例体验</NButton
       ><NButton class="mobile-history-button" @click="historyOpen = true"
         >对话历史</NButton
       ></template
@@ -325,6 +424,16 @@ async function cancel() {
           <div class="chat-welcome">
             <AppIcon name="sparkle" /><strong>开始一次数据分析</strong>
             <p>选一份数据，直接说你想了解什么。后续追问会沿用当前数据。</p>
+            <AnalysisExamples
+              :examples="examples"
+              :examples-loading="examplesLoading"
+              :examples-error="examplesError"
+              :examples-notice="examplesNotice"
+              :busy="busy"
+              :has-context="!!context"
+              @load="loadExamples"
+              @choose="chooseExample"
+            />
           </div>
           <form class="new-conversation-composer" @submit.prevent="submit">
             <NInput
@@ -372,8 +481,10 @@ async function cancel() {
               >重试</NButton
             >
           </div>
-          <NAlert v-if="task.error_code" type="error"
-            >任务未完成：{{ task.error_code }}。可在运行详情查看原因。</NAlert
+          <NAlert v-if="failure" type="error" role="alert"
+            ><p>{{ failure.summary }}</p>
+            <p>{{ failure.guidance }}</p>
+            <NButton size="small" @click="runOpen = true">查看失败详情</NButton></NAlert
           >
           <div v-if="task.status === 'awaiting_approval'" class="plan-callout">
             <AppIcon name="check" />
@@ -498,6 +609,18 @@ async function cancel() {
           :item-count="total"
           :page-size="20"
           simple /></NDrawerContent
+    ></NDrawer>
+    <NDrawer v-model:show="examplesOpen" width="min(860px, 100vw)"
+      ><NDrawerContent title="合成示例体验" closable
+        ><AnalysisExamples
+          :examples="examples"
+          :examples-loading="examplesLoading"
+          :examples-error="examplesError"
+          :examples-notice="examplesNotice"
+          :busy="busy"
+          :has-context="!route.params.id && !!context"
+          @load="loadExamples"
+          @choose="chooseExample" /></NDrawerContent
     ></NDrawer>
     <NModal
       v-model:show="cancelOpen"

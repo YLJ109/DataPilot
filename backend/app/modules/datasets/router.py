@@ -53,6 +53,17 @@ router = APIRouter(
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
+@router.post("/examples", dependencies=[Depends(require_trusted_origin)])
+async def examples(request: Request, response: Response, user: CurrentUserDep, session: SessionDep):
+    from app.modules.datasets.examples import load_examples
+
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return await load_examples(session, user.id, request.app.state.settings)
+    except UploadRejected as error:
+        raise ApiError(error.status_code, error.code, error.message) from None
+
+
 @router.post(
     "/{dataset_id}/versions/{version_id}/cleaning/preview",
     dependencies=[Depends(require_trusted_origin)],

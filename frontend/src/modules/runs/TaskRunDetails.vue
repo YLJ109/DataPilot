@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { taskFailure, safeFailureMessage } from '@/modules/analysis/taskFailure'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { NAlert, NButton, NTabPane, NTabs, NTag } from 'naive-ui'
 import AppModal from '@/shared/ui/AppModal.vue'
 import {
@@ -13,6 +14,7 @@ import {
   type TaskEvent,
 } from '@/modules/analysis/api'
 const props = defineProps<{ task: Task }>()
+const failure = computed(() => taskFailure(props.task))
 const selectedStep = ref<Step | null>(null)
 const tab = ref('steps')
 const events = ref<TaskEvent[]>([])
@@ -63,6 +65,14 @@ watch(tab, (value) => {
       <NTag>{{ statusLabel[task.status] }}</NTag
       ><span>{{ phaseLabel[task.phase] || task.phase }}</span>
     </div>
+    <NAlert v-if="failure" type="error"
+      ><p>{{ failure.summary }}</p>
+      <p>{{ failure.guidance }}</p>
+      <details v-if="failure.code">
+        <summary>错误标识</summary>
+        {{ failure.code }}
+      </details></NAlert
+    >
     <dl v-if="task.usage" class="info-grid">
       <div>
         <dt>模型调用</dt>
@@ -156,7 +166,7 @@ watch(tab, (value) => {
       @update:show="selectedStep = null"
     >
       <NAlert v-if="selectedStep?.error_message" type="error">{{
-        selectedStep.error_message
+        safeFailureMessage(selectedStep.error_message) || '该步骤未完成，详细错误信息未公开。'
       }}</NAlert>
       <pre v-if="selectedStep?.output_payload != null" class="payload-view">{{
         JSON.stringify(selectedStep.output_payload, null, 2)

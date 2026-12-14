@@ -5,7 +5,15 @@ import { createPinia } from 'pinia'
 import type { Pinia } from 'pinia'
 import { useAnalysisContextStore } from './contextStore'
 import { NButton } from 'naive-ui'
-import { getAgentServiceStatus, getTask, listTasks, approveTask, type Task } from './api'
+import {
+  getAgentServiceStatus,
+  getTask,
+  listTasks,
+  approveTask,
+  loadExampleData,
+  createTask,
+  type Task,
+} from './api'
 import { getVersion } from '@/modules/datasets/api'
 import AnalysisView from './AnalysisView.vue'
 import PlanEditor from './PlanEditor.vue'
@@ -16,6 +24,8 @@ import PlanSummary from './PlanSummary.vue'
 vi.mock('./api', async (load) => ({
   ...(await load<typeof import('./api')>()),
   getTask: vi.fn<typeof getTask>(),
+  loadExampleData: vi.fn<typeof loadExampleData>(),
+  createTask: vi.fn<typeof createTask>(),
   listTasks: vi.fn<typeof listTasks>(),
   approveTask: vi.fn<typeof approveTask>(),
   getAgentServiceStatus: vi.fn<typeof getAgentServiceStatus>(),
@@ -74,12 +84,12 @@ afterEach(() => {
   vi.resetAllMocks()
   vi.unstubAllGlobals()
 })
-async function page() {
+async function page(path = '/analysis/task-1') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/analysis/:id?', component: AnalysisView }],
   })
-  await router.push('/analysis/task-1')
+  await router.push(path)
   pinia = createPinia()
   wrapper = mount(AnalysisView, { global: { plugins: [router, pinia] } })
   await flushPromises()
@@ -219,4 +229,177 @@ it('未保存计划不能确认执行，放弃后回到对话', async () => {
       .find((item) => item.props('title') === '分析计划')!
       .props('show'),
   ).toBe(false)
+})
+
+it('内部失败显示可理解摘要并能打开失败详情，不只抛错误码', async () => {
+  vi.mocked(getTask).mockResolvedValue({
+    ...task,
+    status: 'failed',
+    error_code: 'task_failed',
+    steps: [],
+  })
+  await page()
+  expect(wrapper.text()).toContain('分析处理出现内部错误')
+  expect(wrapper.text()).toContain('已完成的步骤仍保留')
+  expect(wrapper.findComponent(TaskRunDetails).exists()).toBe(false)
+  await wrapper
+    .findAllComponents(NButton)
+    .find((button) => button.text() === '查看失败详情')!
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.findComponent(TaskRunDetails).exists()).toBe(true)
+})
+
+const exampleData = {
+  datasets: [
+    {
+      id: 'sales',
+      name: '合成示例：销售订单',
+      version_id: 'sv',
+      status: 'ready' as const,
+      purpose: '销售对比',
+    },
+    {
+      id: 'metrics',
+      name: '合成示例：经营指标',
+      version_id: 'mv',
+      status: 'ready' as const,
+      purpose: '趋势预测',
+    },
+  ],
+  primary_dataset_id: 'sales',
+  primary_version_id: 'sv',
+  questions: [
+    { question: '比较合成销售的月度变化', dataset_id: 'sales', version_id: 'sv' },
+    { question: '预测合成经营指标下一月走势', dataset_id: 'metrics', version_id: 'mv' },
+  ],
+}
+it('示例资料只由显式点击载入，选问题仅填写并切换主表不发送', async () => {
+  vi.mocked(loadExampleData).mockResolvedValue(exampleData)
+  await page('/analysis')
+  expect(loadExampleData).not.toHaveBeenCalled()
+  await wrapper
+    .findAllComponents(NButton)
+    .find((b) => b.text() === '体验示例数据')!
+    .trigger('click')
+  await flushPromises()
+  expect(useAnalysisContextStore(pinia).context).toMatchObject({
+    dataset_id: 'sales',
+    dataset_version_id: 'sv',
+  })
+  await wrapper
+    .findAllComponents(NButton)
+    .find((b) => b.text() === '预测合成经营指标下一月走势')!
+    .trigger('click')
+  expect(useAnalysisContextStore(pinia).context).toMatchObject({
+    dataset_id: 'metrics',
+    dataset_version_id: 'mv',
+  })
+  expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe(
+    '预测合成经营指标下一月走势',
+  )
+  expect(createTask).not.toHaveBeenCalled()
+  expect(approveTask).not.toHaveBeenCalled()
+})
+it('载入失败保留既有数据，允许再次显式载入', async () => {
+  await page('/analysis')
+  useAnalysisContextStore(pinia).context = {
+    dataset_id: 'own',
+    dataset_version_id: 'own-v',
+    knowledge_version_ids: [],
+    related_inputs: [],
+    label: '我的数据',
+  }
+  await flushPromises()
+  vi.mocked(loadExampleData)
+    .mockRejectedValueOnce(new Error('示例资料暂不可用'))
+    .mockResolvedValueOnce(exampleData)
+  await wrapper
+    .findAllComponents(NButton)
+    .find((b) => b.text() === '载入并切换到示例资料')!
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('示例资料暂不可用')
+  expect(useAnalysisContextStore(pinia).context?.dataset_id).toBe('own')
+  await wrapper
+    .findAllComponents(NButton)
+    .find((b) => b.text() === '载入并切换到示例资料')!
+    .trigger('click')
+  await flushPromises()
+  expect(loadExampleData).toHaveBeenCalledTimes(2)
+  expect(useAnalysisContextStore(pinia).context?.dataset_id).toBe('sales')
+})
+it('示例载入期间用户已另选数据则不覆盖新选择', async () => {
+  let finish!: (value: typeof exampleData) => void
+  vi.mocked(loadExampleData).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+  await page('/analysis')
+  await wrapper
+    .findAllComponents(NButton)
+    .find((b) => b.text() === '体验示例数据')!
+    .trigger('click')
+  useAnalysisContextStore(pinia).context = {
+    dataset_id: 'own',
+    dataset_version_id: 'own-v',
+    knowledge_version_ids: [],
+    related_inputs: [],
+    label: '刚选择的数据',
+  }
+  finish(exampleData)
+  await flushPromises()
+  expect(useAnalysisContextStore(pinia).context?.dataset_id).toBe('own')
+  expect(wrapper.text()).toContain('保留当前选择')
+})
+
+it('旧失败对话也可体验示例，载入不改旧绑定，点击问题才开启新对话且保留明示关联', async () => {
+  vi.mocked(getTask).mockResolvedValue({ ...task, status: 'failed', error_code: 'task_failed' })
+  const data = {
+    ...exampleData,
+    datasets: [
+      ...exampleData.datasets,
+      {
+        id: 'refund',
+        name: '合成示例：退款',
+        version_id: 'rv',
+        status: 'ready' as const,
+        purpose: '净额关联',
+      },
+    ],
+    questions: [
+      {
+        question: '按订单关联退款比较合成净销售额',
+        dataset_id: 'sales',
+        version_id: 'sv',
+        related_inputs: [{ dataset_id: 'refund', version_id: 'rv' }],
+      },
+    ],
+  }
+  vi.mocked(loadExampleData).mockResolvedValue(data)
+  await page()
+  const original = useAnalysisContextStore(pinia).context?.dataset_id
+  await wrapper
+    .findAllComponents(NButton)
+    .find((b) => b.text() === '示例体验')!
+    .trigger('click')
+  await flushPromises()
+  await wrapper
+    .findAllComponents(NButton)
+    .find((b) => b.text() === '体验示例数据')!
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.vm.$router.currentRoute.value.path).toBe('/analysis/task-1')
+  expect(useAnalysisContextStore(pinia).context?.dataset_id).toBe(original)
+  await wrapper
+    .findAllComponents(NButton)
+    .find((b) => b.text() === '按订单关联退款比较合成净销售额')!
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.vm.$router.currentRoute.value.path).toBe('/analysis')
+  expect(useAnalysisContextStore(pinia).context?.related_inputs).toEqual([
+    { dataset_id: 'refund', version_id: 'rv' },
+  ])
+  expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe(
+    '按订单关联退款比较合成净销售额',
+  )
+  expect(createTask).not.toHaveBeenCalled()
+  expect(approveTask).not.toHaveBeenCalled()
 })

@@ -4,6 +4,8 @@ import time
 from datetime import datetime, timezone
 from uuid import UUID
 
+from sqlalchemy import func, update
+
 from app.modules.agents.contracts import (
     AnalysisResult,
     Proposal,
@@ -22,7 +24,7 @@ from app.modules.reports.service import publish_report
 from app.modules.tasks.billing import reserve, settle
 from app.modules.tasks.conversation import append_message, conversation_messages
 from app.modules.tasks.errors import LeaseLost, StepFailed
-from app.modules.tasks.models import AnalysisTask
+from app.modules.tasks.models import AnalysisTask, TaskStep
 from app.modules.tasks.repository import (
     fail_step,
     finish_step,
@@ -498,70 +500,112 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
                 "repair_not_executed", "修正结果未经独立执行核算，报告未发布"
             )
 
-    content = {
-        "analysis_kind": "analytics" if is_analytics else "sales",
-        "dataset_id": str(claim.dataset_id),
-        "dataset_version_id": str(version_id),
-        "source_sha256": source.sha256,
-        "related_inputs": [] if is_analytics else related_inputs,
-        "related_sha256": {
-            identifier: value.sha256 for identifier, value in related_sources.items() if not is_analytics
-        },
-        "join_validation": join_validation,
-        "knowledge_version_ids": knowledge_ids,
-        "question": claim.question,
-        "plan": plan,
-        "calculation": calculation,
-        "validation": validation,
-        "verification": verification["data"],
-        "analysis": render_claims(candidate["data"], calculation),
-        "evidence": evidence,
-        "model": candidate["model"],
-        "cost_cents": None,
-    }
+    publication_step = offset + 9
+    async with session_factory() as session:
+        await start_step(
+            session, claim.id, claim.fencing_token, step_no=publication_step,
+            kind="publication", input_payload={"revision": revision, "dataset_version_id": str(version_id), "retry_generation": retry_no},
+        )
     async with session_factory() as session, session.begin():
         current = await lock_fenced_task(session, claim.id, claim.fencing_token)
-        if (
-            current is None
-            or current.approved_revision != revision
-            or current.plan_revision != revision
-        ):
+        if current is None:
             raise LeaseLost
-        await check_analysis_sources(
-            session, claim.owner_id, claim.dataset_id, knowledge_ids, for_update=True
-        )
-        content["usage"] = await summarize_usage(
-            session, claim.id, current.model_call_count
-        )
-        content["cost_cents"] = content["usage"]["cost_cents"]
-        if (
-            current.budget_cents
-            and content["usage"]["reserved_cost_cents"] > current.budget_cents
-        ):
-            raise StepFailed(
-                "cost_budget_exceeded", "供应商回传用量超过预留，已停止报告发布"
+        current.phase = "publishing"
+    try:
+        content = {
+            "analysis_kind": "analytics" if is_analytics else "sales",
+            "dataset_id": str(claim.dataset_id),
+            "dataset_version_id": str(version_id),
+            "source_sha256": source.sha256,
+            "related_inputs": [] if is_analytics else related_inputs,
+            "related_sha256": {
+                identifier: value.sha256 for identifier, value in related_sources.items() if not is_analytics
+            },
+            "join_validation": join_validation,
+            "knowledge_version_ids": knowledge_ids,
+            "question": claim.question,
+            "plan": plan,
+            "calculation": calculation,
+            "validation": validation,
+            "verification": verification["data"],
+            "analysis": render_claims(candidate["data"], calculation),
+            "evidence": evidence,
+            "model": candidate["model"],
+            "cost_cents": None,
+        }
+        async with session_factory() as session, session.begin():
+            current = await lock_fenced_task(session, claim.id, claim.fencing_token)
+            if (
+                current is None
+                or current.approved_revision != revision
+                or current.plan_revision != revision
+            ):
+                raise LeaseLost
+            await check_analysis_sources(
+                session, claim.owner_id, claim.dataset_id, knowledge_ids, for_update=True
             )
-        report = await publish_report(
-            session,
-            owner_id=claim.owner_id,
-            task_id=claim.id,
-            revision=revision,
-            content=content,
-        )
-        current.result = {"report_id": str(report.id)}
-        current.status = "succeeded"
-        current.phase = "completed"
-        current.finished_at = datetime.now(timezone.utc)
-        current.lease_owner = None
-        current.lease_expires_at = None
-        await insert_event(
-            session, claim.id, "report_ready", {"report_id": str(report.id)}
-        )
-        await append_message(
-            session,
-            claim.id,
-            "assistant",
-            "\n".join(item["text"] for item in content["analysis"]["claims"]),
-            revision,
-            report_id=str(report.id),
-        )
+            content["usage"] = await summarize_usage(
+                session, claim.id, current.model_call_count
+            )
+            content["cost_cents"] = content["usage"]["cost_cents"]
+            if (
+                current.budget_cents
+                and content["usage"]["reserved_cost_cents"] > current.budget_cents
+            ):
+                raise StepFailed(
+                    "cost_budget_exceeded", "供应商回传用量超过预留，已停止报告发布"
+                )
+            report = await publish_report(
+                session,
+                owner_id=claim.owner_id,
+                task_id=claim.id,
+                revision=revision,
+                content=content,
+            )
+            await session.execute(
+                update(TaskStep).where(
+                    TaskStep.task_id == claim.id,
+                    TaskStep.step_no == publication_step,
+                    TaskStep.status == "running",
+                ).values(status="succeeded", output_payload={"report_id": str(report.id)}, finished_at=func.now())
+            )
+            await insert_event(session, claim.id, "step_succeeded", {"step_no": publication_step})
+            current.result = {"report_id": str(report.id)}
+            current.status = "succeeded"
+            current.phase = "completed"
+            current.finished_at = datetime.now(timezone.utc)
+            current.lease_owner = None
+            current.lease_expires_at = None
+            await insert_event(
+                session, claim.id, "report_ready", {"report_id": str(report.id)}
+            )
+            await append_message(
+                session,
+                claim.id,
+                "assistant",
+                "\n".join(item["text"] for item in content["analysis"]["claims"]),
+                revision,
+                report_id=str(report.id),
+            )
+    except (LeaseLost, asyncio.CancelledError):
+        raise
+    except Exception as error:
+        import traceback
+        from pathlib import Path
+
+        from app.modules.agents.runtime import exception_type_chain
+
+        code = getattr(error, "code", None) or "report_publish_failed"
+        message = getattr(error, "message", "报告保存未完成，计算和复核记录已保留，请查看运行详情后重试。")
+        async with session_factory() as session:
+            await fail_step(
+                session, claim.id, claim.fencing_token, step_no=publication_step,
+                error_code=code, error_message=message,
+            )
+        frames = traceback.extract_tb(error.__traceback__)[-6:]
+        logger.warning("task_id=%s revision=%s publication_failed type_chain=%s locations=%s",
+                       claim.id, revision, "->".join(exception_type_chain(error)),
+                       ",".join(f"{Path(frame.filename).name}:{frame.lineno}:{frame.name}" for frame in frames))
+        if getattr(error, "code", None):
+            raise
+        raise StepFailed(code, message) from None

@@ -102,7 +102,7 @@ def test_greeting_clarification_continues_in_same_task_without_inventing_plan(
             created = await owner.post(
                 "/api/v1/tasks",
                 json={
-                    "question": "你好",
+                    "question": "你能做什么",
                     "dataset_id": str(dataset.id),
                     "dataset_version_id": str(version.id),
                 },
@@ -140,7 +140,10 @@ def test_greeting_clarification_continues_in_same_task_without_inventing_plan(
                 and response["approved_revision"] is None
             )
             assert response["plan"]["amount_column"] == "金额"
-            assert "你好" in response["question"] and followup in response["question"]
+            assert (
+                "你能做什么" in response["question"]
+                and followup in response["question"]
+            )
             assert response["usage"]["model_calls"] == 2
 
     asyncio.run(scenario())
@@ -149,3 +152,122 @@ def test_greeting_clarification_continues_in_same_task_without_inventing_plan(
     assert "plan=null" in system and "完整conversation" in system
     assert "按区域呢" in system
     assert any("比较2026年" in str(message.content) for message in captured[1])
+
+
+@pytest.mark.parametrize(
+    "question, expected",
+    [
+        ("你好", True),
+        (" 您好！ ", True),
+        ("ＨＩ!", True),
+        ("hello.", True),
+        ("你好，帮我分析销售额", False),
+        ("hi, compare revenue", False),
+        ("按区域呢", False),
+        ("你好世界", False),
+        ("hello world", False),
+    ],
+)
+def test_only_exact_standalone_greetings_are_short_circuited(question, expected):
+    from app.modules.tasks.service import standalone_greeting
+
+    assert standalone_greeting(question) is expected
+
+
+@pytest.mark.skipif(
+    os.environ.get("DATAPILOT_TEST_DATABASE") != "1", reason="真实隔离PG"
+)
+def test_standalone_greeting_is_immediate_idempotent_and_keeps_authorization_and_limits(
+    tmp_path, monkeypatch
+):
+    from app.modules.tasks import pipeline
+
+    async def scenario():
+        async with harness(tmp_path) as (
+            owner,
+            other,
+            factory,
+            settings,
+            dataset,
+            version,
+        ):
+            key = uuid4().hex
+            payload = {
+                "question": "你好！",
+                "dataset_id": str(dataset.id),
+                "dataset_version_id": str(version.id),
+            }
+            created = await owner.post(
+                "/api/v1/tasks", json=payload, headers={"Idempotency-Key": key}
+            )
+            assert created.status_code == 201, created.text
+            endpoint = "/api/v1/tasks/" + created.json()["id"]
+            current = (await owner.get(endpoint)).json()
+            assert (
+                current["status"] == "awaiting_input"
+                and current["phase"] == "clarification"
+            )
+            assert current["plan"] is None and current["approved_revision"] is None
+            assert current["usage"]["model_calls"] == 0 and current["steps"] == []
+            assert (
+                len(current["messages"]) == 2
+                and "你想从这份数据" in current["messages"][1]["content"]
+            )
+            assert not await run_once(factory, settings, "no-greeting-queue")
+            replay = await owner.post(
+                "/api/v1/tasks", json=payload, headers={"Idempotency-Key": key}
+            )
+            assert (
+                replay.status_code == 200
+                and replay.json()["id"] == created.json()["id"]
+            )
+            assert len((await owner.get(endpoint)).json()["messages"]) == 2
+            assert (
+                await owner.post(endpoint + "/approve", json={"revision": 1})
+            ).status_code == 409
+            assert (await other.get(endpoint)).status_code == 404
+            foreign = await other.post(
+                "/api/v1/tasks", json=payload, headers={"Idempotency-Key": uuid4().hex}
+            )
+            assert foreign.status_code == 422
+            calls = []
+
+            async def planner(*args, **kwargs):
+                calls.append(kwargs)
+                return {
+                    "data": {
+                        "status": "ready",
+                        "plan": PLAN,
+                        "questions": [],
+                        "conflicts": [],
+                    }
+                }
+
+            monkeypatch.setattr(pipeline, "run_role", planner)
+            followup = "比较2026年第二季度和第三季度销售额，人民币，按区域"
+            sent = await owner.post(
+                endpoint + "/messages",
+                json={"revision": 1, "content": followup, "client_id": str(uuid4())},
+            )
+            assert sent.status_code == 200 and sent.json()["status"] == "pending"
+            assert await run_once(factory, settings, "greeting-followup")
+            current = (await owner.get(endpoint)).json()
+            assert (
+                current["status"] == "awaiting_approval"
+                and current["plan_revision"] == 2
+            )
+            assert len(calls) == 1 and followup in calls[0]["payload"]["question"]
+            assert "你好" in calls[0]["payload"]["question"]
+            # The exact matcher is not applied to an existing conversation turn.
+            sent = await owner.post(
+                endpoint + "/messages",
+                json={"revision": 2, "content": "你好", "client_id": str(uuid4())},
+            )
+            assert sent.status_code == 200 and sent.json()["status"] == "pending"
+            settings.user_max_open_tasks = 1
+            limited = await owner.post(
+                "/api/v1/tasks", json=payload, headers={"Idempotency-Key": uuid4().hex}
+            )
+            assert limited.status_code == 429
+
+    asyncio.run(scenario())

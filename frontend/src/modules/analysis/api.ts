@@ -171,6 +171,7 @@ export const statusLabel: Record<string, string> = {
   succeeded: '已完成',
 }
 export const phaseLabel: Record<string, string> = {
+  publishing: '生成报告',
   planning: '检索与规划',
   query_approval: '查询确认',
   approval: '计划确认',
@@ -179,6 +180,7 @@ export const phaseLabel: Record<string, string> = {
   completed: '报告已发布',
 }
 export const stepLabel: Record<string, string> = {
+  publication: '生成报告',
   retrieval: '知识检索',
   planning: '生成计划',
   calculation: '沙箱计算',
@@ -209,3 +211,24 @@ export const eventLabel: Record<string, string> = {
   evaluation_plan_approved: '确认评测计划',
   experiment_completed: '评测结束',
 }
+
+export interface ExampleData {
+  datasets: {
+    id: string
+    name: string
+    version_id: string
+    status: 'ready'
+    purpose: string
+    row_count?: number
+  }[]
+  primary_dataset_id: string
+  primary_version_id: string
+  questions: {
+    title?: string
+    question: string
+    dataset_id: string
+    version_id: string
+    related_inputs?: { dataset_id: string; version_id: string }[]
+  }[]
+}
+export const loadExampleData = () => data(http.post<ExampleData>('/datasets/examples'))

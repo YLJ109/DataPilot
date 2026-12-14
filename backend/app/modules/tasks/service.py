@@ -1,5 +1,6 @@
 import hashlib
 import json
+import unicodedata
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -18,6 +19,14 @@ from app.modules.tasks.repository import (
     insert_event,
 )
 from app.modules.tasks.schemas import PlanUpdate, TaskCreate, TaskOutput
+
+
+def standalone_greeting(question: str) -> bool:
+    normalized = unicodedata.normalize("NFKC", question).strip().casefold()
+    normalized = normalized.rstrip("!?.。,，~～").rstrip()
+    return normalized in {
+        "你好", "您好", "嗨", "哈喽", "hello", "hi", "hey", "早上好", "下午好", "晚上好"
+    }
 
 
 async def create_task(
@@ -84,6 +93,8 @@ async def create_task(
         for identifier in data.knowledge_version_ids:
             if await find_owned_version(session, owner_id, identifier) is None:
                 raise ApiError(404, "knowledge_not_found", "知识版本不存在")
+        greeting = evaluation_plan is None and standalone_greeting(data.question)
+        reply = "你好！你想从这份数据中了解什么？"
         task = AnalysisTask(
             owner_id=owner_id,
             dataset_id=data.dataset_id,
@@ -96,8 +107,11 @@ async def create_task(
                 str(item) for item in dict.fromkeys(data.knowledge_version_ids)
             ],
             question=data.question,
-            status="awaiting_approval" if evaluation_plan is not None else "pending",
-            phase="planning",
+            status=(
+                "awaiting_approval" if evaluation_plan is not None
+                else "awaiting_input" if greeting else "pending"
+            ),
+            phase="clarification" if greeting else "planning",
             idempotency_key=idempotency_key,
             request_hash=fingerprint,
             budget_cents=data.budget_cents,
@@ -105,6 +119,10 @@ async def create_task(
             plan=evaluation_plan.model_dump(mode="json")
             if evaluation_plan is not None
             else None,
+            result=(
+                {"questions": [reply], "conflicts": [], "evidence": []}
+                if greeting else None
+            ),
         )
         session.add(task)
         await session.flush()
@@ -113,6 +131,12 @@ async def create_task(
             session, task.id, "task_created", {"dataset_version_id": str(version.id) if version is not None else None}
         )
         await append_message(session, task.id, "user", data.question, 1)
+        if greeting:
+            await append_message(session, task.id, "assistant", reply, 1)
+            await insert_event(
+                session, task.id, "awaiting_input",
+                {"revision": 1, "reason": "standalone_greeting"},
+            )
         return TaskOutput.model_validate(task), True
 
 
