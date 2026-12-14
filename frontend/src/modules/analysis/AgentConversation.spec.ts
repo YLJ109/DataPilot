@@ -67,3 +67,23 @@ it('Enter发送追问，Shift+Enter和中文选词回车不发送', async () => 
   expect(wrapper.getComponent(NInput).props('value')).toBe('')
   wrapper.unmount()
 })
+
+it('计划详情在当前版本的系统消息气泡中显示，不覆盖历史消息', async () => {
+  const send = vi.fn<(content: string, id: string) => Promise<boolean>>()
+  const wrapper = mount(AgentConversation, {
+    props: { task: { ...task, status: 'awaiting_approval', plan_revision: 2, plan: { analysis_kind: 'analytics' }, messages: [
+      ...task.messages!,
+      { id: 3, role: 'system', content: '旧计划', revision: 1, created_at: task.created_at },
+      { id: 4, role: 'system', content: '新计划待确认', revision: 2, created_at: task.created_at },
+    ] } as Task, busy: false, send },
+    slots: { plan: '<div>统计字段：销售额 <button>开始分析</button></div>' },
+  })
+  expect(wrapper.findAll('.plan-message')).toHaveLength(1)
+  expect(wrapper.get('.plan-message').text()).toContain('统计字段：销售额')
+  expect(wrapper.get('.plan-message').text()).toContain('分析智能体')
+  expect(wrapper.text()).toContain('旧计划')
+  expect(wrapper.text()).not.toContain('新计划待确认')
+  await wrapper.setProps({ task: { ...task, status: 'running' } })
+  expect(wrapper.find('.plan-message').exists()).toBe(false)
+  wrapper.unmount()
+})

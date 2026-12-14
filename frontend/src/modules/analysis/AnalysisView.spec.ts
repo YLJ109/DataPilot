@@ -182,7 +182,9 @@ it('切换同主表对话仍恢复完整知识、关联和预算；SQL未冻结�
 it('普通分析直接显示业务摘要，一次确认沿用原计划版本执行', async () => {
   vi.mocked(approveTask).mockResolvedValue({ ...task, status: 'pending' })
   await page()
-  expect(wrapper.text()).toContain('对比2026-04-01')
+  expect(wrapper.get('.plan-message').text()).toContain('2026-04-01 至 2026-06-30')
+  expect(wrapper.get('.plan-message').text()).toContain('2026-07-01 至 2026-09-30')
+  expect(wrapper.find('.plan-callout').exists()).toBe(false)
   expect(wrapper.findComponent(PlanEditor).exists()).toBe(false)
   await wrapper
     .findAllComponents(NButton)
@@ -203,6 +205,18 @@ it('查询失败显示状态未知而非离线，重试成功后恢复', async (
   await flushPromises()
   expect(wrapper.text()).not.toContain('暂时无法确认智能体服务状态')
 })
+it('查询计划气泡展示SQL，仍须进入查询确认，不提供直接分析按钮', async () => {
+  vi.mocked(getTask).mockResolvedValue({ ...task, plan: {
+    analysis_kind: 'source_query', definition: '查询订单', sql: 'SELECT amount FROM public.orders',
+    tables: [{ schema_name: 'public', table_name: 'orders' }], limitations: [],
+  } })
+  await page()
+  const bubble = wrapper.get('.plan-message')
+  expect(bubble.text()).toContain('SELECT amount FROM public.orders')
+  expect(bubble.text()).toContain('查看并确认查询')
+  expect(bubble.text()).not.toContain('开始分析')
+  expect(approveTask).not.toHaveBeenCalled()
+})
 it('完成后的计划显示业务摘要，不显示一屏禁用表单', async () => {
   vi.mocked(getTask).mockResolvedValue({ ...task, status: 'succeeded' })
   await page()
@@ -218,7 +232,7 @@ it('未保存计划不能确认执行，放弃后回到对话', async () => {
   await page()
   await wrapper
     .findAllComponents(NButton)
-    .find((item) => item.text() === '查看分析内容')!
+    .find((item) => item.text() === '查看或调整')!
     .trigger('click')
   await flushPromises()
   await wrapper

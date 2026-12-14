@@ -103,26 +103,11 @@
   text-overflow: ellipsis;
   display: block;
 }
-.plan-callout {
+.chat-plan-actions {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 20px;
-  background: var(--warning-bg);
-  border-bottom: 1px solid var(--warning-line);
-  flex-shrink: 0;
-}
-.plan-callout > svg {
-  color: var(--warning);
-}
-.plan-callout > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.plan-callout > div span {
-  color: var(--ink-3);
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
 }
 .mobile-history-button {
   display: none;

@@ -29,6 +29,15 @@ const messages = computed<ChatMessage[]>(() =>
         },
       ],
 )
+const planMessage = computed(() =>
+  props.task.status === 'awaiting_approval' && props.task.plan
+    ? [...messages.value]
+        .reverse()
+        .find(
+          (message) => message.role === 'system' && message.revision === props.task.plan_revision,
+        )
+    : undefined,
+)
 watch(draft, () => {
   clientId = crypto.randomUUID()
 })
@@ -60,11 +69,15 @@ async function submit() {
         v-for="message in messages"
         :key="message.id"
         class="conversation-message"
-        :class="message.role"
+        :class="planMessage?.id === message.id ? 'assistant plan-message' : message.role"
       >
         <div class="conversation-meta">
           <strong>{{
-            message.role === 'user' ? '你' : message.role === 'assistant' ? '分析智能体' : '系统'
+            message.role === 'user'
+              ? '你'
+              : message.role === 'assistant' || planMessage?.id === message.id
+                ? '分析智能体'
+                : '系统'
           }}</strong>
           <time :datetime="message.created_at">{{
             new Date(message.created_at).toLocaleTimeString([], {
@@ -73,10 +86,18 @@ async function submit() {
             })
           }}</time>
         </div>
-        <p>{{ message.content }}</p>
+        <slot v-if="planMessage?.id === message.id" name="plan" />
+        <p v-else>{{ message.content }}</p>
         <RouterLink v-if="message.report_id" :to="`/reports/${message.report_id}`"
           >查看此轮已验证报告 →</RouterLink
         >
+      </article>
+      <article
+        v-if="task.status === 'awaiting_approval' && task.plan && !planMessage"
+        class="conversation-message assistant plan-message"
+      >
+        <div class="conversation-meta"><strong>分析智能体</strong></div>
+        <slot name="plan" />
       </article>
       <p
         v-if="['pending', 'running'].includes(task.status)"
@@ -151,6 +172,11 @@ async function submit() {
 .conversation-message.user {
   align-self: flex-end;
   background: var(--selected);
+}
+.plan-message {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line-soft);
 }
 .conversation-message.system {
   align-self: center;

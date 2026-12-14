@@ -42,7 +42,6 @@ import PlanSummary from './PlanSummary.vue'
 import AgentConversation from './AgentConversation.vue'
 import AnalysisContextDialog from './AnalysisContextDialog.vue'
 import { useAnalysisContextStore } from './contextStore'
-import { planText } from './planText'
 import { submitOnEnter } from './submitOnEnter'
 import './analysis.css'
 
@@ -488,26 +487,28 @@ async function cancel() {
             <p>{{ failure.guidance }}</p>
             <NButton size="small" @click="runOpen = true">查看失败详情</NButton></NAlert
           >
-          <div v-if="task.status === 'awaiting_approval'" class="plan-callout">
-            <AppIcon name="check" />
-            <div>
-              <strong>准备好了，可以开始分析</strong
-              ><span>{{ task.plan ? planText(task.plan) : '' }} </span>
-            </div>
-            <span class="grow" /><NButton size="small" @click="planOpen = true"
-              >查看分析内容</NButton
-            >
-            <NButton
-              v-if="task.plan && task.plan.analysis_kind !== 'source_query'"
-              type="primary"
-              size="small"
-              :loading="busy"
-              :disabled="planDirty"
-              @click="approve"
-              >开始分析</NButton
-            >
-          </div>
-          <AgentConversation :task="task" :busy="busy" :send="send" />
+          <AgentConversation :task="task" :busy="busy" :send="send">
+            <template #plan>
+              <template v-if="task.plan">
+                <p><strong>我准备按以下内容分析，请确认后开始。</strong></p>
+                <PlanSummary :plan="task.plan" />
+                <div class="chat-plan-actions">
+                  <NButton size="small" @click="planOpen = true">{{
+                    task.plan.analysis_kind === 'source_query' ? '查看并确认查询' : '查看或调整'
+                  }}</NButton>
+                  <NButton
+                    v-if="task.plan.analysis_kind !== 'source_query'"
+                    type="primary"
+                    size="small"
+                    :loading="busy"
+                    :disabled="planDirty"
+                    @click="approve"
+                    >开始分析</NButton
+                  >
+                </div>
+              </template>
+            </template>
+          </AgentConversation>
         </template>
       </section>
     </div>
