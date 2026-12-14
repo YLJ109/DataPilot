@@ -11,7 +11,7 @@ from sqlalchemy import func, select, text
 
 from app.core.exception_handlers import ApiError
 from app.modules.artifacts.errors import UploadRejected
-from app.modules.artifacts.service import discard_upload, store_upload
+from app.modules.artifacts.service import discard_unregistered_upload, store_upload
 from app.modules.datasets.errors import DatasetNotFound
 from app.modules.datasets.service import create_uploaded_version, read_dataset
 from app.modules.sources.models import DataSource
@@ -284,7 +284,11 @@ async def import_table(session, owner_id, source, data, settings):
                 session, owner_id, data.dataset_id, stored
             )
         except BaseException:
-            await asyncio.to_thread(discard_upload, stored, settings.storage_dir)
+            await asyncio.shield(
+                discard_unregistered_upload(
+                    session.bind, owner_id, stored, settings.storage_dir
+                )
+            )
             raise
     except DatasetNotFound:
         raise ApiError(404, "dataset_not_found", "数据集不存在") from None

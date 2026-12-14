@@ -378,7 +378,10 @@ async function cancel() {
     <NDrawer v-model:show="runOpen" width="min(760px, 100vw)"
       ><NDrawerContent title="运行详情" closable
         ><TaskRunDetails v-if="task" :task="task" /><template #footer
-          ><RouterLink v-if="task" :to="`/runs/${task.id}`">打开完整运行记录</RouterLink
+          ><RouterLink
+            v-if="task"
+            :to="{ path: `/runs/${task.id}`, query: { source: 'analysis', sourceId: task.id } }"
+            >打开完整运行记录</RouterLink
           ><NButton :loading="busy" @click="refreshTask">刷新</NButton></template
         ></NDrawerContent
       ></NDrawer

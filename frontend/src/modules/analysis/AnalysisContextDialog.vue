@@ -32,6 +32,12 @@ async function loadSources() {
   }
 }
 watch(mode, () => {
+  versionRequest++
+  relatedRequest++
+  versions.value = []
+  relatedVersions.value = {}
+  primaryLoading.value = false
+  relatedLoading.value = false
   datasetId.value = null
   versionId.value = null
   sourceId.value = null
@@ -51,6 +57,8 @@ const versions = ref<Version[]>([])
 const error = ref('')
 const budget = ref<number | null>(null)
 const loading = ref(false)
+const primaryLoading = ref(false)
+const relatedLoading = ref(false)
 let alive = true
 let datasetRequest = 0
 let knowledgeRequest = 0
@@ -61,7 +69,12 @@ const ready = computed(
     datasetId.value &&
     (mode.value === 'source'
       ? sourceId.value
-      : versionId.value && relatedIds.value.every((id) => relatedVersionIds.value[id])),
+      : !primaryLoading.value &&
+        !relatedLoading.value &&
+        versions.value.some((v) => v.id === versionId.value) &&
+        relatedIds.value.every((id) =>
+          (relatedVersions.value[id] || []).some((v) => v.id === relatedVersionIds.value[id]),
+        )),
 )
 async function searchDatasets(q = '') {
   const serial = ++datasetRequest
@@ -97,7 +110,11 @@ async function searchKnowledge(q = '') {
     )
     for (const document of result.items)
       for (const version of document.versions)
-        if (version.trust_level !== 'unreviewed' && version.is_active)
+        if (
+          version.trust_level !== 'unreviewed' &&
+          version.is_active &&
+          version.index_status === 'ready'
+        )
           options.set(version.id, {
             label: `${document.title} · v${version.version_no}`,
             value: version.id,
@@ -124,7 +141,9 @@ watch(datasetId, async (id) => {
   versionId.value = null
   versions.value = []
   relatedIds.value = relatedIds.value.filter((value) => value !== id)
+  primaryLoading.value = false
   if (!id || mode.value === 'source') return
+  primaryLoading.value = true
   try {
     const result = await listVersions(id)
     if (alive && serial === versionRequest)
@@ -132,25 +151,36 @@ watch(datasetId, async (id) => {
   } catch (reason) {
     if (alive && serial === versionRequest)
       error.value = reason instanceof Error ? reason.message : '版本加载失败'
+  } finally {
+    if (alive && serial === versionRequest) primaryLoading.value = false
   }
 })
 watch(relatedIds, async (ids) => {
   const serial = ++relatedRequest
+  relatedLoading.value = true
+  relatedVersions.value = {}
   relatedVersionIds.value = Object.fromEntries(
     ids.map((id) => [id, relatedVersionIds.value[id] || null]),
   )
   try {
     const results = await Promise.all(ids.map((id) => listVersions(id)))
-    if (alive && serial === relatedRequest)
+    if (alive && serial === relatedRequest) {
       relatedVersions.value = Object.fromEntries(
         ids.map((id, index) => [
           id,
           results[index]!.items.filter((item) => item.status === 'ready'),
         ]),
       )
+      for (const id of ids) {
+        if (!(relatedVersions.value[id] || []).some((v) => v.id === relatedVersionIds.value[id]))
+          relatedVersionIds.value[id] = null
+      }
+    }
   } catch (reason) {
     if (alive && serial === relatedRequest)
       error.value = reason instanceof Error ? reason.message : '关联版本加载失败'
+  } finally {
+    if (alive && serial === relatedRequest) relatedLoading.value = false
   }
 })
 function confirm() {
@@ -169,7 +199,7 @@ function confirm() {
     label:
       mode.value === 'source'
         ? `${sources.value.find((s) => s.id === sourceId.value)?.name || '只读数据源'} → ${datasets.value.find((d) => d.value === datasetId.value)?.label || '目标数据集'}`
-        : `${datasets.value.find((item) => item.value === datasetId.value)?.label || '数据集'} · v${versions.value.find((item) => item.id === versionId.value)?.version_no || ''}`,
+        : `${datasets.value.find((item) => item.value === datasetId.value)?.label || '数据集'} · v${versions.value.find((item) => item.id === versionId.value)?.version_no || ''}${relatedIds.value.length ? '；关联：' + relatedIds.value.map((id) => `${datasets.value.find((d) => d.value === id)?.label || '数据集'} · v${relatedVersions.value[id]?.find((v) => v.id === relatedVersionIds.value[id])?.version_no || ''}`).join('、') : ''}`,
   })
   emit('update:show', false)
 }
@@ -218,7 +248,8 @@ onBeforeUnmount(() => {
           >数据版本<NSelect
             v-model:value="versionId"
             filterable
-            :disabled="!datasetId"
+            :disabled="!datasetId || primaryLoading"
+            :loading="primaryLoading"
             :options="versions.map((item) => ({ label: `v${item.version_no}`, value: item.id }))"
             placeholder="选择已解析版本"
         /></label>
@@ -235,8 +266,14 @@ onBeforeUnmount(() => {
           @search="searchKnowledge"
       /></label>
       <NCollapse v-if="mode === 'version'"
-        ><NCollapseItem title="关联数据（可选）" name="related">
+        ><NCollapseItem
+          :title="relatedIds.length ? `关联数据（已选${relatedIds.length}个）` : '关联数据（可选）'"
+          name="related"
+        >
           <div class="form-stack">
+            <p class="muted">
+              销售对比可关联维度表或退款表，还需在分析计划中确认关联键与用途。通用统计、异常和预测仅使用主表，请勿添加关联资料。
+            </p>
             <label
               >关联数据集（最多3个）<NSelect
                 v-model:value="relatedIds"
@@ -251,6 +288,8 @@ onBeforeUnmount(() => {
             <label v-for="id in relatedIds" :key="id"
               >{{ datasets.find((item) => item.value === id)?.label }} · 数据版本<NSelect
                 v-model:value="relatedVersionIds[id]"
+                :loading="relatedLoading"
+                :disabled="relatedLoading"
                 :options="
                   (relatedVersions[id] || []).map((item) => ({
                     label: `v${item.version_no}`,

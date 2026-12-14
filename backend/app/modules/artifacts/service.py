@@ -1,7 +1,9 @@
+import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.artifacts.errors import ArtifactNotFound, UploadRejected
@@ -18,6 +20,31 @@ from app.modules.artifacts.repository import (
 from app.modules.artifacts.storage import StoredFile as StoredFile
 from app.modules.artifacts.storage import discard_upload as discard_upload
 from app.modules.artifacts.storage import store_upload as store_upload
+
+
+async def discard_unregistered_upload(bind, owner_id, stored, storage_dir):
+    """同存储锁等待登记事务结束；无法确认提交结果时保留文件。"""
+    try:
+        async with (
+            asyncio.timeout(3),
+            AsyncSession(bind, expire_on_commit=False) as check,
+            check.begin(),
+        ):
+            await check.execute(text("SET TRANSACTION ISOLATION LEVEL READ COMMITTED"))
+            await check.execute(text("SET LOCAL lock_timeout = '1000ms'"))
+            await check.execute(text("SET LOCAL statement_timeout = '1000ms'"))
+            # register_file在写入前持有同一事务锁；普通SELECT不能看见尚未完成的提交。
+            await lock_owner_storage(check, owner_id)
+            registered = await check.scalar(
+                select(Artifact.id).where(
+                    Artifact.owner_id == owner_id,
+                    Artifact.storage_key == stored.storage_key,
+                )
+            )
+            if registered is None:
+                await asyncio.to_thread(discard_upload, stored, storage_dir)
+    except Exception:
+        return
 
 
 async def register_file(

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onBeforeUnmount, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import {
   NAlert,
   NButton,
@@ -16,10 +16,34 @@ import {
 import AppModal from '@/shared/ui/AppModal.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import WorkspaceLayout from '@/shared/layouts/WorkspaceLayout.vue'
-import { versionPolicyLabel, dispatchError, runStatus, workflowStatus } from './api'
+import { versionPolicyLabel, dispatchError, runStatus, workflowStatus, getWorkflow } from './api'
 import { useWorkflows } from './useWorkflows'
 
 const state = useWorkflows()
+const route = useRoute()
+let restoration = 0
+watch(
+  () => route.query.workflow,
+  async (identifier) => {
+    const current = ++restoration
+    if (
+      typeof identifier !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier)
+    )
+      return
+    try {
+      const workflow = await getWorkflow(identifier)
+      if (current === restoration) state.openHistory(workflow)
+    } catch (reason) {
+      if (current === restoration)
+        state.error.value = reason instanceof Error ? reason.message : '来源工作流加载失败'
+    }
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  restoration++
+})
 const {
   items,
   loading,
@@ -499,7 +523,12 @@ const budgetLabel = (cents: number) =>
                   }}<small v-if="run.error_code">{{ dispatchError(run.error_code) }}</small>
                 </td>
                 <td>
-                  <RouterLink v-if="run.task_id" :to="`/runs/${run.task_id}`"
+                  <RouterLink
+                    v-if="run.task_id"
+                    :to="{
+                      path: `/runs/${run.task_id}`,
+                      query: { source: 'workflow', sourceId: historyWorkflow?.id },
+                    }"
                     >查看真实任务</RouterLink
                   ><span v-else>尚无任务</span>
                 </td>

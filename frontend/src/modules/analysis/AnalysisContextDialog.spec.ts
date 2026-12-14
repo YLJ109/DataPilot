@@ -145,3 +145,61 @@ it('只读数据库模式提交目标数据集与数据源，不夹带版本和�
   expect(value.related_inputs).toEqual([])
   wrapper.unmount()
 })
+
+it('关联表版本加载或失败期间不可提交旧版本，成功确认显示全部资料', async () => {
+  vi.mocked(listDatasets).mockResolvedValue({
+    items: ['main', 'refund', 'lookup'].map((id) => ({
+      id,
+      name: id,
+      created_at: '',
+      version_count: 1,
+      latest_status: 'ready' as const,
+    })),
+    total: 3,
+    page: 1,
+    page_size: 50,
+  })
+  vi.mocked(listDocuments).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
+  vi.mocked(listVersions).mockImplementation(async (id) => ({
+    items: [{ id: id + '-v', dataset_id: id, version_no: 1, status: 'ready', created_at: '' }],
+    total: 1,
+    page: 1,
+    page_size: 20,
+  }))
+  const wrapper = mount(AnalysisContextDialog, {
+    props: { show: true },
+    global: {
+      stubs: {
+        Collapse: { template: '<div><slot /></div>' },
+        CollapseItem: { template: '<div><slot /></div>' },
+      },
+    },
+  })
+  await flushPromises()
+  const find = (placeholder: string) =>
+    wrapper.findAllComponents(NSelect).find((c) => c.props('placeholder') === placeholder)!
+  find('选择数据集').vm.$emit('update:value', 'main')
+  await flushPromises()
+  find('选择已解析版本').vm.$emit('update:value', 'main-v')
+  await flushPromises()
+  const related = find('退款表、产品表等')
+  related.vm.$emit('update:value', ['refund'])
+  await flushPromises()
+  const selects = wrapper.findAllComponents(NSelect)
+  selects.at(-1)!.vm.$emit('update:value', 'refund-v')
+  await flushPromises()
+  const confirm = wrapper.findAllComponents(NButton).find((b) => b.text() === '使用所选资料')!
+  expect(confirm.props('disabled')).toBe(false)
+  await confirm.trigger('click')
+  const confirmation = wrapper.emitted<[{ label: string }]>('confirm')![0]![0]
+  expect(confirmation.label).toContain('关联：refund · v1')
+  let reject!: (error: Error) => void
+  vi.mocked(listVersions).mockReturnValue(new Promise((_resolve, rejecter) => (reject = rejecter)))
+  related.vm.$emit('update:value', ['refund', 'lookup'])
+  await flushPromises()
+  expect(confirm.props('disabled')).toBe(true)
+  reject(new Error('关联版本不可用'))
+  await flushPromises()
+  expect(confirm.props('disabled')).toBe(true)
+  wrapper.unmount()
+})

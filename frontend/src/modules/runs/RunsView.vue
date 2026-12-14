@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { NAlert, NButton, NPagination, NSelect } from 'naive-ui'
 import SearchField from '@/shared/ui/SearchField.vue'
@@ -8,6 +8,21 @@ import WorkspaceLayout from '@/shared/layouts/WorkspaceLayout.vue'
 import { getTask, listTasks, statusLabel, type Task } from '@/modules/analysis/api'
 
 const route = useRoute()
+const returnTarget = computed(() => {
+  const source = route.query.source
+  const sourceId = route.query.sourceId
+  if (
+    typeof sourceId === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sourceId)
+  ) {
+    if (source === 'workflow')
+      return { to: { path: '/workflows', query: { workflow: sourceId } }, label: '返回工作流历史' }
+    if (source === 'evaluation') return { to: `/evaluations/${sourceId}`, label: '返回评测结果' }
+    if (source === 'report') return { to: `/reports/${sourceId}`, label: '返回报告' }
+    if (source === 'analysis') return { to: `/analysis/${sourceId}`, label: '返回对话' }
+  }
+  return { to: `/analysis/${route.params.id}`, label: '返回对话' }
+})
 const tasks = ref<Task[]>([])
 const task = ref<Task | null>(null)
 const page = ref(1)
@@ -111,7 +126,9 @@ onBeforeUnmount(() => {
       <template v-else-if="task"
         ><div class="page-toolbar">
           <span>{{ task.question }}</span
-          ><span class="grow" /><RouterLink :to="`/analysis/${task.id}`">返回对话</RouterLink>
+          ><span class="grow" /><RouterLink :to="returnTarget.to">{{
+            returnTarget.label
+          }}</RouterLink>
         </div>
         <div class="content-panel"><TaskRunDetails :task="task" /></div>
       </template></div

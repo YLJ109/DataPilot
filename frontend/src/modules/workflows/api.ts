@@ -96,6 +96,7 @@ export function dispatchError(code: string) {
   return messages[code] || `任务创建失败，错误标识：${code}`
 }
 export const listWorkflows = () => data(http.get<Workflow[]>('/workflows'))
+export const getWorkflow = (id: string) => data(http.get<Workflow>(`/workflows/${id}`))
 export const createWorkflow = (body: WorkflowInput) => data(http.post<Workflow>('/workflows', body))
 export const updateWorkflow = (
   id: string,

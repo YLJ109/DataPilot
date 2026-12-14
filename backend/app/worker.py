@@ -13,7 +13,10 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from app.core.checkpoint import open_checkpointer
 from app.core.config import Settings
 from app.core.database import create_db_engine
+from app.modules.artifacts import models as artifact_models  # noqa: F401
+from app.modules.datasets import models as dataset_models  # noqa: F401
 from app.modules.identity import models as identity_models  # noqa: F401
+from app.modules.sources import models as source_models  # noqa: F401
 from app.modules.tasks.worker import WorkerLoop
 
 

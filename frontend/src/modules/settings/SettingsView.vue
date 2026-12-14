@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useSidebarPreference } from '@/shared/useSidebarPreference'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import WorkspaceLayout from '@/shared/layouts/WorkspaceLayout.vue'
@@ -102,6 +102,22 @@ async function signOut() {
       </section>
 
       <section class="panel settings-card">
+        <header class="card-head"><h2>成员与共享</h2></header>
+        <p class="setting-desc">管理团队成员、邀请及已分享的报告。</p>
+        <RouterLink class="settings-link" to="/teams"
+          >进入成员与共享<AppIcon name="chevron-right"
+        /></RouterLink>
+      </section>
+
+      <details class="panel settings-card advanced-tools">
+        <summary>高级工具</summary>
+        <p class="setting-desc">评测中心用于分析质量评估。</p>
+        <RouterLink class="settings-link" to="/evaluations"
+          >进入评测中心<AppIcon name="chevron-right"
+        /></RouterLink>
+      </details>
+
+      <section class="panel settings-card">
         <header class="card-head">
           <h2>关于</h2>
         </header>
@@ -141,6 +157,23 @@ async function signOut() {
   margin: 0;
   font-size: var(--text-base);
   font-weight: 600;
+}
+.settings-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: var(--text-sm);
+}
+.advanced-tools summary {
+  cursor: pointer;
+  color: var(--ink-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.advanced-tools summary:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 4px;
 }
 .profile {
   display: flex;

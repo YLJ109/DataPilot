@@ -603,7 +603,15 @@ onBeforeUnmount(() => {
               <td>
                 {{ score.cost_cents == null ? '未知' : '¥' + (score.cost_cents / 100).toFixed(2) }}
               </td>
-              <td><RouterLink :to="`/runs/${score.task_id}`">详情</RouterLink></td>
+              <td>
+                <RouterLink
+                  :to="{
+                    path: `/runs/${score.task_id}`,
+                    query: { source: 'evaluation', sourceId: String(route.params.id) },
+                  }"
+                  >详情</RouterLink
+                >
+              </td>
             </tr>
           </tbody>
         </table></template

@@ -18,12 +18,13 @@ const user = { id: '1', email: 'test@example.com', created_at: '2026-12-07T00:00
 const anonymous = new ApiError(401, 'not_authenticated', '请重新登录')
 const wrappers: ReturnType<typeof mount>[] = []
 
-async function page() {
+async function page(target = '/login') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/login', component: LoginView },
       { path: '/register', component: { template: '<p>注册</p>' } },
+      { path: '/reports/:id', component: { template: '<p>报告详情</p>' } },
       { path: '/teams', component: { template: '<p>团队</p>' } },
       { path: '/analysis', component: { template: '<p>数据集</p>' } },
     ],
@@ -31,7 +32,7 @@ async function page() {
   router.beforeEach(async (to) => {
     if (to.path === '/analysis') await useSessionStore().restore()
   })
-  await router.push('/login')
+  await router.push(target)
   const wrapper = mount(LoginView, { global: { plugins: [createPinia(), router] } })
   wrappers.push(wrapper)
   await flushPromises()
@@ -126,4 +127,17 @@ it('携带待接受邀请登录后进入团队，未自动接受也未在URL中�
   const wrapper = await page()
   expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe('/teams')
   expect(takeInvitation()).toBe('abcdefghijklmnopqrstuvwxyz123456')
+})
+
+it('登录后保留允许的内部报告深链，拒绝外部返回地址', async () => {
+  vi.mocked(fetchCurrentUser).mockResolvedValue(user)
+  const wrapper = await page(
+    '/login?returnTo=' + encodeURIComponent('/reports/report-1?tab=evidence'),
+  )
+  expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe('/reports/report-1?tab=evidence')
+})
+it('登录不接受外部returnTo，也不进入登录注册循环', async () => {
+  vi.mocked(fetchCurrentUser).mockResolvedValue(user)
+  const wrapper = await page('/login?returnTo=' + encodeURIComponent('//evil.example'))
+  expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe('/analysis')
 })

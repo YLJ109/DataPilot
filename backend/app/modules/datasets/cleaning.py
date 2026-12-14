@@ -12,7 +12,7 @@ from sqlalchemy import select
 from app.core.exception_handlers import ApiError
 from app.modules.artifacts.errors import UploadRejected
 from app.modules.artifacts.service import (
-    discard_upload,
+    discard_unregistered_upload,
     get_file_source,
     register_file,
     store_upload,
@@ -250,4 +250,8 @@ async def clean_version(
         return output
     finally:
         if stored is not None and not committed:
-            await asyncio.to_thread(discard_upload, stored, settings.storage_dir)
+            await asyncio.shield(
+                discard_unregistered_upload(
+                    session.bind, owner_id, stored, settings.storage_dir
+                )
+            )

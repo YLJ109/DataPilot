@@ -35,18 +35,68 @@ const props = withDefaults(
 const session = useSessionStore()
 const router = useRouter()
 
-const primaryNav: { label: string; path: string; icon: IconName }[] = [
-  { label: '智能体对话', path: '/analysis', icon: 'chat' },
-  { label: '数据集', path: '/datasets', icon: 'database' },
-  { label: '数据源', path: '/sources', icon: 'plug' },
-  { label: '知识库', path: '/knowledge', icon: 'book' },
-  { label: '业务看板', path: '/dashboards', icon: 'dashboard' },
-  { label: '分析工作流', path: '/workflows', icon: 'workflow' },
-  { label: '报告', path: '/reports', icon: 'chart' },
-  { label: '运行记录', path: '/runs', icon: 'activity' },
-  { label: '团队', path: '/teams', icon: 'team' },
-  { label: '评测中心', path: '/evaluations', icon: 'clipboard' },
+const navigationGroups: {
+  label: string
+  path: string
+  icon: IconName
+  pages: { label: string; path: string }[]
+}[] = [
+  { label: '智能体对话', path: '/analysis', icon: 'chat', pages: [] },
+  {
+    label: '数据管理',
+    path: '/datasets',
+    icon: 'database',
+    pages: [
+      { label: '数据集', path: '/datasets' },
+      { label: '数据库连接', path: '/sources' },
+    ],
+  },
+  { label: '知识库', path: '/knowledge', icon: 'book', pages: [] },
+  {
+    label: '分析成果',
+    path: '/reports',
+    icon: 'chart',
+    pages: [
+      { label: '报告', path: '/reports' },
+      { label: '业务看板', path: '/dashboards' },
+    ],
+  },
+  {
+    label: '自动化',
+    path: '/workflows',
+    icon: 'workflow',
+    pages: [
+      { label: '分析工作流', path: '/workflows' },
+      { label: '执行历史', path: '/runs' },
+    ],
+  },
+  {
+    label: '设置',
+    path: '/settings',
+    icon: 'settings',
+    pages: [
+      { label: '账户与偏好', path: '/settings' },
+      { label: '成员与共享', path: '/teams' },
+    ],
+  },
 ]
+const primaryNav = navigationGroups.slice(0, 5)
+const activeGroup = computed(
+  () =>
+    navigationGroups.find(
+      (group) =>
+        group.path === props.sectionPath ||
+        group.pages.some((page) => page.path === props.sectionPath),
+    ) || (props.sectionPath === '/evaluations' ? navigationGroups[5] : undefined),
+)
+const secondaryNav = computed(() =>
+  props.sectionPath === '/evaluations'
+    ? [
+        { label: '返回设置', path: '/settings' },
+        { label: '评测中心', path: '/evaluations' },
+      ]
+    : activeGroup.value?.pages || [],
+)
 
 const { collapsed, setCollapsed } = useSidebarPreference()
 const mobileOpen = ref(false)
@@ -108,13 +158,19 @@ async function signOut() {
           :key="item.path"
           :to="item.path"
           :title="item.label"
-          :aria-current="props.sectionPath === item.path ? 'page' : undefined"
+          :class="{ 'is-current': activeGroup?.path === item.path }"
+          :aria-current="activeGroup?.path === item.path ? 'page' : undefined"
         >
           <AppIcon :name="item.icon" />
           <span class="nav-text">{{ item.label }}</span>
         </RouterLink>
         <p class="nav-group-label">账户</p>
-        <RouterLink to="/settings" title="设置">
+        <RouterLink
+          to="/settings"
+          title="设置"
+          :class="{ 'is-current': activeGroup?.path === '/settings' }"
+          :aria-current="activeGroup?.path === '/settings' ? 'page' : undefined"
+        >
           <AppIcon name="settings" />
           <span class="nav-text">设置</span>
         </RouterLink>
@@ -156,8 +212,8 @@ async function signOut() {
           <AppIcon name="menu" />
         </button>
         <div class="workspace-location">
-          <AppIcon :name="props.sectionIcon" />
-          <span class="location-section">{{ props.section }}</span>
+          <AppIcon :name="activeGroup?.icon || props.sectionIcon" />
+          <span class="location-section">{{ activeGroup?.label || props.section }}</span>
           <template v-if="$slots.context">
             <span class="location-divider">/</span>
             <slot name="context" />
@@ -166,6 +222,20 @@ async function signOut() {
         <div v-if="$slots.search" class="workspace-topbar-search"><slot name="search" /></div>
         <div class="workspace-topbar-actions"><slot name="actions" /></div>
       </header>
+      <nav
+        v-if="secondaryNav.length"
+        class="workspace-subnav"
+        :aria-label="`${activeGroup?.label || props.section}导航`"
+      >
+        <RouterLink
+          v-for="page in secondaryNav"
+          :key="page.path"
+          :to="page.path"
+          :class="{ 'is-current': props.sectionPath === page.path }"
+          :aria-current="props.sectionPath === page.path ? 'page' : undefined"
+          >{{ page.label }}</RouterLink
+        >
+      </nav>
       <main class="workspace-main">
         <div class="workspace-content"><slot /></div>
       </main>
@@ -174,6 +244,31 @@ async function signOut() {
 </template>
 
 <style scoped>
+.workspace-subnav {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  margin: 0 var(--page-padding, 24px);
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.workspace-subnav a {
+  padding: 9px 16px;
+  border-radius: 8px;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.workspace-subnav a.is-current {
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-weight: 600;
+}
+.workspace-subnav a:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
@@ -331,7 +426,7 @@ async function signOut() {
   background: var(--subtle);
   color: var(--ink-1);
 }
-.sidebar-nav a.router-link-active {
+.sidebar-nav a.is-current {
   background: linear-gradient(105deg, #eef4ff, #e5edff);
   color: var(--brand-700);
   font-weight: 600;
@@ -431,7 +526,7 @@ async function signOut() {
   padding-left: 10px;
   padding-right: 10px;
 }
-.workspace.is-collapsed .sidebar-nav a.router-link-active::before {
+.workspace.is-collapsed .sidebar-nav a.is-current::before {
   left: -10px;
 }
 

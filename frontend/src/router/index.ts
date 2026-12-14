@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { captureInvitation, loginDestination } from '@/modules/organizations/invitation'
+import { captureInvitation } from '@/modules/organizations/invitation'
+import { safeReturnPath, postLoginDestination } from '@/modules/identity/returnTarget'
 import { useSessionStore } from '@/modules/identity/session'
 
 const router = createRouter({
@@ -97,8 +98,12 @@ router.beforeEach(async (to) => {
   if (!to.meta.requiresAuth && to.path !== '/register') return true
   const session = useSessionStore()
   await session.restore()
-  if (to.path === '/register') return session.user ? { path: loginDestination() } : true
-  if (!session.user) return { path: '/login' }
+  if (to.path === '/register')
+    return session.user ? { path: postLoginDestination(to.query.returnTo) } : true
+  if (!session.user) {
+    const target = safeReturnPath(to.fullPath)
+    return { path: '/login', query: target ? { returnTo: target } : {} }
+  }
   return true
 })
 

@@ -3,8 +3,8 @@ import BrandMark from '@/shared/ui/BrandMark.vue'
 </script>
 
 <template>
-  <main class="auth-shell">
-    <section class="auth-panel">
+  <main class="account-shell">
+    <section class="account-panel">
       <header class="account-brand">
         <BrandMark />
         <span>DataPilot · 数智领航</span>
@@ -15,13 +15,14 @@ import BrandMark from '@/shared/ui/BrandMark.vue'
 </template>
 
 <style scoped>
-.auth-shell {
+.account-shell {
   display: grid;
   place-items: center;
   min-height: 100dvh;
+  padding: 32px 24px;
   background: var(--canvas);
 }
-.auth-panel {
+.account-panel {
   width: min(420px, calc(100vw - 48px));
   min-height: auto;
   padding: 36px;
@@ -31,6 +32,7 @@ import BrandMark from '@/shared/ui/BrandMark.vue'
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 .account-brand {
   display: flex;

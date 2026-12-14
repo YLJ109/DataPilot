@@ -58,3 +58,53 @@ def test_task_contract_permissions_idempotency_and_revisions(tmp_path):
             assert len((await owner.get(endpoint + "/events", params={"after": cursor})).json()) == 1
             assert (await owner.post(endpoint + "/retry")).status_code == 409
     asyncio.run(scenario())
+
+@pytest.mark.skipif(os.environ.get("DATAPILOT_TEST_DATABASE") != "1", reason="需要显式启用数据库回滚测试")
+@pytest.mark.parametrize("command", ["retry", "plan"])
+def test_reopening_failed_task_respects_queue_limit(tmp_path, command):
+    async def scenario():
+        async with harness(tmp_path) as (owner, other, factory, settings, dataset, version):
+            settings.user_max_open_tasks = 1
+            failed = await new_task(owner, dataset, version)
+            async with factory() as session, session.begin():
+                record = await session.get(AnalysisTask, UUID(failed["id"]))
+                record.status = "failed"
+                record.plan = PLAN
+            active = await new_task(owner, dataset, version)
+            endpoint = f'/api/v1/tasks/{failed["id"]}'
+
+            async def reopen():
+                if command == "retry":
+                    return await owner.post(endpoint + "/retry")
+                return await owner.put(endpoint + "/plan", json={"revision": 1, "plan": PLAN})
+
+            rejected = await reopen()
+            assert rejected.status_code == 429, rejected.text
+            assert (await owner.get(endpoint)).json()["status"] == "failed"
+            await owner.post(f'/api/v1/tasks/{active["id"]}/cancel')
+            accepted = await reopen()
+            assert accepted.status_code == 200, accepted.text
+            assert accepted.json()["status"] == ("pending" if command == "retry" else "awaiting_approval")
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.skipif(os.environ.get("DATAPILOT_TEST_DATABASE") != "1", reason="需要显式启用数据库回滚测试")
+def test_concurrent_retries_cannot_exceed_queue_capacity(tmp_path):
+    async def scenario():
+        async with harness(tmp_path) as (owner, other, factory, settings, dataset, version):
+            settings.user_max_open_tasks = 1
+            tasks = []
+            for _ in range(2):
+                task = await new_task(owner, dataset, version)
+                tasks.append(task)
+                async with factory() as session, session.begin():
+                    record = await session.get(AnalysisTask, UUID(task["id"]))
+                    record.status = "failed"
+            responses = await asyncio.gather(*(
+                owner.post(f'/api/v1/tasks/{task["id"]}/retry') for task in tasks
+            ))
+            assert sorted(response.status_code for response in responses) == [200, 429]
+            assert (await owner.get('/api/v1/tasks', params={"status": "pending"})).json()["total"] == 1
+
+    asyncio.run(scenario())

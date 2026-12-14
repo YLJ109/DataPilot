@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRouter, useRoute } from 'vue-router'
 import { NAlert, NButton, NInput, NSpin } from 'naive-ui'
 
-import { loginDestination } from '@/modules/organizations/invitation'
+import { postLoginDestination } from './returnTarget'
 import { ApiError } from '@/shared/errors'
 import { loginUser } from './api'
 import { useSessionStore } from './session'
@@ -12,13 +12,14 @@ import PasswordInput from './PasswordInput.vue'
 
 const session = useSessionStore()
 const router = useRouter()
+const route = useRoute()
 let enteringWorkspace = false
 watch(
   () => session.user,
   (user) => {
     if (user && session.phase === 'ready' && !enteringWorkspace) {
       enteringWorkspace = true
-      void router.replace(loginDestination()).finally(() => {
+      void router.replace(postLoginDestination(route.query.returnTo)).finally(() => {
         enteringWorkspace = false
       })
     }

@@ -82,7 +82,7 @@ const allColumns = computed(() => [
 const options = computed(() => allColumns.value.map((value) => ({ label: value, value })))
 const relatedOptions = computed(() =>
   Object.keys(props.relatedColumns || {}).map((value, index) => ({
-    label: `关联表 ${index + 1}`,
+    label: `关联表 ${index + 1} · ${value.slice(0, 8)}（${(props.relatedColumns?.[value] || []).slice(0, 3).join('、')}）`,
     value,
   })),
 )
@@ -92,6 +92,48 @@ const filterError = computed(
     filters.value.some((item) => !item.column || !item.values.trim()) ||
     new Set(filters.value.map((item) => item.column)).size !== filters.value.length,
 )
+function changeJoinVersion(index: number, value: string) {
+  const join = draft.value.joins?.[index]
+  if (join) {
+    join.version_id = value
+    join.right_key = ''
+    join.amount_column = null
+  }
+}
+function availableBefore(index: number) {
+  const result = [...props.columns]
+  for (const join of (draft.value.joins || []).slice(0, index)) {
+    const fields =
+      join.kind === 'refund'
+        ? join.amount_column
+          ? [join.amount_column]
+          : []
+        : props.relatedColumns?.[join.version_id] || []
+    for (const field of fields) result.push(`${join.alias}.${field}`)
+  }
+  return result
+}
+const joinError = computed(() => {
+  const joins = draft.value.joins || []
+  if (new Set(joins.map((j) => j.version_id)).size !== joins.length)
+    return '同一个关联版本只能配置一次。'
+  if (new Set(joins.map((j) => j.alias)).size !== joins.length) return '关联字段前缀不能重复。'
+  for (const [index, j] of joins.entries()) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,19}$/.test(j.alias))
+      return '关联字段前缀须以英文字母开头，仅含字母、数字或下划线，最多20字符。'
+    if (
+      !availableBefore(index).includes(j.left_key) ||
+      !(props.relatedColumns?.[j.version_id] || []).includes(j.right_key)
+    )
+      return '请选择当前主表及关联表中存在的匹配字段。'
+    if (
+      j.kind === 'refund' &&
+      !(props.relatedColumns?.[j.version_id] || []).includes(j.amount_column || '')
+    )
+      return '请选择退款表中的金额字段。'
+  }
+  return ''
+})
 function addJoin() {
   const version = relatedOptions.value.find(
     (item) => !draft.value.joins?.some((join) => join.version_id === item.value),
@@ -113,7 +155,10 @@ function addJoin() {
 </script>
 
 <template>
-  <form class="plan-grid" @submit.prevent="!filterError && emit('save', payload())">
+  <form
+    class="plan-grid"
+    @submit.prevent="!disabled && !filterError && !joinError && emit('save', payload())"
+  >
     <label
       >统计指标<NSelect
         v-model:value="draft.metric_kind"
@@ -242,7 +287,8 @@ function addJoin() {
     <div v-for="(join, index) in draft.joins" :key="index" class="span-two plan-grid content-panel">
       <label
         >关联表<NSelect
-          v-model:value="join.version_id"
+          :value="join.version_id"
+          @update:value="(value) => changeJoinVersion(index, value)"
           :options="relatedOptions"
           :disabled="disabled"
       /></label>
@@ -264,7 +310,7 @@ function addJoin() {
       <label
         >主表关联键<NSelect
           v-model:value="join.left_key"
-          :options="columns.map((value) => ({ label: value, value }))"
+          :options="availableBefore(index).map((value) => ({ label: value, value }))"
           :disabled="disabled"
       /></label>
       <label
@@ -294,6 +340,7 @@ function addJoin() {
         >删除关联</NButton
       >
     </div>
+    <p v-if="joinError" class="span-two" role="alert">{{ joinError }}</p>
     <label class="span-two"
       >分析限制<NInput
         :value="draft.limitations.join('\n')"
@@ -302,7 +349,7 @@ function addJoin() {
         @update:value="(value) => (draft.limitations = value.split('\n').filter(Boolean))"
     /></label>
     <div v-if="!readonly" class="span-two">
-      <NButton attr-type="submit" :disabled="filterError || busy" :loading="busy"
+      <NButton attr-type="submit" :disabled="filterError || !!joinError || disabled" :loading="busy"
         >保存计划修改</NButton
       >
     </div>

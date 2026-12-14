@@ -13,7 +13,6 @@ from io import BytesIO, StringIO
 
 import sqlglot
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlglot import exp
 from sqlglot.errors import ErrorLevel, SqlglotError
 from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
@@ -22,7 +21,10 @@ from sqlglot.tokens import TokenType
 
 from app.core.exception_handlers import ApiError
 from app.modules.artifacts.errors import UploadRejected
-from app.modules.artifacts.service import discard_upload, store_upload
+from app.modules.artifacts.service import (
+    discard_unregistered_upload,
+    store_upload,
+)
 from app.modules.datasets.errors import DatasetNotFound
 from app.modules.datasets.service import (
     create_uploaded_version,
@@ -355,7 +357,11 @@ async def query_import(session, owner_id, source, data, settings):
                 session, owner_id, data.dataset_id, stored
             )
         except BaseException:
-            await asyncio.to_thread(discard_upload, stored, settings.storage_dir)
+            await asyncio.shield(
+                discard_unregistered_upload(
+                    session.bind, owner_id, stored, settings.storage_dir
+                )
+            )
             raise
     except DatasetNotFound:
         raise ApiError(404, "dataset_not_found", "数据集不存在") from None
@@ -485,24 +491,11 @@ async def freeze_query(
                 )
                 version_id = version.id
             except BaseException:
-                # commit可能已成功而响应在返回前被取消；不得删除已被固定key引用的文件。
-                async def cleanup_if_uncommitted():
-                    try:
-                        async with AsyncSession(engine) as check:
-                            committed = await check.scalar(
-                                select(QuerySnapshot.id).where(
-                                    QuerySnapshot.owner_id == owner_id,
-                                    QuerySnapshot.idempotency_key == idempotency_key,
-                                )
-                            )
-                    except Exception:
-                        return  # 提交结果不确定时保留文件，避免损坏已提交快照。
-                    if committed is None:
-                        await asyncio.to_thread(
-                            discard_upload, stored, settings.storage_dir
-                        )
-
-                await asyncio.shield(cleanup_if_uncommitted())
+                await asyncio.shield(
+                    discard_unregistered_upload(
+                        engine, owner_id, stored, settings.storage_dir
+                    )
+                )
                 raise
         detail = await read_dataset_version(session, owner_id, dataset_id, version_id)
         if detail.status in {"uploaded", "processing"}:

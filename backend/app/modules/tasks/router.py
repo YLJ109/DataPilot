@@ -156,9 +156,12 @@ async def read_events(
 
 @router.put("/{task_id}/plan", dependencies=[Depends(require_trusted_origin)])
 async def edit_plan(
-    task_id: UUID, data: PlanUpdate, user: CurrentUserDep, session: SessionDep
+    task_id: UUID, data: PlanUpdate, request: Request, user: CurrentUserDep, session: SessionDep
 ) -> TaskOutput:
-    return await update_plan(session, user.id, task_id, data)
+    return await update_plan(
+        session, user.id, task_id, data,
+        max_open_tasks=request.app.state.settings.user_max_open_tasks,
+    )
 
 
 @router.post("/{task_id}/approve", dependencies=[Depends(require_trusted_origin)])
@@ -176,8 +179,11 @@ async def supplement(
 
 
 @router.post("/{task_id}/retry", dependencies=[Depends(require_trusted_origin)])
-async def retry(task_id: UUID, user: CurrentUserDep, session: SessionDep) -> TaskOutput:
-    return await retry_task(session, user.id, task_id)
+async def retry(task_id: UUID, request: Request, user: CurrentUserDep, session: SessionDep) -> TaskOutput:
+    return await retry_task(
+        session, user.id, task_id,
+        max_open_tasks=request.app.state.settings.user_max_open_tasks,
+    )
 
 
 @router.get("/{task_id}/stream")

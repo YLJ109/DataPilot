@@ -61,32 +61,8 @@ async def create_task(
                 "pricing_unavailable",
                 "当前供应商价格未配置，暂不接受金额预算；任务使用调用次数与输出长度上限",
             )
-        await session.execute(
-            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
-            {"key": f"task-owner:{owner_id}"},
-        )
-        open_tasks = await session.scalar(
-            select(func.count())
-            .select_from(AnalysisTask)
-            .where(
-                AnalysisTask.owner_id == owner_id,
-                AnalysisTask.status.in_(
-                    [
-                        "pending",
-                        "running",
-                        "awaiting_input",
-                        "awaiting_approval",
-                        "cancelling",
-                    ]
-                ),
-            )
-        )
-        if open_tasks >= max_open_tasks:
-            raise ApiError(
-                429,
-                "task_queue_full",
-                "未结束任务数量已达到上限，请先完成或取消已有任务",
-            )
+        await lock_owner_queue(session, owner_id)
+        await check_queue_capacity(session, owner_id, max_open_tasks)
         version = None
         if data.source_id is not None:
             if data.dataset_id is None or data.dataset_version_id is not None or data.related_inputs or evaluation_plan is not None:
@@ -140,6 +116,26 @@ async def create_task(
         return TaskOutput.model_validate(task), True
 
 
+async def lock_owner_queue(session, owner_id):
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"task-owner:{owner_id}"},
+    )
+
+
+async def check_queue_capacity(session, owner_id, max_open_tasks):
+    count = await session.scalar(
+        select(func.count()).select_from(AnalysisTask).where(
+            AnalysisTask.owner_id == owner_id,
+            AnalysisTask.status.in_(
+                ["pending", "running", "awaiting_input", "awaiting_approval", "cancelling"]
+            ),
+        )
+    )
+    if count >= max_open_tasks:
+        raise ApiError(429, "task_queue_full", "未结束任务数量已达到上限，请先完成或取消已有任务")
+
+
 async def owned_command(session, owner_id, task_id):
     task = await find_owned_task(session, owner_id, task_id, for_update=True)
     if task is None:
@@ -153,13 +149,17 @@ def check_revision(task, revision):
 
 
 async def update_plan(
-    session: AsyncSession, owner_id: UUID, task_id: UUID, data: PlanUpdate
+    session: AsyncSession, owner_id: UUID, task_id: UUID, data: PlanUpdate,
+    *, max_open_tasks: int = 300,
 ) -> TaskOutput:
     async with session.begin():
+        await lock_owner_queue(session, owner_id)
         task = await owned_command(session, owner_id, task_id)
         check_revision(task, data.revision)
         if task.status not in {"awaiting_input", "awaiting_approval", "failed"}:
             raise ApiError(409, "task_not_editable", "当前任务不能修改计划")
+        if task.status == "failed":
+            await check_queue_capacity(session, owner_id, max_open_tasks)
         if isinstance(data.plan, SourceQueryPlan):
             if task.source_id is None or task.dataset_version_id is not None:
                 raise ApiError(422, "invalid_source_plan", "只有未冻结的数据源任务可以修改查询计划")
@@ -308,10 +308,7 @@ async def _continue_conversation(session, task, content, client_id=None):
 async def send_message(session, owner_id, task_id, data, settings):
     async with session.begin():
         # 与创建任务使用同一个用户配额锁，避免已完成对话重开绕过队列上限。
-        await session.execute(
-            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
-            {"key": f"task-owner:{owner_id}"},
-        )
+        await lock_owner_queue(session, owner_id)
         task = await owned_command(session, owner_id, task_id)
         previous = await session.scalar(
             select(TaskEvent).where(
@@ -344,34 +341,19 @@ async def send_message(session, owner_id, task_id, data, settings):
                 409, "call_budget_exceeded", "本次对话调用额度已用完，请新建对话"
             )
         if task.status in {"succeeded", "failed"}:
-            count = await session.scalar(
-                select(func.count())
-                .select_from(AnalysisTask)
-                .where(
-                    AnalysisTask.owner_id == owner_id,
-                    AnalysisTask.status.in_(
-                        [
-                            "pending",
-                            "running",
-                            "awaiting_input",
-                            "awaiting_approval",
-                            "cancelling",
-                        ]
-                    ),
-                )
-            )
-            if count >= settings.user_max_open_tasks:
-                raise ApiError(429, "task_queue_full", "未结束任务数量已达到上限")
+            await check_queue_capacity(session, owner_id, settings.user_max_open_tasks)
         await _continue_conversation(session, task, data.content, data.client_id)
         await session.flush()
         return TaskOutput.model_validate(task)
 
 
-async def retry_task(session, owner_id, task_id):
+async def retry_task(session, owner_id, task_id, *, max_open_tasks=300):
     async with session.begin():
+        await lock_owner_queue(session, owner_id)
         task = await owned_command(session, owner_id, task_id)
         if task.status != "failed":
             raise ApiError(409, "retry_unavailable", "只能重试失败任务")
+        await check_queue_capacity(session, owner_id, max_open_tasks)
         task.status = "pending"
         task.error_code = None
         task.finished_at = None

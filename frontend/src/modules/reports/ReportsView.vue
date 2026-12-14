@@ -242,7 +242,13 @@ onBeforeUnmount(() => controller?.abort())
           ><NTag :type="report.status === 'published' ? 'success' : 'warning'">{{
             report.status === 'published' ? '已验证' : '依据已失效'
           }}</NTag
-          ><span class="grow" /><RouterLink :to="`/runs/${report.task_id}`">运行详情</RouterLink>
+          ><span class="grow" /><RouterLink
+            :to="{
+              path: `/runs/${report.task_id}`,
+              query: { source: 'report', sourceId: report.id },
+            }"
+            >运行详情</RouterLink
+          >
         </div>
         <div class="metric-summary">
           <div>
