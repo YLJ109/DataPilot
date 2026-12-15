@@ -1,0 +1,10 @@
+version = 1
+name = "DataPilot"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "启动接口"
+icon = "run"
+command = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/start-api.ps1'

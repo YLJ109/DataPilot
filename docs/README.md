@@ -4,6 +4,8 @@
 
 ## 本地启动
 
+Codex 项目操作“启动接口”调用 `scripts/start-api.ps1`，固定进入当前仓库 backend，使用现有虚拟环境并监听 `http://127.0.0.1:8001`；Swagger 地址为 `/docs`。端口被占用时直接报错，不停止其他项目。先确保 PostgreSQL 已运行；该操作仅启动 API，不启动分析队列。手动启动可在项目根目录执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/start-api.ps1`。下方手动命令中的 8000 为默认示例端口，使用项目按钮时以 8001 为准；前端代理须设置 `API_PROXY_URL=http://127.0.0.1:8001`。
+
 使用现有 `backend/.venv` 和前端环境，不另建一套。以下命令在项目根目录执行；每个长期服务独立终端。根目录 `.env` 保存 PostgreSQL 密码，后端 `backend/.env` 参照 `.env.example` 配置，真实密钥不得提交。
 
 ```powershell

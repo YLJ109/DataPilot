@@ -1844,6 +1844,7 @@ rag/
 </details></div><p id="search-status" role="status" aria-live="polite"></p><div id="empty" hidden>没有找到匹配内容。试试“依赖”“锁文件”或“虚拟环境”，也可以清空搜索。</div><article data-document="README"><section class="chapter"><h1 id="README">DataPilot 运行与开发</h1>
 <p>本文为当前配置、启动、验证和运维入口。实际结果与未验收项见 <a href="#handoff">handoff.md</a>，产品范围以 <a href="project-overview.md">project-overview.md</a> 为准；原编号教程保留作学习参考。</p>
 </section><section class="chapter"><h2 id="README-2">本地启动</h2>
+<p>Codex 项目操作“启动接口”调用 <code>scripts/start-api.ps1</code>，固定进入当前仓库 backend，使用现有虚拟环境并监听 <code>http://127.0.0.1:8001</code>；Swagger 地址为 <code>/docs</code>。端口被占用时直接报错，不停止其他项目。先确保 PostgreSQL 已运行；该操作仅启动 API，不启动分析队列。手动启动可在项目根目录执行 <code>powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/start-api.ps1</code>。下方手动命令中的 8000 为默认示例端口，使用项目按钮时以 8001 为准；前端代理须设置 <code>API_PROXY_URL=http://127.0.0.1:8001</code>。</p>
 <p>使用现有 <code>backend/.venv</code> 和前端环境，不另建一套。以下命令在项目根目录执行；每个长期服务独立终端。根目录 <code>.env</code> 保存 PostgreSQL 密码，后端 <code>backend/.env</code> 参照 <code>.env.example</code> 配置，真实密钥不得提交。</p>
 <pre><code class="language-powershell">docker compose up -d postgres
 cd backend
@@ -1958,6 +1959,7 @@ docker compose -f compose.yaml -f compose.app.yaml up -d
 </section></article><article data-document="handoff"><section class="chapter"><h1 id="handoff">当前工程与验收状态</h1>
 <p>更新：2026-12-15。本文为当前唯一交接状态；旧阶段记录已合并，完整目标见 <a href="project-overview.md">project-overview.md</a>，桌面规范见 <a href="frontend-design.md">frontend-design.md</a>，运行入口见 <a href="#README">README.md</a>。不以文件数或百分比声称完成，不把受控模型测试称为真实模型验收。</p>
 </section><section class="chapter"><h2 id="handoff-2">2026-12-15 聊天与统计复核修复</h2>
+<p>后续启动按钮修复：项目原无.codex本地环境配置，新增“启动接口”操作及scripts/start-api.ps1；由脚本自身位置定位backend与现有虚拟环境，固定8001、端口占用拒绝、WORKER_ENABLED=false，退出恢复调用方环境。用户明确要求启动接口后，仅启动原PostgreSQL容器与API，真实/ready返回ready；未启动前端/分析worker，不领取历史队列。配置TOML解析和diff检查通过；桌面按钮点击本身未实测，需客户端重新加载项目操作。其他项目服务未停止。</p>
 <p>三条线检查统计复核、任务预算及聊天交互。通用统计Verifier补齐与Planner一致的明确口径：非空编号去重无需源列唯一，用户明确有效数值记录均值时不追加完整客单价要求；保留业务证据冲突unknown、数值引用、覆盖范围与程序检查。实际create_agent请求专项核对完整追加问题、正确角色提示以及passed/failed/unknown结果不被强制改写，不代表供应商已经遵守新增提示。</p>
 <p>任务详情按应用真实模型/工具上限提供conversation_budget_exhausted及剩余次数，不在前端硬编码16。稳定对话耗尽时显示明确说明及新对话入口，禁用无效追问；不改变执行器预算预占、累计计数与可复用缓存的恢复重试。另修复发送期间用户编辑的新草稿被旧请求成功响应清空的问题。</p>
 <p>本轮未启动项目服务、数据库或容器，未领取历史队列、修改用户任务或调用供应商，维持用户此前关闭项目状态。最终后端默认全量453项通过、127项因未启用数据库/容器跳过；预算与角色请求专项20项也通过（与全量重叠）。前端38文件206项通过，类型检查与生产构建、Ruff通过；修改范围ESLint/Oxlint及diff检查通过。真实模型报告发布、数据库/容器集成回归及浏览器实录未在本轮验收，不称全项目已无缺陷。</p>
@@ -5277,7 +5279,7 @@ async def upload_version(
 <p>在 POST /api/v1/datasets/{dataset_id}/versions 填入 id 并选择文件，执行两次。Swagger 同源请求带 Origin 时可直接使用；如果写接口报 untrusted_origin，先看 Network 的 Origin，不要删掉来源校验。使用现有前端同源代理调用可保留正常的 Origin。</p>
 <p>预期两次均 201，version_no 分别 1 和 2，status 都为 uploaded，id 不同；storage 中出现两个随机文件名。响应不包含服务器绝对路径。空文件 422，非 csv/xlsx 扩展名 415，超过 10 MiB 的文件 413；这些失败不创建版本。此时尚未解析数字，也没有质量报告或前端上传页面。</p>
 <p>反馈两次成功响应与 alembic check 结果即可；助手随后查看实际保存代码并补测试，验证越权、版本分配和失败回滚。真实并发、请求中断、提交结果不确定和残留清理尚未验收，不要求你现在反复手动造同类案例。</p>
-</section></article><div class="pager"><button id="previous">上一段</button><span id="part-count"></span><button id="next">下一段</button></div><footer>更新：2026-12-10 · Markdown 为维护源 · 内容校验：fba12fcb5ea6a45b<br>实际测试与未验收项见当前进度；模拟模型不代表真实模型质量。</footer></main></div><button id="top" aria-label="返回顶部">回到顶部 ↑</button><script>
+</section></article><div class="pager"><button id="previous">上一段</button><span id="part-count"></span><button id="next">下一段</button></div><footer>更新：2026-12-10 · Markdown 为维护源 · 内容校验：905b86cd2d4f90c5<br>实际测试与未验收项见当前进度；模拟模型不代表真实模型质量。</footer></main></div><button id="top" aria-label="返回顶部">回到顶部 ↑</button><script>
 const search=document.querySelector('#search'),status=document.querySelector('#search-status'),overview=document.querySelector('#project-overview');
 const chapters=[...document.querySelectorAll('.chapter')],articles=[...document.querySelectorAll('article')],links=[...document.querySelectorAll('nav a')];
 const texts=chapters.map(x=>x.textContent.toLowerCase());let current=0;
