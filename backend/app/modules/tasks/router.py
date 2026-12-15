@@ -99,13 +99,14 @@ async def service_status(user: CurrentUserDep, session: SessionDep, response: Re
 
 @router.get("/{task_id}")
 async def read_task(
-    task_id: UUID, user: CurrentUserDep, session: SessionDep
+    task_id: UUID, request: Request, user: CurrentUserDep, session: SessionDep
 ) -> TaskDetail:
     task = await find_owned_task(session, user.id, task_id)
     if task is None:
         raise ApiError(404, "task_not_found", "任务不存在")
     steps = await list_steps(session, task.id)
     detail = TaskDetail.model_validate(task)
+    detail.set_conversation_budget(request.app.state.settings)
     detail.steps = [StepOutput.model_validate(step) for step in steps]
     detail.usage = await summarize_usage(session, task.id, task.model_call_count)
     from app.modules.tasks.conversation import conversation_messages

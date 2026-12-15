@@ -13,8 +13,15 @@ const props = defineProps<{
 const draft = ref('')
 const end = ref<HTMLElement>()
 let clientId = crypto.randomUUID()
-const canSend = computed(() =>
-  ['awaiting_input', 'awaiting_approval', 'succeeded', 'failed'].includes(props.task.status),
+const budgetExhausted = computed(
+  () =>
+    props.task.conversation_budget_exhausted === true &&
+    ['awaiting_input', 'awaiting_approval', 'succeeded', 'failed'].includes(props.task.status),
+)
+const canSend = computed(
+  () =>
+    props.task.conversation_budget_exhausted !== true &&
+    ['awaiting_input', 'awaiting_approval', 'succeeded', 'failed'].includes(props.task.status),
 )
 const messages = computed<ChatMessage[]>(() =>
   props.task.messages?.length
@@ -79,7 +86,12 @@ watch(
 async function submit() {
   if (!canSend.value || props.busy || !draft.value.trim()) return
   const identifier = props.task.id
-  if ((await props.send(draft.value.trim(), clientId)) && props.task.id === identifier)
+  const submittedDraft = draft.value
+  if (
+    (await props.send(submittedDraft.trim(), clientId)) &&
+    props.task.id === identifier &&
+    draft.value === submittedDraft
+  )
     draft.value = ''
 }
 </script>
@@ -148,6 +160,10 @@ async function submit() {
         <div class="conversation-meta"><strong>分析智能体</strong></div>
         <slot name="failure" />
       </article>
+      <article v-if="budgetExhausted" class="conversation-message assistant" role="status">
+        <p>本次对话额度已用完，请新建对话继续。</p>
+        <RouterLink to="/analysis">新对话 →</RouterLink>
+      </article>
       <div ref="end" />
     </div>
     <form class="conversation-composer" @submit.prevent="submit">
@@ -166,9 +182,11 @@ async function submit() {
         :placeholder="
           canSend
             ? '直接继续提问，无需重新选择数据…'
-            : task.status === 'cancelled'
-              ? '对话已取消，请新建对话'
-              : '等待当前回复完成…'
+            : budgetExhausted
+              ? '本次对话额度已用完，请新建对话继续'
+              : task.status === 'cancelled'
+                ? '对话已取消，请新建对话'
+                : '等待当前回复完成…'
         "
       />
       <NButton

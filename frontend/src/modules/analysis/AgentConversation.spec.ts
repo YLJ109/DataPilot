@@ -221,3 +221,49 @@ it('没有对应消息时只在待确认阶段兜底展示计划', async () => {
   expect(wrapper.find('.plan-message').exists()).toBe(false)
   wrapper.unmount()
 })
+
+it('发送期间编辑的新草稿不会被旧请求成功响应清空', async () => {
+  let resolve!: (value: boolean) => void
+  const send = vi.fn<(content: string, id: string) => Promise<boolean>>(
+    () =>
+      new Promise<boolean>((done) => {
+        resolve = done
+      }),
+  )
+  const wrapper = mount(AgentConversation, { props: { task, busy: false, send } })
+  await wrapper.get('textarea').setValue('第一条问题')
+  await wrapper.get('form').trigger('submit')
+  await wrapper.get('textarea').setValue('补充的新问题')
+  resolve(true)
+  await flushPromises()
+  expect(wrapper.get('textarea').element.value).toBe('补充的新问题')
+  wrapper.unmount()
+})
+
+it('服务端明确额度耗尽时提示新建对话且不提交追问', async () => {
+  const send = vi.fn<(content: string, id: string) => Promise<boolean>>().mockResolvedValue(true)
+  const wrapper = mount(AgentConversation, {
+    props: { task: { ...task, conversation_budget_exhausted: true }, busy: false, send },
+    global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+  })
+  expect(wrapper.text()).toContain('本次对话额度已用完，请新建对话继续')
+  expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
+  await wrapper.get('form').trigger('submit')
+  expect(send).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
+it('最后一次调用正在处理中时不提前显示额度耗尽', () => {
+  const wrapper = mount(AgentConversation, {
+    props: {
+      task: { ...task, status: 'running', conversation_budget_exhausted: true },
+      busy: false,
+      send: vi.fn<(content: string, id: string) => Promise<boolean>>(),
+    },
+  })
+  expect(wrapper.text()).toContain('智能体正在处理')
+  expect(wrapper.text()).not.toContain('本次对话额度已用完')
+  expect(wrapper.get('textarea').attributes('placeholder')).toBe('等待当前回复完成…')
+  expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
+  wrapper.unmount()
+})

@@ -85,6 +85,17 @@ class TaskOutput(BaseModel):
 
 
 class TaskDetail(TaskOutput):
+    conversation_budget_exhausted: bool = False
+    model_calls_remaining: int = 0
+    tool_calls_remaining: int = 0
+
+    def set_conversation_budget(self, settings) -> None:
+        self.model_calls_remaining = max(0, settings.task_max_model_calls - self.model_call_count)
+        self.tool_calls_remaining = max(0, settings.task_max_tool_calls - self.tool_call_count)
+        self.conversation_budget_exhausted = (
+            self.model_calls_remaining == 0 or self.tool_calls_remaining == 0
+        )
+
     messages: list[dict] = Field(default_factory=list)
     usage: dict = Field(default_factory=dict)
     # 默认空列表：ORM 任务对象本身没有 steps 属性，路由查出步骤后再填入

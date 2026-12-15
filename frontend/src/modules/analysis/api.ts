@@ -81,6 +81,7 @@ export interface Step {
   finished_at: string | null
 }
 export interface Task {
+  conversation_budget_exhausted?: boolean
   budget_cents?: number
   messages?: ChatMessage[]
   id: string
