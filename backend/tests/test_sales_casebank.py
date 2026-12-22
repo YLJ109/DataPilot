@@ -26,3 +26,26 @@ def test_frozen_sales_standards(case):
     assert independent_check(rows, plan, result)["passed"]
     score = score_artifact(case, {"calculation": result})
     assert score["correct"], score
+
+
+@pytest.mark.parametrize(
+    "case",
+    [c for c in BANK["cases"] if not c.get("expected_error")],
+    ids=lambda c: c["question"],
+)
+@pytest.mark.parametrize("fault", ["cent", "duplicate"])
+def test_independent_review_rejects_mutated_sales(case, fault):
+    from decimal import Decimal
+
+    with (FIXTURES / "sales.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    plan = AnalysisPlan.model_validate(case["plan"]).model_dump(mode="json")
+    result = calculate(rows, plan)
+    assert independent_check(rows, plan, result)["passed"]
+    if fault == "cent":
+        result["comparison_total"] = str(
+            Decimal(result["comparison_total"]) + Decimal("0.01")
+        )
+    else:
+        result["groups"].append(dict(result["groups"][0]))
+    assert not independent_check(rows, plan, result)["passed"]
