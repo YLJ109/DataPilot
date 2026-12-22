@@ -21,8 +21,17 @@ pytestmark = pytest.mark.skipif(
 @pytest.mark.parametrize("mode", ["normal", "sorted", "tampered"])
 def test_code_execution_uses_authoritative_reference_order(tmp_path, monkeypatch, mode):
     observations = []
+    leases = []
+
+    async def claim_lease(settings, task_id, fencing):
+        # 受控执行器也要在首次计算前取得当前任务的租约。
+        assert fencing > 0
+        leases.append((task_id, fencing))
 
     async def execute(settings, identifier, rows, plan, code=None):
+        assert len(leases) == 1
+        task_id, fencing = leases[0]
+        assert identifier.startswith(f"{task_id}-r1-f{fencing}")
         result = calculate(rows, plan)
         if code == "sorted":
             result["groups"].sort(key=lambda item: abs(Decimal(item["delta"])), reverse=True)
@@ -64,6 +73,7 @@ def test_code_execution_uses_authoritative_reference_order(tmp_path, monkeypatch
             output["data"] = {"status": "passed", "issues": []}
         return output
 
+    monkeypatch.setattr(pipeline, "claim_execution_lease", claim_lease)
     monkeypatch.setattr(pipeline, "execute", execute)
     monkeypatch.setattr(pipeline, "run_role", role)
 
@@ -77,6 +87,7 @@ def test_code_execution_uses_authoritative_reference_order(tmp_path, monkeypatch
             assert await run_once(factory, settings, "reference-order-test")
             final = (await owner.get(endpoint)).json()
             assert final["status"] == "succeeded", final
+            assert len(leases) == 1 and leases[0][0] == task["id"].replace("-", "")
             assert len(observations) == 1
             assert (await owner.get("/api/v1/reports")).json()["total"] == 1
 
