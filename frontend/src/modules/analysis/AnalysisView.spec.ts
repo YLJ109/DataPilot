@@ -6,6 +6,7 @@ import type { Pinia } from 'pinia'
 import { useAnalysisContextStore } from './contextStore'
 import { NButton } from 'naive-ui'
 import {
+  deleteConversation,
   getAgentServiceStatus,
   getTask,
   listTasks,
@@ -23,6 +24,7 @@ import PlanSummary from './PlanSummary.vue'
 
 vi.mock('./api', async (load) => ({
   ...(await load<typeof import('./api')>()),
+  deleteConversation: vi.fn<typeof deleteConversation>(),
   getTask: vi.fn<typeof getTask>(),
   loadExampleData: vi.fn<typeof loadExampleData>(),
   createTask: vi.fn<typeof createTask>(),
@@ -563,3 +565,21 @@ it.each(['failed', 'awaiting_input'])(
     expect(bubble.find('a[href^="/reports"]').exists()).toBe(false)
   },
 )
+
+it('删除对话需确认，删除当前对话后返回新对话', async () => {
+  await page()
+  const button = wrapper.get('button[title="删除对话"]')
+  await button.trigger('click')
+  await flushPromises()
+  expect(deleteConversation).not.toHaveBeenCalled()
+  const confirm = Array.from(document.querySelectorAll('button')).find(
+    (button) => button.textContent?.trim() === '删除',
+  )
+  expect(confirm).toBeTruthy()
+  vi.mocked(listTasks).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
+  confirm!.click()
+  await flushPromises()
+  expect(deleteConversation).toHaveBeenCalledWith('task-1')
+  expect(wrapper.vm.$route.path).toBe('/analysis')
+  expect(wrapper.find('button[title="删除对话"]').exists()).toBe(false)
+})

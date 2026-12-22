@@ -121,6 +121,18 @@
   align-items: center;
   gap: 8px;
 }
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.history-row .task-item {
+  flex: 1;
+  min-width: 0;
+}
+.history-row .n-button:hover {
+  color: #c53030;
+}
 .task-item {
   display: flex;
   flex-direction: column;

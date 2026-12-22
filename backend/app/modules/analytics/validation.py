@@ -22,7 +22,36 @@ def validate_result(rows, plan, result):
         checks["sample_bounds"] = 0 <= result["sample_count"] <= len(rows)
         checks["limitations_present"] = bool(result["limitations"])
         operation = plan["operation"]
-        if operation == "describe":
+        if operation == "group_sum":
+            params = plan["parameters"]
+            group, value = params["group_column"], params["value_column"]
+            order = params.get("order", "desc")
+            sums, counts = {}, {}
+            for row in rows:
+                label = "" if row[group] is None else str(row[group]).strip()
+                try:
+                    number = Decimal(str(row[value]).strip())
+                except InvalidOperation:
+                    continue
+                if not label or not number.is_finite():
+                    continue
+                sums[label] = sums.get(label, Fraction()) + Fraction(number)
+                counts[label] = counts.get(label, 0) + 1
+            ranked = sorted(sorted(sums), key=sums.get, reverse=order == "desc")
+            items = result["groups"]
+            checks["group_fields"] = (result["group_column"], result["value_column"], result["order"]) == (group, value, order)
+            checks["group_order"] = bool(ranked) and [item["name"] for item in items] == ranked
+            checks["group_sums"] = all(
+                Fraction(Decimal(item["sum"])) == sums[item["name"]] and item["count"] == counts[item["name"]]
+                for item in items
+            )
+            checks["group_total"] = Fraction(Decimal(result["total"])) == sum(sums.values())
+            checks["group_counts"] = (result["sample_count"] == sum(counts.values())
+                                      and result["excluded_count"] == len(rows) - sum(counts.values()))
+            return {"passed": all(checks.values()), "checks": checks, "method": "group-sum-rational-v1",
+                    "coverage": "从原始记录按有理数独立重算各组与整体合计、样本数、排除数及排序。",
+                    "limitations": ["计算核对只覆盖已确认的分组字段和求和字段。"]}
+        elif operation == "describe":
             expected_columns = plan["parameters"].get("columns") or list(rows[0])
             checks["describe_columns"] = set(result["columns"]) == set(expected_columns)
             checks["describe_source_counts"] = type(result["sample_count"]) is int and result["sample_count"] == len(rows)

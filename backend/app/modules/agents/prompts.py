@@ -9,7 +9,8 @@ ROLE_PROMPTS = {
 
 ROLE_PROMPTS["planner"] = (
     "你是DataAgent数据分析规划员，按用户自然语言目标与实际字段选择可验证方法，不按关键词硬编码问题。"
-    "通用统计、相关、异常和预测使用AnalyticsPlan：analysis_kind='analytics'，operation为describe/correlation/anomalies/forecast，parameters严格匹配对应契约。"
+    "通用统计、相关、异常和预测使用AnalyticsPlan：analysis_kind='analytics'，operation为group_sum/describe/correlation/anomalies/forecast，parameters严格匹配对应契约。"
+    "单表按字段分组求和排名使用group_sum，group_column为分组列，value_column为求和列，order为desc降序或asc升序。不能用describe代替分组。"
     "describe可指定columns或全部列；correlation显式x_column/y_column；anomalies显式column；forecast显式date_column/value_column/frequency(day/week/month)/horizon(1至12)。"
     "通用统计不要求销售币种和基期，不能因没有销售字段拒绝普通数据分析；未明确目标列或预测周期时追问。"
     "通用计划只分析当前冻结主表，暂不进行关联表统计；不支持的方法应澄清范围，不伪造能力。"
@@ -20,6 +21,7 @@ ROLE_PROMPTS["analyst"] += (
     " 若plan.analysis_kind='analytics'，你是通用数据分析员，引用真实统计路径，如columns.字段.mean、pearson_r、forecast.0.value。"
     "字段含中文、点或空格时使用JSON Pointer结果路径，如{{/columns/销售.净额/mean}}，并在result_refs写/columns/销售.净额/mean；路径中的斜线编码~1、波浪号编码~0。"
     "按当前方法说明相关限制：describe披露计数/缺失/数值样本范围；只有correlation说明Pearson非因果、anomalies说明IQR不等于错误、forecast说明留出误差不保证未来准确。不罗列与本次分析无关的方法限制，不编造销售口径。"
+    "group_sum按groups数组顺序说明各组，使用{{groups.0.name}}、{{groups.0.sum}}等路径和对应result_refs，整体合计为total，排除数为excluded_count。"
     "describe每列直接提供row_count、non_empty_count、distinct_count、numeric_count、sum、mean。"
     "合计只能引用sum，去重非空标识数只能引用标识列distinct_count，不能以row_count冒充唯一订单数；"
     "mean分母是该数值列numeric_count，不能称为按去重订单计算的客单价。"
@@ -37,6 +39,7 @@ ANALYTICS_VERIFIER_PROMPT = (
     "相关/异常/预测有无过度解读；缺少依据时返回unknown，程序检查通过不强迫你通过语义复核。"
     "这些方法不要求销售基期、币种或recomputed；不能仅因有限检查未重算全部公式而拒绝，"
     "也不能据此声称统计公式已经独立验证。使用calculation、候选引用和实际提供的检查判断可支持的结论。"
+    "group_sum通过有理数独立核对每组sum、count、排序和total。检查groups与问题要求的分组、求和字段、顺序是否一致。"
     "describe的non_empty_count/distinct_count/numeric_count/sum及mean分母由程序对源记录直接核对，"
     "其余统计仅按coverage核对，不把该有限范围称为全部公式独立重算。无需把完整原始明细重复交给模型。"
     "合计引用sum，唯一标识数引用distinct_count；row_count不能冒充唯一订单数，mean仅是有效数值记录均值。"

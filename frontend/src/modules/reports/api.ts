@@ -70,7 +70,18 @@ export interface ForecastResult {
   model: { method: string; intercept: number; slope: number }
   limitations: string[]
 }
+export interface GroupSumResult {
+  group_column: string
+  value_column: string
+  order: 'asc' | 'desc'
+  groups: { name: string; sum: string; count: number }[]
+  total: string
+  sample_count: number
+  excluded_count: number
+  limitations: string[]
+}
 export type AnalyticsCalculation =
+  | (GroupSumResult & { operation: 'group_sum' })
   | (DescribeResult & { operation: 'describe' })
   | (CorrelationResult & { operation: 'correlation' })
   | (AnomaliesResult & { operation: 'anomalies' })
@@ -119,7 +130,7 @@ export interface AnalyticsReportContent extends Omit<
 > {
   analysis_kind: 'analytics'
   plan: AnalyticsPlan
-  calculation: DescribeResult | CorrelationResult | AnomaliesResult | ForecastResult
+  calculation: GroupSumResult | DescribeResult | CorrelationResult | AnomaliesResult | ForecastResult
 }
 export interface SalesCalculation {
   baseline_total: string | null

@@ -60,7 +60,7 @@ export function useAnalysis() {
     listController = request
     listPending = true
     try {
-      const result = await listTasks(page.value, request.signal, query.value)
+      const result = await listTasks(page.value, request.signal, query.value, '', true)
       if (!request.signal.aborted) {
         tasks.value = result.items
         total.value = result.total

@@ -34,6 +34,7 @@ from app.modules.tasks.service import (
     approve_task,
     cancel_task,
     create_task,
+    delete_conversation,
     retry_task,
     send_message,
     supplement_task,
@@ -80,14 +81,21 @@ async def list_tasks(
     page_size: Annotated[int, Query(ge=1, le=50)] = 20,
     q: Annotated[str, Query(max_length=200)] = "",
     status: TaskStatus | None = None,
+    chat_only: bool = False,
 ) -> TaskPage:
-    items, total = await list_tasks_page(session, user.id, page, page_size, q, status)
+    items, total = await list_tasks_page(session, user.id, page, page_size, q, status, chat_only)
     return TaskPage(
         items=[TaskOutput.model_validate(item) for item in items],
         total=total,
         page=page,
         page_size=page_size,
     )
+
+
+@router.delete("/{task_id}/conversation", status_code=204, dependencies=[Depends(require_trusted_origin)])
+async def remove_conversation(task_id: UUID, user: CurrentUserDep, session: SessionDep):
+    await delete_conversation(session, user.id, task_id)
+    return Response(status_code=204)
 
 
 @router.get("/service-status")

@@ -11,6 +11,7 @@ from app.modules.analytics.schemas import (
     CorrelationParameters,
     DescribeParameters,
     ForecastParameters,
+    GroupSumParameters,
 )
 from app.modules.validation.claims import claim_format_issues
 
@@ -105,14 +106,14 @@ class AnalysisPlan(Contract):
 
 class AnalyticsPlan(Contract):
     analysis_kind: Literal["analytics"] = "analytics"
-    operation: Literal["describe", "correlation", "anomalies", "forecast"]
-    parameters: DescribeParameters | CorrelationParameters | AnomalyParameters | ForecastParameters
+    operation: Literal["group_sum", "describe", "correlation", "anomalies", "forecast"]
+    parameters: GroupSumParameters | DescribeParameters | CorrelationParameters | AnomalyParameters | ForecastParameters
     evidence_ids: list[str] = Field(default_factory=list, max_length=30)
     limitations: list[str] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode="after")
     def operation_parameters_match(self) -> Self:
-        expected = {"describe": DescribeParameters, "correlation": CorrelationParameters,
+        expected = {"group_sum": GroupSumParameters, "describe": DescribeParameters, "correlation": CorrelationParameters,
                     "anomalies": AnomalyParameters, "forecast": ForecastParameters}[self.operation]
         if not isinstance(self.parameters, expected):
             raise ValueError("通用分析操作与参数类型不匹配")

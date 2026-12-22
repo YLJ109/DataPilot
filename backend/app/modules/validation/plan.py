@@ -3,7 +3,7 @@ def validate_plan_columns(plan, base_profile, related_profiles):
     if getattr(plan, "analysis_kind", None) == "analytics":
         parameters = plan.parameters.model_dump()
         required = (parameters.get("columns") or list(columns)) if plan.operation == "describe" else [
-            parameters[key] for key in ("column", "x_column", "y_column", "date_column", "value_column") if key in parameters
+            parameters[key] for key in ("group_column", "column", "x_column", "y_column", "date_column", "value_column") if key in parameters
         ]
         if not set(required) <= columns:
             raise ValueError("通用分析计划包含不存在的字段")

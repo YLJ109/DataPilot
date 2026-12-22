@@ -5,6 +5,8 @@ export function planText(plan: Plan): string {
   if (plan.analysis_kind === 'analytics') {
     const p = plan.parameters
     switch (plan.operation) {
+      case 'group_sum':
+        return `按${p.group_column}分组，汇总${p.value_column}，按合计${p.order === 'asc' ? '升序' : '降序'}排列。`
       case 'describe':
         return `汇总${p.columns?.length ? p.columns.join('、') : '全部适用字段'}的数量、缺失和分布情况。`
       case 'correlation':

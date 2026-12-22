@@ -17,9 +17,7 @@ const series = (value: unknown, decimal: boolean) =>
     (item) =>
       record(item) &&
       typeof item.period === 'string' &&
-      (decimal
-        ? decimalText(item.value)
-        : finite(item.value)),
+      (decimal ? decimalText(item.value) : finite(item.value)),
   )
 export function taskCalculation(task: Task | null): AnalyticsCalculation | null {
   if (
@@ -52,6 +50,22 @@ export function taskCalculation(task: Task | null): AnalyticsCalculation | null 
     return null
   const operation = task.plan.operation
   let valid = false
+  if (operation === 'group_sum')
+    valid =
+      typeof value.group_column === 'string' &&
+      typeof value.value_column === 'string' &&
+      (value.order === 'asc' || value.order === 'desc') &&
+      count(value.excluded_count) &&
+      decimalText(value.total) &&
+      Array.isArray(value.groups) &&
+      value.groups.length > 0 &&
+      value.groups.every(
+        (item) =>
+          record(item) &&
+          typeof item.name === 'string' &&
+          count(item.count) &&
+          decimalText(item.sum),
+      )
   if (operation === 'describe')
     valid =
       record(value.columns) &&
@@ -68,9 +82,7 @@ export function taskCalculation(task: Task | null): AnalyticsCalculation | null 
           ['non_empty_count', 'distinct_count'].every(
             (key) => column[key] === undefined || count(column[key]),
           ) &&
-          (column.sum === undefined ||
-            column.sum === null ||
-            decimalText(column.sum)),
+          (column.sum === undefined || column.sum === null || decimalText(column.sum)),
       )
   if (operation === 'correlation')
     valid =

@@ -90,8 +90,13 @@ async def list_tasks_page(
     page_size: int,
     q: str = "",
     status: str | None = None,
+    chat_only: bool = False,
 ) -> tuple[list[AnalysisTask], int]:
     conditions = [AnalysisTask.owner_id == owner_id]
+    if chat_only:
+        conditions.append(~select(TaskEvent.id).where(
+            TaskEvent.task_id == AnalysisTask.id, TaskEvent.type == "conversation_deleted"
+        ).exists())
     if q:
         conditions.append(AnalysisTask.question.icontains(q, autoescape=True))
     if status:
@@ -234,7 +239,15 @@ async def claim_next_task(
             select(AnalysisTask)
             .where(
                 claimable,
-                *([AnalysisTask.created_at >= created_after] if created_after is not None else []),
+                *([or_(
+                    AnalysisTask.created_at >= created_after,
+                    select(TaskEvent.id).where(
+                        TaskEvent.task_id == AnalysisTask.id,
+                        TaskEvent.type == "group_sum_replan",
+                        TaskEvent.created_at >= created_after,
+                        TaskEvent.payload["revision"].as_integer() == AnalysisTask.plan_revision,
+                    ).exists(),
+                )] if created_after is not None else []),
                 or_(
                     AnalysisTask.status == "cancelling",
                     and_(owner_running < max_per_owner, global_running < max_running),

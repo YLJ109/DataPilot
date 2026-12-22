@@ -16,7 +16,29 @@ const exclusions = (value: NumericExclusions) =>
 </script>
 <template>
   <section class="analytics-result">
-    <template v-if="result.operation === 'describe'"
+    <template v-if="result.operation === 'group_sum'">
+      <h3>{{ result.value_column }}合计 · {{ result.total }}</h3>
+      <div class="result-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ result.group_column }}</th>
+              <th>有效行数</th>
+              <th>{{ result.value_column }}合计</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="group in result.groups" :key="group.name">
+              <th>{{ group.name }}</th>
+              <td>{{ group.count }}</td>
+              <td>{{ group.sum }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>有效 {{ result.sample_count }} 行 · 排除 {{ result.excluded_count }} 行</p>
+    </template>
+    <template v-else-if="result.operation === 'describe'"
       ><h3>描述统计 · {{ result.sample_count }} 行</h3>
       <div class="result-scroll">
         <table>
@@ -42,7 +64,7 @@ const exclusions = (value: NumericExclusions) =>
               <td>{{ column.non_empty_count ?? '—' }}</td>
               <td>{{ column.distinct_count ?? '—' }}</td>
               <td>{{ column.numeric_count }} / {{ column.row_count }}</td>
-              <td>{{ column.sum === undefined ? '历史结果未提供' : column.sum ?? '不适用' }}</td>
+              <td>{{ column.sum === undefined ? '历史结果未提供' : (column.sum ?? '不适用') }}</td>
               <td>{{ number(column.min) }}</td>
               <td>{{ number(column.max) }}</td>
               <td>{{ number(column.mean) }}</td>
@@ -54,7 +76,9 @@ const exclusions = (value: NumericExclusions) =>
           </tbody>
         </table>
       </div>
-      <p class="muted">均值以有效数字数量为分母；不同值按去除首尾空白后的非空文本去重，不自动等同业务订单数。金额缺失时，字段均值不代表完整客单价。</p></template
+      <p class="muted">
+        均值以有效数字数量为分母；不同值按去除首尾空白后的非空文本去重，不自动等同业务订单数。金额缺失时，字段均值不代表完整客单价。
+      </p></template
     >
     <template v-else-if="result.operation === 'correlation'"
       ><h3>Pearson 相关分析</h3>

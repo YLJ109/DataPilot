@@ -20,6 +20,12 @@ async def execute(operation, dataset_id, version_id, parameters, request, respon
     return result
 
 
+@router.post("/group_sum")
+async def group_sum(dataset_id: UUID, version_id: UUID, parameters: schemas.GroupSumParameters,
+                    request: Request, response: Response, user: CurrentUserDep, session: Session):
+    return await execute("group_sum", dataset_id, version_id, parameters, request, response, user, session)
+
+
 @router.post("/describe")
 async def describe(dataset_id: UUID, version_id: UUID, parameters: schemas.DescribeParameters,
                    request: Request, response: Response, user: CurrentUserDep, session: Session):

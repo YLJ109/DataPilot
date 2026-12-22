@@ -4,6 +4,8 @@
 
 ## 本地启动
 
+Windows 本机已有开发环境时，打开 Docker Desktop，双击仓库根目录的 `start.cmd`。浏览器访问 [DataPilot](http://127.0.0.1:5174/login)。启动器使用 5174 前端、8001 API、8090 执行器和 15432 开发库，并运行文件解析及分析 Worker。默认领取启动后的新任务。旧描述统计误用于明确分组求和时，用户主动重试会创建新的待确认计划。关闭窗口或按 Ctrl+C 停止本次启动的服务。启动前已运行的数据库会保留。日志保存在 `backend/storage/launcher/`。
+
 Codex 项目操作“启动接口”调用 `scripts/start-api.ps1`，固定进入当前仓库 backend，使用现有虚拟环境并监听 `http://127.0.0.1:8001`；Swagger 地址为 `/docs`。端口被占用时直接报错，不停止其他项目。先确保 PostgreSQL 已运行；该操作仅启动 API，不启动分析队列。手动启动可在项目根目录执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/start-api.ps1`。下方手动命令中的 8000 为默认示例端口，使用项目按钮时以 8001 为准；前端代理须设置 `API_PROXY_URL=http://127.0.0.1:8001`。
 
 使用现有 `backend/.venv` 和前端环境，不另建一套。以下命令在项目根目录执行；每个长期服务独立终端。根目录 `.env` 保存 PostgreSQL 密码，后端 `backend/.env` 参照 `.env.example` 配置，真实密钥不得提交。
@@ -37,6 +39,10 @@ npm run dev -- --host 127.0.0.1
 
 侧栏“智能体对话”或 `/chat` 打开分析聊天入口；选择数据版本后发送问题，在同一对话补充和追问。消息与各轮报告持久保存，追问仍须重新确认计划；仅启动API时请求会排队，实际模型回复需要下面的分析worker。
 
+对话历史每行可确认删除。删除仅移除历史入口，运行记录、已发布报告和看板仍保留，执行中的任务需要单独取消。
+
+单表分组求和支持按合计升序或降序排列，最多 200 组。对空分组与无效数值计数排除，金额用 Decimal 汇总并用有理数独立复算。用户需确认分组、数值列和排序。
+
 ## 分析执行
 
 模型平台使用阿里云百炼，分别配置聊天模型和 embedding。真实模型、索引及问答请求可能产生供应商费用；启动分析 Worker 前先检查目标数据库的待执行队列。真实模型验收的调用授权、结果和当前中断条件只维护在 handoff，不将历史次数作为当前可用额度。
@@ -61,7 +67,7 @@ uv run python -m app.worker
 
 Windows 必须使用这个独立入口：PostgreSQL checkpoint 需要 Selector 事件循环；执行器继续使用默认事件循环以支持子进程。不要在 Windows API 内开启内嵌分析 worker。一个执行器进程管理启动/取消锁；需要扩容时先设计持久执行队列，不直接增加 Uvicorn worker 数。
 
-分析 Worker 会定期登记心跳，聊天页面通过 `/api/v1/tasks/service-status` 显示执行服务是否可用。离线时保留请求与输入，不把排队显示为已开始分析。针对隔离验收，可使用 `python -m app.worker --created-after <带时区的ISO时间>` 只领取新建任务；该过滤不改变全局并发与任务预算。
+分析 Worker 会定期登记心跳，聊天页面通过 `/api/v1/tasks/service-status` 显示执行服务是否可用。离线时保留请求与输入，不把排队显示为已开始分析。针对隔离验收，可使用 `python -m app.worker --created-after <带时区的ISO时间>` 限定新建任务和截止时间后主动重试产生的分组重规划版本；该过滤不改变全局并发与任务预算。
 
 ## 数据源、清洗与自动化
 

@@ -374,6 +374,17 @@ async def send_message(session, owner_id, task_id, data, settings):
         return TaskOutput.model_validate(task)
 
 
+async def delete_conversation(session, owner_id, task_id):
+    """仅从对话历史移除，保留运行记录和报告。"""
+    async with session.begin():
+        task = await owned_command(session, owner_id, task_id)
+        removed = await session.scalar(select(TaskEvent.id).where(
+            TaskEvent.task_id == task.id, TaskEvent.type == "conversation_deleted"
+        ).limit(1))
+        if removed is None:
+            await insert_event(session, task.id, "conversation_deleted", {})
+
+
 async def retry_task(session, owner_id, task_id, *, max_open_tasks=300):
     async with session.begin():
         await lock_owner_queue(session, owner_id)
@@ -381,6 +392,17 @@ async def retry_task(session, owner_id, task_id, *, max_open_tasks=300):
         if task.status != "failed":
             raise ApiError(409, "retry_unavailable", "只能重试失败任务")
         await check_queue_capacity(session, owner_id, max_open_tasks)
+        if (task.plan or {}).get("operation") == "describe" and not task.related_inputs and not task.knowledge_version_ids:
+            from app.modules.analytics.service import explicit_group_sum
+
+            columns = task.plan.get("parameters", {}).get("columns") or []
+            if explicit_group_sum(task.question, columns):
+                task.plan_revision += 1
+                task.plan = None
+                task.approved_revision = None
+                task.result = None
+                task.phase = "planning"
+                await insert_event(session, task.id, "group_sum_replan", {"revision": task.plan_revision})
         task.status = "pending"
         task.error_code = None
         task.finished_at = None

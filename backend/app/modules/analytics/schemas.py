@@ -7,6 +7,12 @@ class Parameters(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class GroupSumParameters(Parameters):
+    group_column: str = Field(min_length=1, max_length=128)
+    value_column: str = Field(min_length=1, max_length=128)
+    order: Literal["desc", "asc"] = "desc"
+
+
 class DescribeParameters(Parameters):
     columns: list[str] | None = Field(default=None, min_length=1, max_length=200)
 

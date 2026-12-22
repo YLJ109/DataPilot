@@ -132,6 +132,7 @@ async def sanitized_shared_snapshot(session, owner_id, report_id):
     if kind == "analytics":
         operation = plan.get("operation")
         parameter_fields = {
+            "group_sum": ("group_column", "value_column", "order"),
             "describe": ("columns",),
             "correlation": ("x_column", "y_column"),
             "anomalies": ("column",),
@@ -142,7 +143,10 @@ async def sanitized_shared_snapshot(session, owner_id, report_id):
         )
         common = ("sample_count", "source_row_count", "status", "reason", "limitations")
         safe = pick(calculation, common)
-        if operation == "describe":
+        if operation == "group_sum":
+            safe.update(pick(calculation, ("group_column", "value_column", "order", "total", "excluded_count")))
+            safe["groups"] = [pick(item, ("name", "sum", "count")) for item in calculation["groups"]]
+        elif operation == "describe":
             safe["columns"] = {
                 name: pick(
                     stats,

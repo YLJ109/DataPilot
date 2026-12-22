@@ -24,6 +24,8 @@ import { taskCalculation } from './taskCalculation'
 import AnalyticsResult from '@/modules/reports/AnalyticsResult.vue'
 import TaskRunDetails from '@/modules/runs/TaskRunDetails.vue'
 import {
+  deleteConversation,
+  type Task,
   loadExampleData,
   type ExampleData,
   approveTask,
@@ -167,6 +169,31 @@ const runOpen = ref(false)
 const failure = computed(() => taskFailure(task.value))
 const completedCalculation = computed(() => taskCalculation(task.value))
 const historyOpen = ref(false)
+const removing = ref<Task | null>(null)
+const deleting = ref(false)
+const deleteError = ref('')
+
+function askDelete(item: Task) {
+  deleteError.value = ''
+  removing.value = item
+}
+async function confirmDelete() {
+  const item = removing.value
+  if (!item || deleting.value) return false
+  deleting.value = true
+  try {
+    await deleteConversation(item.id)
+    removing.value = null
+    if (route.params.id === item.id) await router.replace('/analysis')
+    if (tasks.value.length === 1 && page.value > 1) page.value--
+    else await refreshList()
+  } catch (reason) {
+    deleteError.value = reason instanceof Error ? reason.message : '删除失败，请重试'
+    return false
+  } finally {
+    deleting.value = false
+  }
+}
 const cancelOpen = ref(false)
 const planDirty = ref(false)
 const planKey = ref(0)
@@ -381,15 +408,25 @@ async function cancel() {
         </div>
         <SearchField v-model="search" label="搜索对话" @search="applySearch" />
         <nav aria-label="对话历史">
-          <RouterLink
-            v-for="item in tasks"
-            :key="item.id"
-            :to="`/analysis/${item.id}`"
-            class="task-item"
-            :class="{ selected: route.params.id === item.id }"
-            ><span>{{ item.question.split('\n用户追问：')[0] }}</span
-            ><small>{{ statusLabel[item.status] }}</small></RouterLink
-          >
+          <div class="history-row" v-for="item in tasks" :key="item.id">
+            <RouterLink
+              :to="`/analysis/${item.id}`"
+              class="task-item"
+              :class="{ selected: route.params.id === item.id }"
+              ><span>{{ item.question.split('\n用户追问：')[0] }}</span
+              ><small>{{ statusLabel[item.status] }}</small></RouterLink
+            >
+            <NButton
+              quaternary
+              circle
+              size="small"
+              :aria-label="'删除对话 ' + item.question"
+              title="删除对话"
+              :disabled="busy || deleting"
+              @click="askDelete(item)"
+              ><AppIcon name="trash"
+            /></NButton>
+          </div>
         </nav>
         <p v-if="!tasks.length" class="empty-state">暂无对话</p>
         <NPagination
@@ -623,15 +660,24 @@ async function cancel() {
       ><NDrawerContent title="对话历史" closable
         ><RouterLink class="new-analysis" to="/analysis" @click="historyOpen = false"
           >新对话</RouterLink
-        ><SearchField v-model="search" label="搜索对话" @search="applySearch" /><RouterLink
-          v-for="item in tasks"
-          :key="item.id"
-          :to="`/analysis/${item.id}`"
-          class="task-item"
-          @click="historyOpen = false"
-          ><span>{{ item.question.split('\n用户追问：')[0] }}</span
-          ><small>{{ statusLabel[item.status] }}</small></RouterLink
-        ><NPagination
+        ><SearchField v-model="search" label="搜索对话" @search="applySearch" />
+        <div class="history-row" v-for="item in tasks" :key="item.id">
+          <RouterLink :to="`/analysis/${item.id}`" class="task-item" @click="historyOpen = false"
+            ><span>{{ item.question.split('\n用户追问：')[0] }}</span
+            ><small>{{ statusLabel[item.status] }}</small></RouterLink
+          >
+          <NButton
+            quaternary
+            circle
+            size="small"
+            :aria-label="'删除对话 ' + item.question"
+            title="删除对话"
+            :disabled="busy || deleting"
+            @click="askDelete(item)"
+            ><AppIcon name="trash"
+          /></NButton>
+        </div>
+        <NPagination
           v-if="total > 20"
           v-model:page="page"
           :item-count="total"
@@ -650,6 +696,26 @@ async function cancel() {
           @load="loadExamples"
           @choose="chooseExample" /></NDrawerContent
     ></NDrawer>
+    <NModal
+      :show="!!removing"
+      preset="dialog"
+      title="删除这条对话？"
+      positive-text="删除"
+      negative-text="取消"
+      :loading="deleting"
+      :positive-button-props="{ type: 'error' }"
+      @update:show="
+        (visible) => {
+          if (!visible && !deleting) removing = null
+        }
+      "
+      @positive-click="confirmDelete"
+      @negative-click="removing = null"
+    >
+      <p>{{ removing?.question.slice(0, 80) }}</p>
+      <p>从对话历史中移除，保留运行记录和报告。正在执行的任务会继续运行。</p>
+      <NAlert v-if="deleteError" type="error">{{ deleteError }}</NAlert>
+    </NModal>
     <NModal
       v-model:show="cancelOpen"
       preset="dialog"

@@ -61,7 +61,7 @@ export function parseSuiteInput(value: unknown): { name: string; cases: Evaluati
     if (item.plan.analysis_kind === 'analytics') {
       if (Array.isArray(item.related_inputs) && item.related_inputs.length)
         fail('通用分析仅使用主表，请移除关联输入并核对标准结果')
-      if (!['describe', 'correlation', 'anomalies', 'forecast'].includes(item.plan.operation))
+      if (!['group_sum', 'describe', 'correlation', 'anomalies', 'forecast'].includes(item.plan.operation))
         fail('不支持该通用分析方法')
       if (item.expected_baseline != null || item.expected_comparison != null)
         fail('通用分析不使用基期或对比期标准值')

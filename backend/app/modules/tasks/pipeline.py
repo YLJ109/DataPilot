@@ -329,10 +329,17 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
         return parsed
 
     if approved != revision:
-        proposal = await step(
-            2,
-            "planning",
-            lambda: role(
+        async def propose():
+            if not related_inputs and not evidence and (revision == 1 or retry_no):
+                from app.modules.analytics.service import explicit_group_sum
+
+                params = explicit_group_sum(claim.question, profile["columns"])
+                if params:
+                    proposal = Proposal(status="ready", plan={
+                        "analysis_kind": "analytics", "operation": "group_sum", "parameters": params,
+                    })
+                    return {"data": proposal.model_dump(mode="json"), "method": "explicit_group_sum"}
+            return await role(
                 "planner",
                 Proposal,
                 {
@@ -342,8 +349,9 @@ async def execute_pipeline(session_factory, settings, claim, checkpointer):
                     "related_profiles": related_profiles,
                     "evidence": evidence,
                 },
-            ),
-        )
+            )
+
+        proposal = await step(2, "planning", propose)
         data = proposal["data"]
         if data["plan"]:
             validated_plan(data["plan"])

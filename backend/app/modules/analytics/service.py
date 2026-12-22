@@ -71,6 +71,54 @@ def decimal_sum(values):
         return sum(values, Decimal(0))
 
 
+def explicit_group_sum(question, columns):
+    """只解析明确列名且无筛选条件的单表求和。"""
+    match = re.fullmatch(
+        r"(?:请)?按(?P<group>[^，,]+?)分组[，,]?(?:统计|计算|汇总)?"
+        r"(?:(?:每位|每个|各)(?P=group)的?)?(?P<value>[^，,]+?)(?:总和|合计|求和|总计)"
+        r"[，,]?(?:并)?(?:按(?P=value))?(?P<order>从高到低|从低到高|降序|升序)(?:排序|排列)?[。.]?",
+        question.strip(),
+    )
+    if not match:
+        return None
+    group, value, order = match.groups()
+    if group == value or not {group, value} <= set(columns):
+        return None
+    return {"group_column": group, "value_column": value,
+            "order": "asc" if order in ("从低到高", "升序") else "desc"}
+
+
+def group_sum(rows, parameters):
+    group, value = parameters["group_column"], parameters["value_column"]
+    require_columns(rows, [group, value])
+    if group == value:
+        raise ValueError("分组与求和字段必须不同")
+    buckets = {}
+    for row in rows:
+        label = "" if row[group] is None else str(row[group]).strip()
+        amount, reason = numeric(row[value])
+        if not label or reason:
+            continue
+        buckets.setdefault(label, []).append(amount)
+        if len(buckets) > 200:
+            raise ValueError("分组超过 200 个，请选择更粗的分组字段")
+    if not buckets:
+        raise ValueError("没有同时具备有效分组和数值的记录")
+    groups = [
+        {"name": label, "sum": str(decimal_sum(buckets[label])), "count": len(buckets[label])}
+        for label in sorted(buckets)
+    ]
+    order = parameters.get("order", "desc")
+    groups.sort(key=lambda item: Decimal(item["sum"]), reverse=order == "desc")
+    count = sum(item["count"] for item in groups)
+    return {
+        "group_column": group, "value_column": value, "order": order, "groups": groups,
+        "sample_count": count, "excluded_count": len(rows) - count,
+        "total": str(decimal_sum([Decimal(item["sum"]) for item in groups])),
+        "limitations": ["仅统计当前主表。分组去除首尾空白，排除空分组和无效数值，保留零值。合计相同按组名升序排列。"],
+    }
+
+
 def describe(rows, parameters):
     columns = parameters.get("columns") or list(rows[0] if rows else [])
     require_columns(rows, columns)
@@ -218,7 +266,7 @@ async def analyze(session, settings, owner_id, dataset_id, version_id, operation
         version = await analysis_version(session, owner_id, dataset_id, version_id)
         source = await get_file_source(session, owner_id, version.artifact_id, settings.storage_dir)
         rows = await asyncio.to_thread(read_analysis_rows, source)
-        result = await asyncio.to_thread({"describe": describe, "correlation": correlation,
+        result = await asyncio.to_thread({"group_sum": group_sum, "describe": describe, "correlation": correlation,
                                           "anomalies": anomalies, "forecast": forecast}[operation], rows, parameters)
     except OSError:
         raise ApiError(422, "analytics_source_unavailable", "冻结版本资料文件不可用") from None

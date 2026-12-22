@@ -37,11 +37,13 @@ export interface SalesPlan {
   }[]
   subtract_columns?: string[]
 }
-export type AnalyticsOperation = 'describe' | 'correlation' | 'anomalies' | 'forecast'
+export type AnalyticsOperation = 'group_sum' | 'describe' | 'correlation' | 'anomalies' | 'forecast'
 export interface AnalyticsPlan {
   analysis_kind: 'analytics'
   operation: AnalyticsOperation
   parameters: {
+    group_column?: string
+    order?: 'asc' | 'desc'
     columns?: string[]
     x_column?: string
     y_column?: string
@@ -63,6 +65,7 @@ export interface SourceQueryPlan {
 }
 export type Plan = SalesPlan | AnalyticsPlan | SourceQueryPlan
 export const analyticsMethodLabel: Record<AnalyticsOperation, string> = {
+  group_sum: '分组求和',
   describe: '描述统计',
   correlation: '相关分析',
   anomalies: '异常检测',
@@ -130,13 +133,14 @@ export interface TaskEvent {
   payload: Record<string, unknown>
   created_at: string
 }
-export const listTasks = (page = 1, signal?: AbortSignal, q = '', status = '') =>
+export const listTasks = (page = 1, signal?: AbortSignal, q = '', status = '', chatOnly = false) =>
   data(
     http.get<Page<Task>>('/tasks', {
-      params: { page, page_size: 20, q, status: status || undefined },
+      params: { page, page_size: 20, q, status: status || undefined, chat_only: chatOnly || undefined },
       signal,
     }),
   )
+export const deleteConversation = (id: string) => http.delete(`/tasks/${id}/conversation`)
 export const getTask = (id: string, signal?: AbortSignal) =>
   data(http.get<Task>(`/tasks/${id}`, { signal }))
 export const createTask = (

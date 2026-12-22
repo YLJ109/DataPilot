@@ -36,7 +36,7 @@ async def open_checkpointer(settings: Settings) -> AsyncIterator[Any]:
                     )
                 ] + [
                     ("app.modules.analytics.schemas", name)
-                    for name in ("DescribeParameters", "CorrelationParameters", "AnomalyParameters", "ForecastParameters")
+                    for name in ("GroupSumParameters", "DescribeParameters", "CorrelationParameters", "AnomalyParameters", "ForecastParameters")
                 ]
             ),
         )

@@ -18,6 +18,14 @@ const options = computed(() => props.columns.map((value) => ({ label: value, val
 const valid = computed(() => {
   const p = draft.value.parameters
   switch (draft.value.operation) {
+    case 'group_sum':
+      return (
+        !!p.group_column &&
+        !!p.value_column &&
+        p.group_column !== p.value_column &&
+        props.columns.includes(p.group_column) &&
+        props.columns.includes(p.value_column)
+      )
     case 'describe':
       return !p.columns?.some((c) => !props.columns.includes(c))
     case 'correlation':
@@ -48,7 +56,30 @@ const frequencies = [
 <template>
   <section class="analytics-plan-editor">
     <h3>{{ analyticsMethodLabel[draft.operation] }}</h3>
-    <label v-if="draft.operation === 'describe'"
+    <template v-if="draft.operation === 'group_sum'">
+      <label
+        >分组字段<NSelect
+          v-model:value="draft.parameters.group_column"
+          :options="options"
+          :disabled="busy"
+      /></label>
+      <label
+        >求和字段<NSelect
+          v-model:value="draft.parameters.value_column"
+          :options="options"
+          :disabled="busy"
+      /></label>
+      <label
+        >合计排序<NSelect
+          v-model:value="draft.parameters.order"
+          :options="[
+            { label: '降序', value: 'desc' },
+            { label: '升序', value: 'asc' },
+          ]"
+          :disabled="busy"
+      /></label>
+    </template>
+    <label v-else-if="draft.operation === 'describe'"
       >分析哪些字段（不选则分析全部适用字段）<NSelect
         v-model:value="draft.parameters.columns"
         :options="options"
