@@ -81,7 +81,15 @@ jobs:
         working-directory: frontend
         env:
           E2E_DATABASE_URL: ${{ env.DATABASE_URL }}
-        run: npm run test:e2e
+        # Each suite registers five users from loopback. Keep the real IP quota
+        # and use a separate database in the disposable CI service for account tests.
+        run: |
+          npm run test:e2e -- --grep-invert='(teams|workspace)\.spec\.ts'
+          docker exec "${{ job.services.postgres.id }}" createdb -U datapilot datapilot_browser_accounts
+          export DATABASE_URL="${DATABASE_URL%/*}/datapilot_browser_accounts"
+          export E2E_DATABASE_URL="$DATABASE_URL"
+          (cd ../backend && uv run --locked alembic upgrade head)
+          npm run test:e2e -- e2e/teams.spec.ts e2e/workspace.spec.ts
 
   frontend:
     runs-on: ubuntu-24.04
